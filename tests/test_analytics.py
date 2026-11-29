@@ -320,6 +320,40 @@ def test_no_season_comparison_with_too_little_distance(settings):
     assert not any(i["kind"] == "season" for i in d["insights"])
 
 
+def test_season_energy_only_counts_where_the_odometer_was_recorded(settings):
+    """Laden vor dem ersten Kilometerstand darf den Verbrauch nicht aufblähen."""
+    now = datetime(2026, 11, 25, 12, tzinfo=UTC)
+    utc = lambda *a: datetime(*a, tzinfo=UTC)  # noqa: E731
+    sessions = [
+        _session("old1", utc(2026, 9, 20, 18), 70, 30.0),  # vor Beginn der Kilometerstände
+        _session("old2", utc(2026, 10, 10, 18), 70, 30.0),
+        _session("a1", utc(2026, 11, 5, 18), 60, 24.0),
+        _session("a2", utc(2026, 11, 20, 18), 60, 24.0),
+    ]
+    odo = [(utc(2026, 11, 1), 20000.0), (utc(2026, 11, 25), 20600.0)]  # 600 km
+    d = build_dashboard(sessions=sessions, live={"values": {}, "units": {"odometer": "km"}},
+                        readings=_season_readings(odo), settings=settings, meta={}, now=now)
+    q = {x["id"]: x for x in d["seasons"]["quarters"]}
+    winter, _ = d["seasons"]["seasons"]
+    assert (q["autumn"]["distance"], q["autumn"]["kwh_per_100"], q["autumn"]["per_100"]) == (600, 20.0, 8.0)
+    assert winter["kwh_per_100"] == 20.0
+
+
+def test_season_energy_skips_charges_inside_a_dropped_odometer_jump(settings):
+    now = datetime(2026, 11, 25, 12, tzinfo=UTC)
+    utc = lambda *a: datetime(*a, tzinfo=UTC)  # noqa: E731
+    sessions = [
+        _session("gap", utc(2026, 10, 15, 18), 70, 30.0),  # in der verworfenen Lücke
+        _session("a1", utc(2026, 11, 20, 18), 60, 24.0),
+    ]
+    odo = [(utc(2026, 10, 1), 1000.0), (utc(2026, 11, 1), 9000.0),     # Sprung, verworfen
+           (utc(2026, 11, 25), 9300.0)]                                  # 300 km
+    d = build_dashboard(sessions=sessions, live={"values": {}, "units": {"odometer": "km"}},
+                        readings=_season_readings(odo), settings=settings, meta={}, now=now)
+    q = {x["id"]: x for x in d["seasons"]["quarters"]}
+    assert (q["autumn"]["distance"], q["autumn"]["kwh_per_100"]) == (300, 20.0)
+
+
 def test_four_seasons_split_consumption_by_meteorological_season(settings):
     now = datetime(2026, 11, 25, 12, tzinfo=UTC)
     utc = lambda *a: datetime(*a, tzinfo=UTC)  # noqa: E731

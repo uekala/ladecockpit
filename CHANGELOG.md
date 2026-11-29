@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.26.1 – 2026-11-29
+
+- **Verbrauch nach Jahreszeit und Winter-/Sommerzeit war viel zu hoch.** Ladecockpit zählte alle Ladungen der letzten zwölf Monate, die Strecke aber nur ab dem ersten aufgezeichneten Kilometerstand. Wer erst später mit der Aufzeichnung begonnen hat, sah dadurch Werte wie 70 oder über 100 kWh pro 100 km. Jetzt zählen Energie und Kosten nur ab dem ersten Kilometerstand und nicht in Lücken, deren Kilometersprung als Messfehler verworfen wird. Betrifft die Tabellen in der Web-App und die Attribute `winter_kwh_per_100`, `summer_kwh_per_100`, `by_season` usw. von `sensor.ladecockpit_consumption`.
+- Die Handy-App ist unverändert.
+
 ## 0.26.0 – 2026-11-29
 
 - **Anzeige folgt dem Laden enger.** Web-App und Handy-App laden das Cockpit jetzt alle 10 Sekunden neu, solange das Auto lädt (bisher 15 Sekunden in der Web-App), sonst alle 30 Sekunden (bisher jede Minute). Der Server gibt den Takt vor (neues Feld `refresh` in `status` im Dashboard-JSON), damit beide Apps gleich schnell sind. Ladecockpit fragt Home Assistant beim Laden alle 10 statt 15 Sekunden ab, sonst standardmäßig alle 30 statt 60 Sekunden (`HA_POLL_SECONDS`). Wie aktuell die Werte sind, hängt zusätzlich davon ab, wie oft die Tesla-Integration in Home Assistant das Auto abfragt.
