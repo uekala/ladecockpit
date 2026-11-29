@@ -17,6 +17,7 @@ def test_demo_endpoints():
         assert page.status_code == 200 and page.text.startswith("<!doctype html>")
         d = client.get("/api/dashboard").json()
         assert d["mode"] == "demo" and d["sessions"]
+        assert d["status"]["charging"] is True and d["status"]["refresh"] == 10   # Demo lädt gerade
         flat = client.get("/api/ha").json()
         assert flat["month_cost"] is not None and flat["currency"] == "EUR"
         assert client.post("/api/sync").json()["demo"] is True

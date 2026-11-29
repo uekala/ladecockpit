@@ -1,7 +1,10 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.26.0 – 2026-11-29
 
+- **Anzeige folgt dem Laden enger.** Web-App und Handy-App laden das Cockpit jetzt alle 10 Sekunden neu, solange das Auto lädt (bisher 15 Sekunden in der Web-App), sonst alle 30 Sekunden (bisher jede Minute). Der Server gibt den Takt vor (neues Feld `refresh` in `status` im Dashboard-JSON), damit beide Apps gleich schnell sind. Ladecockpit fragt Home Assistant beim Laden alle 10 statt 15 Sekunden ab, sonst standardmäßig alle 30 statt 60 Sekunden (`HA_POLL_SECONDS`). Wie aktuell die Werte sind, hängt zusätzlich davon ab, wie oft die Tesla-Integration in Home Assistant das Auto abfragt.
+- Web-App: Kommt der Tab wieder nach vorn oder das Netz zurück, lädt sie sofort, wenn der letzte Stand älter als ein Takt ist. Die erste Aktualisierung nach dem Öffnen kommt beim Laden schon nach 10 Sekunden statt erst nach einer Minute.
+- **Handy-App aktualisiert sich selbst.** Bisher lud sie nur beim Start, beim Ziehen nach unten und über den Knopf. Jetzt lädt sie im selben Takt wie die Web-App nach – ohne Ladeanzeige, damit nichts flackert –, pausiert im Hintergrund und holt beim Zurückkehren in die App sofort den aktuellen Stand.
 - Weboberfläche, helles Design: Blaue Textknöpfe („Zum Preisradar →“) und grüne Beträge sind etwas dunkler und haben jetzt mindestens 4,5:1 Kontrast, auch auf grauen Karten. Die Füllfarbe der Knöpfe bleibt.
 - Die waagrecht scrollenden Tabellen (Verbrauch nach Temperatur, Jahreszeiten u. a.) lassen sich mit Tab erreichen und mit den Pfeiltasten scrollen.
 - Screenreader: Der Inhalt steht in `<main>`, die Kartenlinks nennen „Karte – Ort“, der ausgegraute PDF-Knopf in der Vorschau ist als nicht verfügbar markiert.
