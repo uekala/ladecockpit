@@ -1291,7 +1291,22 @@ try {
       quarterTitle: "By season", thQuarter: "Season", quarterWinter: "Winter", quarterSpring: "Spring", quarterSummer: "Summer", quarterAutumn: "Autumn",
       quarterSub: "Meteorological seasons: December–February winter, March–May spring, June–August summer, September–November autumn (shifted by half a year in the southern hemisphere).",
       seasonSub: "Last 12 months, split by daylight saving time. kWh and cost per 100 {unit}: billed kWh and cost (including charging at home) over the distance driven, so charging losses count.",
-      goSeason: "To winter vs. summer",
+      standby: "Standby loss", standbyTitle: "Battery lost while parked", standbyPerDay: "per day", standbyKwhDay: "Energy per day", standbyCostMonth: "Cost per month",
+      standbyWorst: "Highest loss", standbyLast: "Last time parked", standbyPeriod: "{h} h parked · −{p} %",
+      standbySub: "Last {days} days, {n} times parked for at least 6 hours without charging ({h} h in total). Battery when parking against the first value after driving off – works without reception, e.g. in an underground car park. {corr}",
+      standbyCorr: "The few {unit} until that value are taken out with your own consumption.", standbyNoCorr: "Only stops without driving count until your consumption is known.",
+      yoy: "Year over year", yoyTitle: "Against last year", yoyMonth: "This month to date", yoyYear: "This year to date", thMetric: "", thChange: "Change",
+      yoyCost: "Cost", yoyKwh: "Energy", yoySessions: "Charges", yoyPrice: "Price per kWh", yoyDist: "Distance", yoyKwh100: "kWh / 100 {unit}", yoyCost100: "Cost / 100 {unit}",
+      yoySub: "Same days of the year in both years. Cost and energy include charging at home; distance only where the odometer was recorded.",
+      records: "Personal bests", recordsTitle: "Records", recNew: "new",
+      recCheapest: "Cheapest charge", recPriciest: "Most expensive charge", recFastest: "Fastest charge", recBiggest: "Biggest charge",
+      recLongestDay: "Longest day", recMostKm: "Most {unit} in a month", recEfficient: "Most efficient month", recCheapestMonth: "Cheapest month",
+      recordsSub: "Charges with at least 5 kWh (speed: 10 kWh), price as paid. Months only when complete and with at least 300 {unit}.",
+      driving: "Driving", drivingTitle: "How you drive", drPerDay: "Per day", drDrivingDays: "Days with driving", drTrips: "Trips per week", drTripMedian: "Typical trip",
+      drLongest: "Longest trip", drByDay: "By weekday", drBySlot: "By time of day", drByLength: "By trip length", thShare: "Share", thTrips: "Trips", thAvgDay: "Ø per day",
+      drShort: "Under 10 {unit}", drCity: "10–50 {unit}", drRegional: "50–150 {unit}", drLong: "150 {unit} and more",
+      drivingSub: "Last {days} days from the odometer. A trip ends at a stop of about half an hour or more; shorter breaks (e.g. charging) can count towards the trip.",
+      goSeason: "To winter vs. summer", goStandby: "To standby loss", goRecords: "To records",
       bandBelow: "below {hi} °C", bandAbove: "above {lo} °C", bandRange: "{lo} to {hi} °C",
       projection: "Projected for a year: ≈ {cost} for ≈ {dist} {unit}", projectionFuel: " · combustion car ≈ {fuel}, saved ≈ {saved}", projectionBasis: " (based on the last {n} days)", price: "Price", charging: "Charging", idleFee: "Idle fee", total: "Total",
       invoicePdf: "Invoice (PDF)", notInPreview: "Not available in the preview",
@@ -1417,7 +1432,22 @@ try {
       quarterTitle: "Nach Jahreszeit", thQuarter: "Jahreszeit", quarterWinter: "Winter", quarterSpring: "Frühling", quarterSummer: "Sommer", quarterAutumn: "Herbst",
       quarterSub: "Meteorologische Jahreszeiten: Dezember–Februar Winter, März–Mai Frühling, Juni–August Sommer, September–November Herbst (auf der Südhalbkugel um ein halbes Jahr versetzt).",
       seasonSub: "Letzte 12 Monate, geteilt nach Sommer- und Winterzeit. kWh und Kosten pro 100 {unit}: abgerechnete kWh und Kosten (inklusive Laden zu Hause) über die gefahrene Strecke, Ladeverluste zählen also mit.",
-      goSeason: "Zu Winter gegen Sommer",
+      standby: "Standverlust", standbyTitle: "Akku-Verlust im Stand", standbyPerDay: "pro Tag", standbyKwhDay: "Energie pro Tag", standbyCostMonth: "Kosten pro Monat",
+      standbyWorst: "Höchster Verlust", standbyLast: "Zuletzt geparkt", standbyPeriod: "{h} h geparkt · −{p} %",
+      standbySub: "Letzte {days} Tage, {n}× mindestens 6 Stunden ohne Laden geparkt ({h} h insgesamt). Akkustand beim Abstellen gegen den ersten Wert nach dem Losfahren – funktioniert auch ohne Empfang, z. B. in der Tiefgarage. {corr}",
+      standbyCorr: "Die paar {unit} bis zu diesem Wert sind mit deinem eigenen Verbrauch herausgerechnet.", standbyNoCorr: "Bis dein Verbrauch bekannt ist, zählen nur Standzeiten ohne Strecke.",
+      yoy: "Vorjahresvergleich", yoyTitle: "Gegen das Vorjahr", yoyMonth: "Dieser Monat bis heute", yoyYear: "Dieses Jahr bis heute", thMetric: "", thChange: "Änderung",
+      yoyCost: "Kosten", yoyKwh: "Energie", yoySessions: "Ladungen", yoyPrice: "Preis pro kWh", yoyDist: "Strecke", yoyKwh100: "kWh / 100 {unit}", yoyCost100: "Kosten / 100 {unit}",
+      yoySub: "Dieselben Tage im Jahr in beiden Jahren. Kosten und Energie inklusive Laden zu Hause; Strecke nur, wo der Kilometerstand aufgezeichnet wurde.",
+      records: "Bestwerte", recordsTitle: "Rekorde", recNew: "neu",
+      recCheapest: "Günstigste Ladung", recPriciest: "Teuerste Ladung", recFastest: "Schnellste Ladung", recBiggest: "Größte Ladung",
+      recLongestDay: "Längste Tagesstrecke", recMostKm: "Meiste {unit} in einem Monat", recEfficient: "Sparsamster Monat", recCheapestMonth: "Günstigster Monat",
+      recordsSub: "Ladungen ab 5 kWh (Tempo: ab 10 kWh), Preis wie bezahlt. Monate nur vollständig und ab 300 {unit}.",
+      driving: "Fahrten", drivingTitle: "So fährst du", drPerDay: "Pro Tag", drDrivingDays: "Tage mit Fahrt", drTrips: "Fahrten pro Woche", drTripMedian: "Typische Fahrt",
+      drLongest: "Längste Fahrt", drByDay: "Nach Wochentag", drBySlot: "Nach Tageszeit", drByLength: "Nach Fahrtlänge", thShare: "Anteil", thTrips: "Fahrten", thAvgDay: "Ø pro Tag",
+      drShort: "Unter 10 {unit}", drCity: "10–50 {unit}", drRegional: "50–150 {unit}", drLong: "Ab 150 {unit}",
+      drivingSub: "Letzte {days} Tage aus dem Kilometerstand. Eine Fahrt endet mit einem Halt ab etwa einer halben Stunde; kürzere Pausen (etwa zum Laden) können zur Fahrt zählen.",
+      goSeason: "Zu Winter gegen Sommer", goStandby: "Zum Standverlust", goRecords: "Zu den Rekorden",
       bandBelow: "unter {hi} °C", bandAbove: "über {lo} °C", bandRange: "{lo} bis {hi} °C",
       projection: "Aufs Jahr hochgerechnet: ≈ {cost} bei ≈ {dist} {unit}", projectionFuel: " · Verbrenner ≈ {fuel}, gespart ≈ {saved}", projectionBasis: " (Basis: letzte {n} Tage)", price: "Preis", charging: "Laden", idleFee: "Blockiergebühr", total: "Summe",
       invoicePdf: "Rechnung (PDF)", notInPreview: "In der Vorschau nicht verfügbar",
@@ -1623,6 +1653,8 @@ try {
         <div class="grid-2">${sitesPanel(d)}${historyPanel(d)}</div>
         ${multipassPanel(d)}
         ${(d.setup?.ha_configured && (d.battery_health || d.climate)) || d.seasons ? `<div class="grid-2">${d.setup?.ha_configured ? healthPanel(d) + climatePanel(d) : ""}${seasonPanel(d)}</div>` : ""}
+        ${d.standby || d.records ? `<div class="grid-2">${standbyPanel(d)}${recordsPanel(d)}</div>` : ""}
+        ${d.driving || d.yoy ? `<div class="grid-2">${drivingPanel(d)}${yoyPanel(d)}</div>` : ""}
         ${sessionsPanel(d)}
         ${exportsPanel(d)}
         <div class="grid-2">${d.setup?.ha_configured && d.reconcile ? reconcilePanel(d) : ""}${opsPanel(d)}</div>
@@ -2262,14 +2294,14 @@ try {
   }
 
   // --- Tipps als Karten, jede mit einem Weg zu dem Bereich, um den es geht --------------------
-  const tipTargets = { radar: "#radar-panel", sessions: "#sessions-panel", month: "#h-month", climate: "#h-climate", season: "#h-season" };
+  const tipTargets = { radar: "#radar-panel", sessions: "#sessions-panel", month: "#h-month", climate: "#h-climate", season: "#h-season", standby: "#h-standby", records: "#h-records" };
   function tipButton(i, d) {
     const a = i.action || {};
     if (a.go === "radar" && a.site && (d.site_radar || []).some((r) => r.site_name === a.site)) {
       const r = d.site_radar.find((x) => x.site_name === a.site);
       return `<button type="button" data-go="radar" data-site="${esc(a.site)}">${esc(T("goSite", { site: r.site }))} →</button>`;
     }
-    const label = { radar: "goRadar", sessions: "goSessions", month: "goMonth", climate: "goClimate", season: "goSeason" }[a.go];
+    const label = { radar: "goRadar", sessions: "goSessions", month: "goMonth", climate: "goClimate", season: "goSeason", standby: "goStandby", records: "goRecords" }[a.go];
     if (!label || (a.go === "climate" && !d.climate) || (a.go === "season" && !d.seasons)) return "";
     return `<button type="button" data-go="${esc(a.go)}">${T(label)} →</button>`;
   }
@@ -2432,6 +2464,119 @@ try {
       </table></div>
       ${tip ? `<div class="tip">${ico.bolt}<span>${esc(tip.text)}</span></div>` : ""}
       <p class="sub">${T("climateSub")}</p>
+    </section>`;
+  }
+
+  function standbyPanel(d) {
+    const s = d.standby;
+    if (!s) return "";
+    const tip = (d.insights || []).find((i) => i.kind === "standby");
+    const line = (lbl, val) => `<div class="line"><span class="lbl">${lbl}</span><span class="dots"></span><span class="val">${val}</span></div>`;
+    const period = (p) => p ? `${esc(dShort(p.end))} · ${esc(T("standbyPeriod", { h: num(p.hours, 0), p: num(p.pct, 1) }))}` : "–";
+    return `<section class="panel" aria-labelledby="h-standby">
+      <div><span class="eyebrow">${T("standby")}</span><h2 id="h-standby">${T("standbyTitle")}</h2></div>
+      <div class="month-total"><div class="big">${num(s.pct_day, 1)} %</div><span class="delta">${T("standbyPerDay")}</span></div>
+      <div class="compare">
+        ${s.kwh_day != null ? line(T("standbyKwhDay"), num(s.kwh_day, 2) + " kWh") : ""}
+        ${s.cost_month != null ? line(T("standbyCostMonth"), money(s.cost_month)) : ""}
+        ${line(T("standbyWorst"), period(s.worst))}
+        ${line(T("standbyLast"), period(s.last))}
+      </div>
+      ${tip ? `<div class="tip">${ico.bolt}<span>${esc(tip.text)}</span></div>` : ""}
+      <p class="sub">${esc(T("standbySub", { days: s.days, n: s.periods, h: num(s.hours, 0), corr: T(s.corrected ? "standbyCorr" : "standbyNoCorr", { unit: unit() }) }))}</p>
+    </section>`;
+  }
+
+  function yoyPanel(d) {
+    const y = d.yoy;
+    if (!y) return "";
+    const chg = (v, lowerIsBetter) => {
+      if (v == null) return "–";
+      const color = v === 0 ? "" : (v < 0) === lowerIsBetter ? "color:var(--good)" : "color:var(--bad)";
+      return `<span style="${color}">${v > 0 ? "+" : v < 0 ? "−" : "±"}${num(Math.abs(v), 0)} %</span>`;
+    };
+    const rows = [["cost", "yoyCost", money, true], ["kwh", "yoyKwh", (v) => num(v, 0) + " kWh", null],
+      ["sessions", "yoySessions", (v) => num(v, 0), null], ["avg_price", "yoyPrice", ppk, true],
+      ["distance", "yoyDist", (v) => num(v, 0) + " " + unit(), null], ["kwh_per_100", "yoyKwh100", (v) => num(v, 1), true],
+      ["per_100", "yoyCost100", money, true]];
+    const table = (key, title) => {
+      const p = y[key];
+      if (!p) return "";
+      const body = rows.filter(([f]) => p.now[f] != null || p.before[f] != null).map(([f, lbl, fmt, low]) =>
+        `<tr><td>${esc(T(lbl, { unit: unit() }))}</td><td class="n">${p.before[f] == null ? "–" : fmt(p.before[f])}</td><td class="n">${p.now[f] == null ? "–" : fmt(p.now[f])}</td><td class="n">${low == null ? (p.change[f] == null ? "–" : `${p.change[f] > 0 ? "+" : p.change[f] < 0 ? "−" : "±"}${num(Math.abs(p.change[f]), 0)} %`) : chg(p.change[f], low)}</td></tr>`).join("");
+      return `<h3>${T(title)}</h3><div class="scroll"><table>
+        <thead><tr><th>${T("thMetric")}</th><th class="n">${p.prev_year}</th><th class="n">${p.year}</th><th class="n">${T("thChange")}</th></tr></thead>
+        <tbody>${body}</tbody></table></div>`;
+    };
+    return `<section class="panel" aria-labelledby="h-yoy">
+      <div><span class="eyebrow">${T("yoy")}</span><h2 id="h-yoy">${T("yoyTitle")}</h2></div>
+      ${table("month", "yoyMonth")}${table("year", "yoyYear")}
+      <p class="sub">${T("yoySub")}</p>
+    </section>`;
+  }
+
+  function recordsPanel(d) {
+    const r = d.records;
+    if (!r) return "";
+    const isNew = (id) => (r.new || []).includes(id) ? ` <span class="chip info">${T("recNew")}</span>` : "";
+    const monthName = (k) => fmtDate(k + "-15T12:00:00Z", { month: "long", year: "numeric" });
+    const day = (iso) => fmtDate(iso, { day: "2-digit", month: "2-digit", year: "numeric" });
+    const place = (x) => x.site ? ` · ${esc(x.site)}` : "";
+    const items = [
+      ["cheapest", "recCheapest", (x) => ppk(x.value), (x) => day(x.date) + place(x)],
+      ["fastest", "recFastest", (x) => "Ø " + num(x.value, 0) + " kW", (x) => day(x.date) + place(x)],
+      ["biggest", "recBiggest", (x) => num(x.value, 1) + " kWh", (x) => day(x.date) + place(x)],
+      ["priciest", "recPriciest", (x) => ppk(x.value), (x) => day(x.date) + place(x)],
+      ["longest_day", "recLongestDay", (x) => num(x.value, 0) + " " + unit(), (x) => day(x.date + "T12:00:00Z")],
+      ["most_km_month", "recMostKm", (x) => num(x.value, 0) + " " + unit(), (x) => monthName(x.month)],
+      ["efficient_month", "recEfficient", (x) => num(x.value, 1) + " kWh / 100 " + unit(), (x) => monthName(x.month)],
+      ["cheapest_month", "recCheapestMonth", (x) => money(x.value) + " / 100 " + unit(), (x) => monthName(x.month)],
+    ].filter(([id]) => r[id]);
+    if (!items.length) return "";
+    const tip = (d.insights || []).find((i) => i.kind === "record");
+    return `<section class="panel" aria-labelledby="h-records">
+      <div><span class="eyebrow">${T("records")}</span><h2 id="h-records">${T("recordsTitle")}</h2></div>
+      <div class="scroll"><table><tbody>${items.map(([id, lbl, val, when]) =>
+        `<tr><td>${esc(T(lbl, { unit: unit() }))}${isNew(id)}<div class="sub">${when(r[id])}</div></td><td class="n">${val(r[id])}</td></tr>`).join("")}</tbody></table></div>
+      ${tip ? `<div class="tip">${ico.bolt}<span>${esc(tip.text)}</span></div>` : ""}
+      <p class="sub">${T("recordsSub", { unit: unit() })}</p>
+    </section>`;
+  }
+
+  function drivingPanel(d) {
+    const g = d.driving;
+    if (!g) return "";
+    const line = (lbl, val) => `<div class="line"><span class="lbl">${lbl}</span><span class="dots"></span><span class="val">${val}</span></div>`;
+    const bar = (share) => `<div class="meter" style="min-width:60px"><i style="width:${Math.round((share || 0) * 100)}%"></i></div>`;
+    const wd = (i) => new Intl.DateTimeFormat(locale(), { weekday: "short" }).format(new Date(Date.UTC(2024, 0, 1 + i, 12)));
+    const maxDay = Math.max(...g.by_weekday.map((w) => w.share || 0), 0.0001);
+    const maxSlot = Math.max(...g.by_slot.map((w) => w.share || 0), 0.0001);
+    const slotName = Object.fromEntries((d.slots || []).map((s) => [s.id, `${s.label} (${s.range})`]));
+    const lenName = { short: "drShort", city: "drCity", regional: "drRegional", long: "drLong" };
+    return `<section class="panel" aria-labelledby="h-driving">
+      <div><span class="eyebrow">${T("driving")}</span><h2 id="h-driving">${T("drivingTitle")}</h2></div>
+      <div class="compare">
+        ${line(T("drPerDay"), num(g.per_day, 0) + " " + unit())}
+        ${line(T("drDrivingDays"), num(g.driving_days_share * 100, 0) + " %")}
+        ${line(T("drTrips"), num(g.trips_per_week, 1))}
+        ${g.trip_median != null ? line(T("drTripMedian"), num(g.trip_median, 0) + " " + unit()) : ""}
+        ${g.longest_trip ? line(T("drLongest"), `${num(g.longest_trip.km, 0)} ${unit()} · ${esc(fmtDate(g.longest_trip.date, { day: "2-digit", month: "2-digit" }))}`) : ""}
+      </div>
+      <h3>${T("drByDay")}</h3>
+      <div class="scroll"><table>
+        <thead><tr><th></th><th class="n">${T("thAvgDay")}</th><th>${T("thShare")}</th></tr></thead>
+        <tbody>${g.by_weekday.map((w) => `<tr><td>${esc(wd(w.day))}</td><td class="n">${w.km == null ? "–" : num(w.km, 0) + " " + unit()}</td><td>${bar((w.share || 0) / maxDay)}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <h3>${T("drBySlot")}</h3>
+      <div class="scroll"><table>
+        <tbody>${g.by_slot.map((s) => `<tr><td>${esc(slotName[s.id] || s.id)}</td><td class="n">${num(s.share * 100, 0)} %</td><td>${bar(s.share / maxSlot)}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <h3>${T("drByLength")}</h3>
+      <div class="scroll"><table>
+        <thead><tr><th></th><th class="n">${T("thTrips")}</th><th class="n">${unit()}</th><th class="n">${T("thShare")}</th></tr></thead>
+        <tbody>${g.buckets.map((b) => `<tr><td>${esc(T(lenName[b.id], { unit: unit() }))}</td><td class="n">${b.trips}</td><td class="n">${num(b.km, 0)}</td><td class="n">${b.share_km == null ? "–" : num(b.share_km * 100, 0) + " %"}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <p class="sub">${T("drivingSub", { days: g.days })}</p>
     </section>`;
   }
 
