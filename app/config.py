@@ -259,7 +259,7 @@ def load() -> Settings:
         ha_url=_env("HA_URL").rstrip("/"),
         ha_token=_env("HA_TOKEN"),
         ha_event=_env("HA_EVENT", "ladecockpit_invoice"),
-        ha_poll_seconds=max(15, _int("HA_POLL_SECONDS", 60)),
+        ha_poll_seconds=max(15, _int("HA_POLL_SECONDS", 30)),
         ent_soc=_env("HA_ENT_SOC"),
         ent_range=_env("HA_ENT_RANGE"),
         ent_odometer=_env("HA_ENT_ODOMETER"),
