@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
-from . import i18n, networks, stations, vehicle
+from . import i18n, networks, stations, stats, vehicle
 from .config import Settings
 from .networks import MULTIPASS, SUPERCHARGER
 
@@ -944,10 +944,30 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
             w_cost=money(w["per_100"]), s_cost=money(s["per_100"]),
             pct=abs(seasons["kwh_diff_pct"]), unit=unit)})
 
+    # --- Statistiken, die die Tesla-App nicht zeigt ---------------------------------------------------
+    year_kwh_100 = _distance([p for p in odo_all if p[0] >= now_utc - timedelta(days=365)], priced, home)["kwh_per_100"]
+    standby = stats.standby(odo=odo_all, soc=readings.get("soc_long") or [], priced=priced, home=home,
+                            kwh_pct=kwh_pct, drive_pct_km=stats.pct_per_km(climate, year_kwh_100, kwh_pct),
+                            price=overall["avg_price"], now=now_utc)
+    if standby and standby["pct_day"] >= stats.STANDBY_TIP_PCT_DAY:
+        insights.append({"kind": "standby", "text": i18n.t(
+            lang, "in_standby_cost" if standby["cost_month"] else "in_standby",
+            pct=i18n.num(lang, standby["pct_day"], 1), kwh=i18n.num(lang, standby["kwh_month"] or 0, 0),
+            cost=money(standby["cost_month"]) if standby["cost_month"] else "")})
+    yoy = stats.year_over_year(priced, odo_all, home, now_local)
+    records = stats.records(priced, odo_all, home, tz, now_local)
+    if records and records.get("new"):
+        rid = records["new"][0]
+        r = records[rid]
+        value = money(r["value"]) if rid == "cheapest" else i18n.num(lang, r["value"], 0)
+        insights.append({"kind": "record", "text": i18n.t(lang, f"in_record_{rid}", value=value,
+                                                         site=_place(r.get("site") or i18n.t(lang, "unknown_site")))})
+    drive = stats.driving(odo_all, tz, now_utc, SLOT_HOURS)
+
     # Wohin jeder Tipp in den Apps führt: ein Bereich oder die Ladungen mit einer Suche.
     goes = {"slot": "radar", "tariff": "radar", "site": "radar", "network": "sessions", "credit": "sessions",
             "idle": "sessions", "speed": "sessions", "reference": "month", "fuel": "month", "climate": "climate",
-            "season": "season"}
+            "season": "season", "standby": "standby", "record": "records"}
     for i in insights:
         i.setdefault("action", {"go": goes.get(i["kind"], "month")})
 
@@ -1006,6 +1026,10 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         "battery_health": health,
         "climate": climate,
         "seasons": seasons,
+        "standby": standby,
+        "yoy": yoy,
+        "records": records,
+        "driving": drive,
         "reconcile": reconcile,
         "totals": totals,
         "sessions": [_session_view(x, tz, lang, home_country) for x in sessions[:400]],

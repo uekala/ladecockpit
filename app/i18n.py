@@ -57,6 +57,11 @@ TEXTS = {
         "report_idle": "Blockiergebühren: {cost}.",
         "in_season_more": "In der Winterzeit braucht dein Tesla {w_kwh} kWh und kostet {w_cost} pro 100 {unit}, in der Sommerzeit {s_kwh} kWh und {s_cost} – rund {pct} % mehr Strom im Winter.",
         "in_season_less": "In der Winterzeit braucht dein Tesla {w_kwh} kWh und kostet {w_cost} pro 100 {unit}, in der Sommerzeit {s_kwh} kWh und {s_cost} – rund {pct} % weniger Strom im Winter.",
+        "in_standby": "Im Stand verliert dein Tesla rund {pct} % Akku am Tag. Wächter-Modus, Kabinenschutz und Apps, die das Auto wecken, kosten Strom.",
+        "in_standby_cost": "Im Stand verliert dein Tesla rund {pct} % Akku am Tag – etwa {kwh} kWh und {cost} im Monat. Wächter-Modus, Kabinenschutz und Apps, die das Auto wecken, kosten Strom.",
+        "in_record_cheapest": "Neuer Bestwert: Deine letzte Ladung in {site} war mit {value}/kWh die günstigste bisher.",
+        "in_record_fastest": "Neuer Bestwert: Deine letzte Ladung in {site} war mit Ø {value} kW die schnellste bisher.",
+        "in_record_biggest": "Neuer Bestwert: Deine letzte Ladung in {site} war mit {value} kWh die größte bisher.",
         "in_climate": "Bei {cold} braucht dein Tesla rund {more} % mehr Akku pro 100 {unit} als bei {warm}.",
         "in_slow_one": "Am {day} in {site} hast du nur mit Ø {kw} kW geladen, sonst bekommst du dort rund {typical} kW. "
                        "Häufige Gründe: ein kalter Akku (den Supercharger vorher als Navi-Ziel eingeben, dann heizt das Auto vor) "
@@ -139,6 +144,11 @@ TEXTS = {
         "report_idle": "Idle fees: {cost}.",
         "in_season_more": "In winter time your Tesla uses {w_kwh} kWh and {w_cost} per 100 {unit}, in summer time {s_kwh} kWh and {s_cost} – about {pct} % more energy in winter.",
         "in_season_less": "In winter time your Tesla uses {w_kwh} kWh and {w_cost} per 100 {unit}, in summer time {s_kwh} kWh and {s_cost} – about {pct} % less energy in winter.",
+        "in_standby": "Parked, your Tesla loses about {pct} % battery a day. Sentry Mode, Cabin Overheat Protection and apps that wake the car use energy.",
+        "in_standby_cost": "Parked, your Tesla loses about {pct} % battery a day – roughly {kwh} kWh and {cost} a month. Sentry Mode, Cabin Overheat Protection and apps that wake the car use energy.",
+        "in_record_cheapest": "New best: your last charge in {site} was the cheapest so far at {value}/kWh.",
+        "in_record_fastest": "New best: your last charge in {site} was the fastest so far at {value} kW on average.",
+        "in_record_biggest": "New best: your last charge in {site} was the biggest so far at {value} kWh.",
         "in_climate": "At {cold} your Tesla uses about {more} % more battery per 100 {unit} than at {warm}.",
         "in_slow_one": "On {day} at {site} you only charged at {kw} kW on average, where you usually get about {typical} kW. "
                        "Common reasons: a cold battery (set the Supercharger as navigation destination so the car "
