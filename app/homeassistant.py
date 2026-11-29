@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import json
 import logging
 from datetime import UTC, datetime
 from urllib.parse import quote
@@ -35,9 +37,26 @@ def parse_dt(value) -> datetime | None:
     return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
+def websocket_url(ha_url: str) -> str:
+    """WebSocket-Adresse zur REST-Adresse: im Add-on über den Supervisor-Proxy, sonst /api/websocket."""
+    base = ha_url.rstrip("/")
+    if base.startswith("https://"):
+        base = "wss://" + base[len("https://"):]
+    elif base.startswith("http://"):
+        base = "ws://" + base[len("http://"):]
+    return base + ("/websocket" if base.endswith("/core") else "/api/websocket")
+
+
+async def _default_ws_connect(url: str):
+    from websockets.asyncio.client import connect
+    return await connect(url, open_timeout=15, max_size=16 * 1024 * 1024)
+
+
 class HAClient:
-    def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None):
+    def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None,
+                 ws_connect=None):
         self.s = settings
+        self._ws_connect = ws_connect or _default_ws_connect
         self.last_error: str | None = None
         self._http = (
             httpx.AsyncClient(
@@ -132,6 +151,57 @@ class HAClient:
                 dt = parse_dt(row.get("last_changed") or row.get("last_updated"))
                 if val is not None and dt is not None:
                     points.append((dt, val))
+        points.sort(key=lambda p: p[0])
+        return points
+
+    async def statistics(self, entity_id: str, start: datetime, end: datetime) -> list[tuple[datetime, float]]:
+        """Stundenwerte aus der Langzeitstatistik von Home Assistant (bleibt anders als der Verlauf dauerhaft).
+
+        Nur über die WebSocket-API erreichbar. Je Stunde zählt der Stand am Ende der Stunde
+        (`state`, bei Messwerten ersatzweise `max`). Fehler ergeben eine leere Liste."""
+        if not self._http or not entity_id:
+            return []
+        command = {"id": 1, "type": "recorder/statistics_during_period",
+                   "start_time": start.astimezone(UTC).isoformat(timespec="seconds"),
+                   "end_time": end.astimezone(UTC).isoformat(timespec="seconds"),
+                   "statistic_ids": [entity_id], "period": "hour", "types": ["state", "max"]}
+        ws = None
+        try:
+            ws = await self._ws_connect(websocket_url(self.s.ha_url))
+            async with asyncio.timeout(60):
+                if json.loads(await ws.recv()).get("type") != "auth_required":
+                    return []
+                await ws.send(json.dumps({"type": "auth", "access_token": self.s.ha_token}))
+                if json.loads(await ws.recv()).get("type") != "auth_ok":
+                    log.warning("Home Assistant refused the WebSocket login for the statistics")
+                    return []
+                await ws.send(json.dumps(command))
+                while True:
+                    msg = json.loads(await ws.recv())
+                    if msg.get("id") == 1:
+                        break
+        except Exception as e:  # Statistik ist nur eine Ergänzung
+            log.info("No long-term statistics from Home Assistant (%s)", e.__class__.__name__)
+            return []
+        finally:
+            if ws is not None:
+                with contextlib.suppress(Exception):
+                    await ws.close()
+        if not msg.get("success"):
+            return []
+        points: list[tuple[datetime, float]] = []
+        for row in (msg.get("result") or {}).get(entity_id) or []:
+            value = row.get("state")
+            if value is None:
+                value = row.get("max")
+            value = as_float(value)
+            stamp = row.get("end")
+            if isinstance(stamp, (int, float)):
+                ts = datetime.fromtimestamp(stamp / 1000, UTC)
+            else:
+                ts = parse_dt(stamp)
+            if value is not None and ts is not None:
+                points.append((ts, value))
         points.sort(key=lambda p: p[0])
         return points
 

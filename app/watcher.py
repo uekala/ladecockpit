@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import asyncio
+import itertools
 import logging
 from datetime import UTC, datetime, timedelta
 
@@ -32,6 +33,12 @@ FAST_POLL_SECONDS = 10
 HOME_MIN_STEP_KWH = 0.05
 HOME_MAX_STEP_KWH = 100.0
 KEEP_DAYS = 400
+# Lücken im Kilometerstand (Ladecockpit lief nicht, Neuinstallation, Umzug) aus der Langzeitstatistik
+# von Home Assistant füllen, damit Monatsstrecke und Verbrauch vollständig sind.
+BACKFILL_DAYS = 365
+BACKFILL_GAP = timedelta(hours=3)
+BACKFILL_MIN_DELTA = 1.0
+BACKFILL_MAX_GAPS = 30
 
 
 class Watcher:
@@ -48,6 +55,10 @@ class Watcher:
             await self.seed_from_history()
         except Exception:
             log.exception("Could not read history from Home Assistant")
+        try:
+            await self.backfill_odometer()
+        except Exception:
+            log.exception("Could not fill odometer gaps from Home Assistant")
         while True:
             try:
                 await self.poll_once()
@@ -103,6 +114,44 @@ class Watcher:
             added += len(kept)
             if kept:
                 log.info("Took %d %s values from the Home Assistant history", len(kept), key)
+        return added
+
+    async def backfill_odometer(self, now: datetime | None = None) -> int:
+        """Fehlende Kilometerstände aus der Langzeitstatistik von Home Assistant nachtragen.
+
+        Gefüllt werden die Zeit vor dem ersten eigenen Messwert und Lücken von mehr als drei Stunden,
+        in denen das Auto gefahren ist. Übernommen werden nur Werte, die zwischen die Nachbarn passen."""
+        now = now or datetime.now(UTC)
+        entity = self.ha.entities().get("odometer")
+        if not entity or not hasattr(self.ha, "statistics"):
+            return 0
+        start = now - timedelta(days=BACKFILL_DAYS)
+        own = self.db.readings_since("odometer", start)
+        gaps: list[tuple[datetime, datetime, float | None, float | None]] = []
+        if not own:
+            gaps.append((start, now, None, None))
+        else:
+            if own[0][0] - start > BACKFILL_GAP:
+                gaps.append((start, own[0][0], None, own[0][1]))
+            for (t1, a), (t2, b) in itertools.pairwise(own):
+                if t2 - t1 > BACKFILL_GAP and b - a >= BACKFILL_MIN_DELTA:
+                    gaps.append((t1, t2, a, b))
+        added = 0
+        for t1, t2, low, high in gaps[-BACKFILL_MAX_GAPS:]:
+            kept: list[tuple[datetime, float]] = []
+            for ts, value in await self.ha.statistics(entity, t1, t2):
+                if not t1 < ts < t2 or (low is not None and value < low) or (high is not None and value > high):
+                    continue
+                if kept and (value < kept[-1][1] or value - kept[-1][1] < MIN_DELTA["odometer"]):
+                    continue
+                if low is not None and not kept and value - low < MIN_DELTA["odometer"]:
+                    continue
+                kept.append((ts, value))
+            for ts, value in kept:
+                self.db.add_reading("odometer", value, ts)
+            added += len(kept)
+        if added:
+            log.info("Filled %d odometer values from the Home Assistant statistics", added)
         return added
 
     def _track_home(self, values: dict, units: dict, now: datetime) -> None:
