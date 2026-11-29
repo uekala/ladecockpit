@@ -154,18 +154,31 @@ def _seasons(odo: list[tuple[datetime, float]], priced: list[dict], home: list, 
         return halves["summer" if _is_summer(ts, tz) else "winter"], quarters[_quarter(ts, tz)]
 
     points = [p for p in odo if p[0] >= since]
-    for (_, a), (t2, b) in itertools.pairwise(points):
+    if len(points) < 2:
+        return None
+    # Energie zählt nur, wo es auch Strecke gibt: ab dem ersten Kilometerstand und nicht in
+    # Lücken, deren Sprung als Messfehler verworfen wurde. Sonst teilt sich das Laden vor dem
+    # Beginn der Aufzeichnung auf zu wenig Kilometer auf.
+    start = points[0][0]
+    skipped = []
+    for (t1, a), (t2, b) in itertools.pairwise(points):
         if 0 < b - a < SEASON_MAX_STEP:
             for s in buckets(t2):
                 s["distance"] += b - a
+        elif b - a >= SEASON_MAX_STEP:
+            skipped.append((t1, t2))
+
+    def covered(ts: datetime) -> bool:
+        return ts >= start and not any(t1 < ts <= t2 for t1, t2 in skipped)
+
     for x in priced:
-        if x["_local"] >= since:
+        if covered(x["_local"]):
             for s in buckets(x["_local"]):
                 s["kwh"] += x["kwh"]
                 s["cost"] += x["total"]
                 s["sessions"] += 1
     for ts, kwh, cost in home:
-        if ts >= since:
+        if covered(ts):
             for s in buckets(ts):
                 s["kwh"] += kwh
                 s["cost"] += cost or 0.0
