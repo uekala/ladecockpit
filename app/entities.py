@@ -72,6 +72,24 @@ def _season_attrs(seasons: dict | None, lang: str, insights: list[dict]) -> dict
     return out
 
 
+def _extra_attrs(d: dict) -> dict:
+    """Standverlust, Vorjahr, Bestwerte und Fahrten als Attribute des Verbrauchssensors."""
+    sb = d.get("standby") or {}
+    yoy = ((d.get("yoy") or {}).get("month") or {}).get("change") or {}
+    rec = d.get("records") or {}
+    dr = d.get("driving") or {}
+    return {
+        "standby_pct_per_day": sb.get("pct_day"), "standby_kwh_per_day": sb.get("kwh_day"),
+        "standby_cost_per_month": sb.get("cost_month"),
+        "month_vs_last_year_cost_pct": yoy.get("cost"), "month_vs_last_year_kwh_per_100_pct": yoy.get("kwh_per_100"),
+        "best_price_per_kwh": (rec.get("cheapest") or {}).get("value"),
+        "best_power_kw": (rec.get("fastest") or {}).get("value"),
+        "best_kwh_per_100": (rec.get("efficient_month") or {}).get("value"),
+        "distance_per_day": dr.get("per_day"), "trips_per_week": dr.get("trips_per_week"),
+        "trip_median": dr.get("trip_median"),
+    }
+
+
 def _round(value, digits: int):
     return None if value is None else round(value, digits)
 
@@ -234,6 +252,7 @@ def build_states(d: dict, lang: str) -> dict[str, tuple[str, dict]]:
         "state_class": "measurement", "icon": "mdi:thermometer-lines",
         "note": i18n.t(lang, "ent_consumption_note"), "by_temperature": bands, "temperature_tip": tip,
         **_season_attrs(d.get("seasons"), lang, insights),
+        **_extra_attrs(d),
     })
 
     # --- Bild des Autos (Konfigurator-Bild von Tesla, in der Web-App gewählt) ------------------------
