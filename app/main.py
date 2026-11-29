@@ -209,7 +209,7 @@ async def _readings(now: datetime) -> dict:
         "soc": soc,
         "soc_last": db.last_reading("soc"),
         "range_last": db.last_reading("range"),
-        "odometer": db.readings_since("odometer", min(odo_since, now - timedelta(days=365))),
+        "odometer": db.readings_since("odometer", min(odo_since, now - timedelta(days=400))),
         "soc_long": db.readings_since("soc", now - timedelta(days=365)),
         "range_long": db.readings_since("range", now - timedelta(days=365)),
         "temp": db.readings_since("temp", now - timedelta(days=365)),
