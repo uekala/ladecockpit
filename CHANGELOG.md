@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.27.0 – 2026-11-29
+
+- **Fehlende Kilometerstände kommen aus Home Assistant.** Lief Ladecockpit eine Zeit lang nicht – nach einer Neuinstallation, einem Umzug auf einen anderen Server oder bei einem Ausfall –, fehlte diese Strecke bisher. Monatsstrecke, Kosten pro 100 km, Verbrenner-Vergleich, Ersparnis und Jahreshochrechnung waren dann zu niedrig bzw. schief (etwa 861 statt 2.163 km im Monat). Beim Start liest Ladecockpit jetzt die Stundenwerte des Kilometerzählers aus der Langzeitstatistik von Home Assistant (bis zu einem Jahr zurück) und füllt damit die Zeit vor dem ersten eigenen Messwert und Lücken über drei Stunden, in denen das Auto gefahren ist. Dafür nutzt Ladecockpit die WebSocket-API von Home Assistant mit demselben Zugang; die Entität des Kilometerstands braucht eine Statistik (`state_class`), was bei der Tesla-Integration der Fall ist.
+- Der Sensor `sensor.ladecockpit_month_cost` hat die neuen Attribute `distance_cost` (was die Strecke laut Rechnungen gekostet hat – der faire Vergleichswert zu `fuel_equivalent`) und `distance_since`.
+- Neue Abhängigkeit: websockets 17.4 (war über uvicorn schon im Image).
+- Die Handy-App ist unverändert.
+
 ## 0.26.1 – 2026-11-29
 
 - **Verbrauch nach Jahreszeit und Winter-/Sommerzeit war viel zu hoch.** Ladecockpit zählte alle Ladungen der letzten zwölf Monate, die Strecke aber nur ab dem ersten aufgezeichneten Kilometerstand. Wer erst später mit der Aufzeichnung begonnen hat, sah dadurch Werte wie 70 oder über 100 kWh pro 100 km. Jetzt zählen Energie und Kosten nur ab dem ersten Kilometerstand und nicht in Lücken, deren Kilometersprung als Messfehler verworfen wird. Betrifft die Tabellen in der Web-App und die Attribute `winter_kwh_per_100`, `summer_kwh_per_100`, `by_season` usw. von `sensor.ladecockpit_consumption`.
