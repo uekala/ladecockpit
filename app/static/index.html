@@ -3070,13 +3070,25 @@ try {
       toast(T("toastConnected"));
       history.replaceState(null, "", location.pathname);
     }
+  }).finally(() => {
+    // Erst nach dem ersten Stand planen: Er sagt, ob das Auto gerade lädt.
+    lastLoad = Date.now();
+    refreshTimer = setTimeout(refresh, refreshMs());
   });
-  // Jede Minute; alle 15 Sekunden, während das Auto lädt, damit der Akku eng folgt.
-  (function refresh() {
-    setTimeout(async () => {
-      try { if (!state.preview && !document.hidden && !state.car && !pdfView) await load(); } catch { /* shown on the next try */ }
-      refresh();
-    }, state.data?.status?.charging ? 15000 : 60000);
-  })();
+  // Neu laden im Takt, den der Server vorgibt (status.refresh: 10 s, während das Auto lädt, sonst 30 s).
+  // Kommt der Tab wieder nach vorn oder das Netz zurück, sofort, wenn der letzte Stand älter als ein Takt ist.
+  let lastLoad = Date.now(), refreshTimer = null, refreshing = false;
+  const refreshMs = () => (state.data?.status?.refresh || (state.data?.status?.charging ? 10 : 30)) * 1000;
+  async function refresh() {
+    clearTimeout(refreshTimer);
+    if (!refreshing && !state.preview && !document.hidden && !state.car && !pdfView) {
+      refreshing = true;
+      try { await load(); lastLoad = Date.now(); } catch { /* shown on the next try */ } finally { refreshing = false; }
+    }
+    refreshTimer = setTimeout(refresh, refreshMs());
+  }
+  const catchUp = () => { if (!document.hidden && Date.now() - lastLoad >= refreshMs()) refresh(); };
+  document.addEventListener("visibilitychange", catchUp);
+  window.addEventListener("online", catchUp);
 })();
 </script>

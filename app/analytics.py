@@ -911,6 +911,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         raw=live.get("raw") or {}, values=values, units=units, charging_value=settings.charging_value,
         soc=soc if status["soc_source"] == "live" else None, target=settings.soc_target,
         soc_readings=readings.get("soc") or [], kwh_pct=kwh_pct, now=now_utc))
+    status["refresh"] = vehicle.refresh_seconds(status.get("charging"))
     climate = vehicle.consumption_by_temperature(readings.get("soc_long") or [], odo_all,
                                                  readings.get("temp") or [], tz, kwh_pct)
     if climate and len(climate["bands"]) >= 2:

@@ -25,6 +25,18 @@ void main() {
   runApp(const LadecockpitApp());
 }
 
+/// Wie oft das Cockpit neu geladen wird: so, wie der Server es vorgibt (`status.refresh` in Sekunden),
+/// sonst 10 s während das Auto lädt und 30 s ohne Laden.
+Duration refreshInterval(Map<String, dynamic>? data) {
+  final status = data?['status'];
+  if (status is Map) {
+    final seconds = status['refresh'];
+    if (seconds is num && seconds >= 5) return Duration(seconds: seconds.round());
+    if (status['charging'] == true) return const Duration(seconds: 10);
+  }
+  return const Duration(seconds: 30);
+}
+
 class LadecockpitApp extends StatelessWidget {
   const LadecockpitApp({super.key});
 
@@ -53,7 +65,7 @@ class DashboardPage extends StatefulWidget {
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
-class _DashboardPageState extends State<DashboardPage> {
+class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserver {
   late final CockpitClient _client = widget.client ?? CockpitClient();
   late final UpdateChecker _updates = widget.updates ?? UpdateChecker();
   late final DashboardCache _cache = widget.cache ?? DashboardCache();
@@ -63,6 +75,7 @@ class _DashboardPageState extends State<DashboardPage> {
   Map<String, dynamic>? _data;
   String? _error;
   bool _loading = false;
+  bool _silentLoading = false;
   int _selectedTab = 0;
   DateTime? _lastSuccessfulFetch;
   String _sessionMonthFilter = 'all';
@@ -73,18 +86,46 @@ class _DashboardPageState extends State<DashboardPage> {
   // Der Standort, den das Preis-Radar zeigt (null: alle Standorte).
   String? _radarSite;
   final GlobalKey _radarKey = GlobalKey();
+  // Lädt das Cockpit im Takt des Servers neu (status.refresh: 10 s beim Laden, sonst 30 s).
+  Timer? _refreshTimer;
+  bool _inForeground = true;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
     _checkForUpdate();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _refreshTimer?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (_inForeground) return;
+      _inForeground = true;
+      // Zurück aus dem Hintergrund: sofort den aktuellen Stand holen.
+      _load(silent: true);
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      // Im Hintergrund nichts abfragen.
+      _inForeground = false;
+      _refreshTimer?.cancel();
+    }
+  }
+
+  Duration get _refreshInterval => refreshInterval(_data);
+
+  void _scheduleRefresh() {
+    _refreshTimer?.cancel();
+    if (!mounted || !_inForeground) return;
+    _refreshTimer = Timer(_refreshInterval, () => _load(silent: true));
   }
 
   Future<void> _checkForUpdate() async {
@@ -128,9 +169,15 @@ class _DashboardPageState extends State<DashboardPage> {
     return trf('{0}.{1}.{2}, {3}:{4} Uhr', [day, month, date.year, hour, minute]);
   }
 
-  Future<void> _load() async {
-    if (_loading) return;
-    setState(() { _loading = true; _error = null; });
+  // silent: Aktualisierung im Takt – ohne Ladeanzeige, damit das Cockpit nicht alle paar Sekunden flackert.
+  Future<void> _load({bool silent = false}) async {
+    if (_loading || _silentLoading) return;
+    _refreshTimer?.cancel();
+    if (silent) {
+      _silentLoading = true;
+    } else {
+      setState(() { _loading = true; _error = null; });
+    }
     try {
       final data = await _client.dashboard();
       final now = DateTime.now();
@@ -141,6 +188,7 @@ class _DashboardPageState extends State<DashboardPage> {
           _data = data;
           _lastSuccessfulFetch = now;
           _fromCache = false;
+          _error = null;
         });
       }
       unawaited(_cache.write(data, now));
@@ -159,7 +207,9 @@ class _DashboardPageState extends State<DashboardPage> {
         });
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      _silentLoading = false;
+      if (mounted && !silent) setState(() => _loading = false);
+      _scheduleRefresh();
     }
   }
 

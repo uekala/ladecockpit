@@ -27,8 +27,8 @@ ROLE = {"soc": "soc", "range": "range", "odometer": "odometer", "temp": "outside
 MAX_AGE = timedelta(hours=1)
 # Die Tanksummen bewegen sich nur beim Tanken: ein Messwert am Tag reicht.
 MAX_AGE_FOR = {"fuel_cost": timedelta(days=1), "fuel_litres": timedelta(days=1)}
-# Während das Auto lädt, öfter abfragen, damit die Web-App dem Akku eng folgt.
-FAST_POLL_SECONDS = 15
+# Während das Auto lädt, öfter abfragen, damit Web-App und Handy-App dem Akku eng folgen.
+FAST_POLL_SECONDS = 10
 HOME_MIN_STEP_KWH = 0.05
 HOME_MAX_STEP_KWH = 100.0
 KEEP_DAYS = 400

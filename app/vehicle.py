@@ -322,6 +322,15 @@ def soc_rate(soc: list[tuple[datetime, float]], soc_now: float | None, now: date
     return round((v1 - v0) / ((t1 - t0).total_seconds() / 3600), 1)
 
 
+# So oft sollen Web-App und Handy-App das Cockpit neu laden (Sekunden): beim Laden eng am Akku, sonst ruhiger.
+REFRESH_CHARGING_S = 10
+REFRESH_IDLE_S = 30
+
+
+def refresh_seconds(charging: bool | None) -> int:
+    return REFRESH_CHARGING_S if charging else REFRESH_IDLE_S
+
+
 def live_charge(*, raw: dict, values: dict, units: dict, charging_value: str, soc: float | None,
                 target: int, soc_readings: list[tuple[datetime, float]], kwh_pct: float | None,
                 now: datetime) -> dict:

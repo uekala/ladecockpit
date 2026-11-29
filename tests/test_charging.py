@@ -97,3 +97,10 @@ def test_old_look_name_still_works():
         app_db.kv_set("ui_look", "modern")                                       # von 0.9 oder 0.10 gespeichert
         assert client.get("/api/dashboard").json()["look"] == "dynamic"
         app_db.kv_set("ui_look", "classic")
+
+
+def test_refresh_follows_charging():
+    from app.vehicle import REFRESH_CHARGING_S, REFRESH_IDLE_S, refresh_seconds
+    assert refresh_seconds(True) == REFRESH_CHARGING_S == 10
+    assert refresh_seconds(False) == refresh_seconds(None) == REFRESH_IDLE_S == 30
+    assert FAST_POLL_SECONDS <= REFRESH_CHARGING_S    # der Server ist beim Laden mindestens so schnell wie die Apps
