@@ -113,7 +113,8 @@
         "charging": true,
         "power": 104.0,
         "rate": 115.0,
-        "finish": "2026-11-12T18:40:55+00:00"
+        "finish": "2026-11-12T18:40:55+00:00",
+        "refresh": 10
     },
     "forecast": {
         "rate_pct_day": 14.1,
