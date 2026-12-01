@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
@@ -107,6 +108,8 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Ladecockpit", version=__version__, lifespan=lifespan,
               docs_url=None, redoc_url=None, openapi_url=None)
+# Die Seite ist eine einzige Datei von gut 200 KB; komprimiert sind es rund 50 KB.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
 # --- access control: trusted Home Assistant Ingress or direct app password ----------
