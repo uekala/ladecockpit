@@ -1,4 +1,5 @@
 import dataclasses
+from pathlib import Path
 
 from app import checks
 from app.analytics import build_dashboard
@@ -92,3 +93,15 @@ def test_the_tesla_line_adds_up_to_the_invoices(settings):
     m = d["month"]
     assert m["distance_cost"] is not None
     assert round(m["fuel_equivalent"] - m["savings"], 2) == m["distance_cost"]
+
+
+def test_error_messages_look_like_errors_and_stay_readable():
+    """Fehler sind rot und werden sofort angesagt; lange Texte bleiben länger stehen."""
+    page = (Path(__file__).resolve().parent.parent / "app" / "static" / "index.html").read_text(encoding="utf-8")
+    assert "function toast(msg, bad)" in page
+    assert 'bad ? "assertive" : "polite"' in page
+    assert "String(msg || \"\").length * 60" in page
+    for key in ("opFailed", "backupFailed", "dlFailed", "pushFailed"):
+        call = page[page.index(f'toast(T("{key}"') :][:160]
+        assert ", true)" in call, key
+    assert "toast(e.message)" not in page and "toast(err.message)" not in page

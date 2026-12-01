@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.2 – 2026-12-01
+
+- **Meldungen bleiben lesbar.** Die Meldung am unteren Rand der Weboberfläche stand immer 3,6 Sekunden, auch wenn sie einen langen Fehlertext trug. Jetzt richtet sich die Dauer nach der Länge (3,6 bis 9 Sekunden).
+- **Fehler sind als Fehler zu erkennen.** Schlägt etwas fehl (Speichern, Abruf, Sicherung, Download), ist die Meldung rot und wird von Vorleseprogrammen sofort angesagt. Bisher sah sie aus wie eine Erfolgsmeldung.
+- Die Handy-App ist unverändert.
+
 ## 0.28.1 – 2026-12-01
 
 - **Sprungleiste.** Die Weboberfläche hat oben eine Leiste mit den Bereichen der Seite (Auto, Monat, Tipps, Preise, Standorte, Kosten, Akku, Fahren, Ladungen, System). Sie bleibt beim Scrollen stehen, springt zum Bereich und zeigt, wo du gerade bist. Auf dem Handy ist die Seite über zehn Bildschirme lang; bisher half nur Scrollen.
