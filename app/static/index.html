@@ -1103,6 +1103,22 @@ footer .look-pick button[aria-pressed="true"] { background: var(--accent-fill); 
 }
 </style>
 <style>
+/* --- Sprungleiste: bleibt beim Scrollen oben stehen ---------------------------- */
+.jump {
+  position: sticky; top: 0; z-index: 20; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+  margin: -8px 0; padding: 8px 0;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.jump::-webkit-scrollbar { display: none; }
+.jump a {
+  flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px;
+  background: var(--panel); color: var(--ink); text-decoration: none; font-size: .82rem; font-weight: 500; white-space: nowrap;
+}
+.jump a[aria-current] { background: var(--ink); color: var(--bg); }
+.jump a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#content section { scroll-margin-top: 56px; }
+@media print { .jump { display: none; } }
+
 /* Nur für Screenreader */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* --- PDF-Ansicht (nur Home-Assistant-App: Sie hat keinen PDF-Betrachter) ---------------------------- */
@@ -1222,6 +1238,7 @@ try {
     <div class="top-actions" id="top-actions"></div>
   </header>
   <div id="banners"></div>
+  <nav id="jump" class="jump" hidden></nav>
   <main id="content"><p class="skeleton">…</p></main>
   <footer id="footer"></footer>
 </div>
@@ -1240,6 +1257,8 @@ try {
   // --- Texts -----------------------------------------------------------------------
   const TEXT = {
     en: {
+      jumpLabel: "Sections of the page", jumpCar: "Car", jumpMonth: "Month", jumpTips: "Tips", jumpPrices: "Prices", jumpSites: "Sites",
+      jumpCosts: "Costs", jumpBattery: "Battery", jumpDriving: "Driving", jumpSessions: "Charges", jumpSystem: "System",
       tagline: "Tesla charging costs & invoices",
       preview: "Preview · demo data", demoMode: "Demo mode", live: "Live",
       searching: "Looking for invoice …", syncBroken: "Sync failed", synced: "Synced {when}",
@@ -1381,6 +1400,8 @@ try {
       mpNote: "Only stations where a MultiPass session is on your invoices. Whether another station takes MultiPass is shown by the Tesla app and by the car's map with third-party chargers turned on. In Home Assistant: <span class=\"mono\">sensor.ladecockpit_multipass</span>.",
     },
     de: {
+      jumpLabel: "Bereiche der Seite", jumpCar: "Auto", jumpMonth: "Monat", jumpTips: "Tipps", jumpPrices: "Preise", jumpSites: "Standorte",
+      jumpCosts: "Kosten", jumpBattery: "Akku", jumpDriving: "Fahren", jumpSessions: "Ladungen", jumpSystem: "System",
       tagline: "Tesla-Ladekosten & Rechnungen",
       preview: "Vorschau · Demo-Daten", demoMode: "Demo-Modus", live: "Live",
       searching: "Sucht neue Rechnung …", syncBroken: "Abgleich gestört", synced: "Abgleich {when}",
@@ -1670,7 +1691,57 @@ try {
     bindCar();
     dynAfterRender();
     labelScrollers();
+    renderJump();
   }
+
+  // Sprungleiste: Die Seite ist auf dem Handy über zehn Bildschirme lang. Die Leiste nennt die Bereiche, die es
+  // gerade gibt, springt hin und zeigt beim Scrollen, wo man ist.
+  const JUMPS = [["jumpCar", ["h-car", "h-batt"]], ["jumpMonth", ["h-month"]], ["jumpTips", ["h-tips"]], ["jumpPrices", ["h-radar"]],
+    ["jumpSites", ["h-sites"]], ["jumpCosts", ["h-hist"]], ["jumpBattery", ["h-health", "h-standby", "h-climate"]],
+    ["jumpDriving", ["h-driving", "h-records", "h-season"]], ["jumpSessions", ["h-list"]], ["jumpSystem", ["h-rec", "h-ops"]]];
+  let jumpKey = "", jumpQueued = false;
+  function renderJump() {
+    const nav = $("#jump");
+    const items = JUMPS.map(([key, ids]) => [key, ids.find((id) => document.getElementById(id))]).filter(([, id]) => id);
+    const key = lang() + items.map(([, id]) => id).join();
+    nav.hidden = items.length < 4;
+    if (key !== jumpKey) {
+      jumpKey = key;
+      nav.setAttribute("aria-label", T("jumpLabel"));
+      nav.innerHTML = items.map(([k, id]) => `<a href="#${id}" data-jump="${id}">${esc(T(k))}</a>`).join("");
+    }
+    markJump();
+  }
+  function markJump() {
+    jumpQueued = false;
+    const nav = $("#jump");
+    if (!nav || nav.hidden) return;
+    const links = [...nav.querySelectorAll("a")];
+    let current = links[0];
+    links.forEach((a) => {
+      const el = document.getElementById(a.dataset.jump);
+      if (el && (el.closest("section") || el).getBoundingClientRect().top < 120) current = a;
+    });
+    links.forEach((a) => {
+      if (a !== current) a.removeAttribute("aria-current");
+      else if (!a.hasAttribute("aria-current")) {
+        a.setAttribute("aria-current", "true");
+        nav.scrollLeft = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
+      }
+    });
+  }
+  window.addEventListener("scroll", () => { if (!jumpQueued) { jumpQueued = true; requestAnimationFrame(markJump); } }, { passive: true });
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest?.("#jump a");
+    if (!link) return;
+    event.preventDefault();
+    const el = document.getElementById(link.dataset.jump);
+    if (!el) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    (el.closest("section") || el).scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+  });
 
   // Waagrecht scrollende Tabellen per Tastatur erreichbar machen (Pfeiltasten scrollen, sobald fokussiert).
   function labelScrollers() {
