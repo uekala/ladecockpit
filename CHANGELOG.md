@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.1 – 2026-12-01
+
+- **Sprungleiste.** Die Weboberfläche hat oben eine Leiste mit den Bereichen der Seite (Auto, Monat, Tipps, Preise, Standorte, Kosten, Akku, Fahren, Ladungen, System). Sie bleibt beim Scrollen stehen, springt zum Bereich und zeigt, wo du gerade bist. Auf dem Handy ist die Seite über zehn Bildschirme lang; bisher half nur Scrollen.
+- **Schneller.** Die Seite und die Daten werden komprimiert übertragen: rund 55 KB statt 215 KB je Aufruf.
+- Die Handy-App ist unverändert.
+
 ## 0.28.0 – 2026-11-29
 
 - **Standverlust.** Neuer Bereich *Akku-Verlust im Stand*: wie viel Akku dein Tesla beim Parken verliert, in Prozent und kWh pro Tag und als Kosten im Monat (zum Ø-Preis deiner Ladungen), dazu die Standzeit mit dem höchsten Verlust und die letzte. Ausgewertet werden die letzten 90 Tage, jede Standzeit ab 6 Stunden ohne Laden (Rechnung oder Laden zu Hause). Verglichen wird der Akkustand beim Abstellen mit dem ersten Wert nach dem Losfahren – das funktioniert auch ohne Empfang, etwa in einer Tiefgarage. Die paar km bis zu diesem Wert rechnet Ladecockpit mit dem eigenen Fahrverbrauch heraus (aus *Verbrauch nach Außentemperatur*, sonst aus den kWh pro 100 km); solange der nicht bekannt ist, zählen nur Standzeiten ohne Strecke. Ab 1 % pro Tag gibt es einen Tipp (Wächter-Modus, Kabinenschutz, Apps, die das Auto wecken). Neues Feld `standby` im Dashboard-JSON.

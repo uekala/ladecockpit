@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.1 – 2026-12-01
+
+- Sprungleiste in der Weboberfläche: Die Bereiche der Seite stehen oben in einer Leiste, die beim Scrollen stehen bleibt, zum Bereich springt und zeigt, wo du gerade bist.
+- Schneller: Seite und Daten werden komprimiert übertragen (rund 55 KB statt 215 KB je Aufruf).
+
 ## 0.28.0 – 2026-11-29
 
 - **Standverlust.** Neuer Bereich *Akku-Verlust im Stand*: wie viel Akku dein Tesla beim Parken verliert, in Prozent und kWh pro Tag und als Kosten im Monat (zum Ø-Preis deiner Ladungen), dazu die Standzeit mit dem höchsten Verlust und die letzte. Ausgewertet werden die letzten 90 Tage, jede Standzeit ab 6 Stunden ohne Laden (Rechnung oder Laden zu Hause). Verglichen wird der Akkustand beim Abstellen mit dem ersten Wert nach dem Losfahren – das funktioniert auch ohne Empfang, etwa in einer Tiefgarage. Die paar km bis zu diesem Wert rechnet Ladecockpit mit dem eigenen Fahrverbrauch heraus (aus *Verbrauch nach Außentemperatur*, sonst aus den kWh pro 100 km); solange der nicht bekannt ist, zählen nur Standzeiten ohne Strecke. Ab 1 % pro Tag gibt es einen Tipp (Wächter-Modus, Kabinenschutz, Apps, die das Auto wecken). Neues Feld `standby` im Dashboard-JSON.
