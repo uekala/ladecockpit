@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.28.1
+## 0.28.1 – 2026-12-01
 
 - Sprungleiste in der Weboberfläche: Die Bereiche der Seite stehen oben in einer Leiste, die beim Scrollen stehen bleibt, zum Bereich springt und zeigt, wo du gerade bist.
 - Schneller: Seite und Daten werden komprimiert übertragen (rund 55 KB statt 215 KB je Aufruf).
