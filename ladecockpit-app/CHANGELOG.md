@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.2 – 2026-12-01
+
+- Meldungen am unteren Rand bleiben so lange stehen, wie man zum Lesen braucht (3,6 bis 9 Sekunden statt immer 3,6).
+- Fehlermeldungen sind rot und werden von Vorleseprogrammen sofort angesagt.
+
 ## 0.28.1 – 2026-12-01
 
 - Sprungleiste in der Weboberfläche: Die Bereiche der Seite stehen oben in einer Leiste, die beim Scrollen stehen bleibt, zum Bereich springt und zeigt, wo du gerade bist.
