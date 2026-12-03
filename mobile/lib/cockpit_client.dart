@@ -16,25 +16,38 @@ import 'l10n.dart';
 class CockpitClient {
   static const _storage = FlutterSecureStorage();
   static const _urlKey = 'server_url';
+  static const _secondUrlKey = 'server_url_second';
   static const _passwordKey = 'app_password';
 
   CockpitClient({
     http.Client? httpClient,
     Future<String?> Function()? serverUrlProvider,
+    Future<String?> Function()? secondUrlProvider,
     Future<String?> Function()? passwordProvider,
     Future<NetworkSnapshot?> Function()? networkProvider,
   })  : _http = httpClient ?? http.Client(),
         _serverUrlProvider = serverUrlProvider,
+        _secondUrlProvider = secondUrlProvider,
         _passwordProvider = passwordProvider,
         _networkProvider = networkProvider ?? NetworkSnapshot.current;
 
   final http.Client _http;
   final Future<String?> Function()? _serverUrlProvider;
+  final Future<String?> Function()? _secondUrlProvider;
+  /// Die Adresse, über die der Server zuletzt geantwortet hat.
+  String? _activeUrl;
   final Future<String?> Function()? _passwordProvider;
   final Future<NetworkSnapshot?> Function() _networkProvider;
 
   Future<String?> get serverUrl =>
       _serverUrlProvider?.call() ?? _storage.read(key: _urlKey);
+  /// Zweite Adresse, etwa die aus dem Heimnetz neben der Tailscale-Adresse.
+  /// Wer die erste Adresse vorgibt (Tests), gibt auch die zweite vor.
+  Future<String?> get secondServerUrl => _secondUrlProvider != null
+      ? _secondUrlProvider()
+      : _serverUrlProvider != null
+          ? Future.value(null)
+          : _storage.read(key: _secondUrlKey);
   Future<String?> get password =>
       _passwordProvider?.call() ?? _storage.read(key: _passwordKey);
 
@@ -42,12 +55,61 @@ class CockpitClient {
   /// unerreichbaren Server; null bei anderen Fehlern.
   Future<String?> connectionHintFor(Object error) async {
     if (error is! TimeoutException && error is! SocketException) return null;
-    return connectionHint(await serverUrl, await _networkProvider());
+    final urls = await _configuredUrls();
+    final network = await _networkProvider();
+    for (final url in urls) {
+      // Mit zwei Adressen ist der Rat „Tailscale-Adresse eintragen“ für die
+      // Heimnetz-Adresse überflüssig; es zählt nur, ob Tailscale an ist.
+      if (urls.length > 1 && _isHome(url)) continue;
+      final hint = connectionHint(url, network);
+      if (hint != null) return hint;
+    }
+    return null;
   }
 
-  Future<void> saveConnection(String url, String password) async {
-    await _storage.write(key: _urlKey, value: url.trim().replaceAll(RegExp(r'/+$'), ''));
+  /// Die Adresse, über die der Server zuletzt erreichbar war.
+  String? get activeServerUrl => _activeUrl;
+
+  Future<void> saveConnection(String url, String password, {String secondUrl = ''}) async {
+    await _storage.write(key: _urlKey, value: _clean(url));
+    await _storage.write(key: _secondUrlKey, value: _clean(secondUrl));
     await _storage.write(key: _passwordKey, value: password);
+    _activeUrl = null;
+  }
+
+  static String _clean(String url) => url.trim().replaceAll(RegExp(r'/+$'), '');
+
+  static bool _isHome(String url) {
+    final host = Uri.tryParse(url)?.host ?? '';
+    return host.isNotEmpty && serverNetworkOf(host) == ServerNetwork.home;
+  }
+
+  Future<List<String>> _configuredUrls() async {
+    final urls = <String>[];
+    for (final url in [await serverUrl, await secondServerUrl]) {
+      final clean = url == null ? '' : _clean(url);
+      if (clean.isNotEmpty && !urls.contains(clean)) urls.add(clean);
+    }
+    return urls;
+  }
+
+  /// Reihenfolge, in der die Adressen versucht werden: im WLAN zuerst die aus
+  /// dem Heimnetz, über mobile Daten zuerst die andere (Tailscale), sonst die,
+  /// die zuletzt funktioniert hat.
+  Future<List<String>> _urlsInOrder() async {
+    final urls = await _configuredUrls();
+    if (urls.length < 2) return urls;
+    final network = await _networkProvider();
+    bool Function(String)? first;
+    if (network != null && network.wifi) {
+      first = _isHome;
+    } else if (network != null && network.mobileData) {
+      first = (url) => !_isHome(url);
+    } else if (_activeUrl != null && urls.contains(_activeUrl)) {
+      first = (url) => url == _activeUrl;
+    }
+    if (first == null) return urls;
+    return [...urls.where(first), ...urls.where((url) => !first!(url))];
   }
 
   Future<Map<String, String>> _headers({bool json = false}) async {
@@ -93,7 +155,13 @@ class CockpitClient {
   }
 
   Future<Uri> _endpoint(String path) async {
-    final base = await serverUrl;
+    final urls = await _configuredUrls();
+    final base = _activeUrl != null && urls.contains(_activeUrl) ? _activeUrl
+        : urls.isEmpty ? null : urls.first;
+    return _resolve(base, path);
+  }
+
+  Uri _resolve(String? base, String path) {
     if (base == null || base.isEmpty) {
       throw CockpitException(tr('Bitte zuerst die Serveradresse einrichten.'));
     }
@@ -255,12 +323,31 @@ class CockpitClient {
   Future<Uri> yearReportPageUri(String year, int page) =>
       _endpoint('/api/year/$year/page/$page.png');
 
+  /// Lädt das Dashboard. Mit zwei Adressen wird die passende zuerst versucht
+  /// und bei fehlender Verbindung die andere; die erreichbare gilt danach auch
+  /// für Rechnungen, Berichte und Bilder.
   Future<Map<String, dynamic>> dashboard() async {
-    final uri = await _endpoint('/api/dashboard');
+    final urls = await _urlsInOrder();
+    if (urls.isEmpty) _resolve(null, '/api/dashboard');
     final headers = await _headers(json: true);
-    final response = await _http.get(uri, headers: headers)
-        .timeout(Duration(seconds: 20));
-    return parseDashboardResponse(response.statusCode, response.body);
+    Object? lastError;
+    for (var i = 0; i < urls.length; i++) {
+      final isLast = i == urls.length - 1;
+      final uri = _resolve(urls[i], '/api/dashboard');
+      try {
+        final response = await _http.get(uri, headers: headers)
+            .timeout(Duration(seconds: isLast ? 20 : 6));
+        final data = parseDashboardResponse(response.statusCode, response.body);
+        _activeUrl = urls[i];
+        return data;
+      } on Object catch (error) {
+        final unreachable = error is TimeoutException || error is SocketException ||
+            error is HandshakeException || error is http.ClientException;
+        if (isLast || !unreachable) rethrow;
+        lastError = error;
+      }
+    }
+    throw lastError ?? CockpitException(tr('Bitte zuerst die Serveradresse einrichten.'));
   }
 }
 
