@@ -299,9 +299,9 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                   enableSuggestions: false,
                   decoration: InputDecoration(
                     prefixIcon: Icon(Icons.link_rounded),
-                    labelText: tr('Serveradresse'),
+                    labelText: tr('Externe Adresse (unterwegs)'),
                     hintText: 'https://ladecockpit.example:8077',
-                    helperText: tr('Adresse mit Port, z. B. über Tailscale oder im Heimnetz'),
+                    helperText: tr('Adresse mit Port, z. B. über Tailscale. Ohne interne Adresse genügt auch die im Heimnetz.'),
                     helperMaxLines: 2,
                   ),
                 ),
@@ -315,9 +315,9 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                   enableSuggestions: false,
                   decoration: InputDecoration(
                     prefixIcon: Icon(Icons.alt_route_rounded),
-                    labelText: tr('Zweite Adresse (optional)'),
+                    labelText: tr('Interne Adresse (Heimnetz, optional)'),
                     hintText: 'http://192.168.178.30:8077',
-                    helperText: tr('Etwa die Adresse im Heimnetz neben der Tailscale-Adresse. Die App nimmt im WLAN die Heimnetz-Adresse, über mobile Daten die andere und wechselt selbst, wenn eine nicht antwortet.'),
+                    helperText: tr('Die Adresse im Heimnetz, z. B. http://192.168.178.30:8077. Die App erkennt selbst, wo du bist: im WLAN nimmt sie die interne, über mobile Daten die externe und wechselt, wenn eine nicht antwortet.'),
                     helperMaxLines: 4,
                   ),
                 ),

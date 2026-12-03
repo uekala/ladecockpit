@@ -100,11 +100,17 @@ class CockpitClient {
     final urls = await _configuredUrls();
     if (urls.length < 2) return urls;
     final network = await _networkProvider();
+    // Ist keine Adresse sichtbar eine aus dem Heimnetz (etwa ein Name wie
+    // ladecockpit.fritz.box), gilt die als intern eingetragene zweite.
+    final internal = await secondServerUrl;
+    final bool Function(String) home = urls.any(_isHome)
+        ? _isHome
+        : (url) => internal != null && url == _clean(internal);
     bool Function(String)? first;
     if (network != null && network.wifi) {
-      first = _isHome;
+      first = home;
     } else if (network != null && network.mobileData) {
-      first = (url) => !_isHome(url);
+      first = (url) => !home(url);
     } else if (_activeUrl != null && urls.contains(_activeUrl)) {
       first = (url) => url == _activeUrl;
     }

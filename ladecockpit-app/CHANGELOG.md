@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.3 – 2026-12-03
+
+- Handy-App: Die Felder heißen jetzt „Externe Adresse (unterwegs)“ und „Interne Adresse (Heimnetz)“. Die interne gilt auch dann als Heimnetz-Adresse, wenn ihr Name das nicht verrät (etwa `ladecockpit.fritz.box`). Der Server ist unverändert.
+
 ## 0.30.2 – 2026-12-03
 
 - Handy-App: Neben der Serveradresse lässt sich eine zweite eintragen (Heimnetz und Tailscale); die App nimmt im WLAN und über mobile Daten selbst die passende.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.30.3 – 2026-12-03
+
+- **Handy-App: interne und externe Adresse.** Die beiden Felder heißen jetzt *Externe Adresse (unterwegs)* und *Interne Adresse (Heimnetz, optional)*. Die App erkennt weiter selbst, ob das Handy im WLAN oder über mobile Daten unterwegs ist, und nimmt die passende Adresse. Neu: Ist die interne Adresse ein Name, dem man das Heimnetz nicht ansieht (etwa `http://ladecockpit.fritz.box:8077`), gilt sie trotzdem als Heimnetz-Adresse.
+- Der Server ist unverändert.
+
 ## 0.30.2 – 2026-12-03
 
 - **Handy-App: zwei Adressen, zu Hause und unterwegs.** In den Verbindungseinstellungen gibt es ein zweites, optionales Feld *Zweite Adresse*, etwa die Heimnetz-Adresse (`http://192.168.…:8077`) neben der Tailscale-Adresse (`https://….ts.net`). Im WLAN versucht die App zuerst die Heimnetz-Adresse, über mobile Daten zuerst die andere. Antwortet die erste nicht innerhalb von 6 Sekunden, nimmt die App die zweite und bleibt für Rechnungen, Berichte und Bilder bei der Adresse, die geantwortet hat. Ein falsches Passwort löst keinen Wechsel aus. Wer nur eine Adresse einträgt, merkt keinen Unterschied.
