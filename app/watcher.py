@@ -14,7 +14,7 @@ import json
 import logging
 from datetime import UTC, datetime, timedelta
 
-from . import drain
+from . import carstate, drain
 from .config import Settings
 from .db import DB
 from .homeassistant import INVALID_STATES, HAClient
@@ -101,6 +101,7 @@ class Watcher:
             if self._last_discover is None or now - self._last_discover >= DRAIN_DISCOVER_EVERY:
                 await self.discover_drain(now)
             await self._track_states(now)
+            await self._track_car(now)
         except Exception:  # Zustände sind nur eine Ergänzung
             log.exception("Reading the car states failed")
 
@@ -136,6 +137,39 @@ class Watcher:
     def drain_sources(self) -> dict[str, dict]:
         return drain.load_sources(self.db.kv_get("drain_entities"))
 
+    def car_sources(self) -> dict[str, dict]:
+        return drain.load_sources(self.db.kv_get("car_entities"))
+
+    async def _track_car(self, now: datetime) -> None:
+        """Ladelimit, Ladestrom, Navigation, Reifendruck: letzter Stand; Leistung und Fahrstufe als Messwerte."""
+        sources = self.car_sources()
+        if not sources:
+            return
+        items = await asyncio.gather(*(self.ha.state(v["entity"]) for v in sources.values()))
+        new: dict = {}
+        for key, item in zip(sources, items, strict=False):
+            if not item:
+                continue
+            attrs = item.get("attributes") or {}
+            new[key] = carstate.value(key, item.get("state"), attrs)
+            if key == "tpms_fl" and attrs.get("unit_of_measurement"):
+                new["unit_tpms"] = attrs["unit_of_measurement"]
+        old = carstate.load(self.db.kv_get("vehicle_state"))
+        state = carstate.merge(old, new, now)
+        if state != old:
+            self.db.kv_set("vehicle_state", json.dumps(state))
+        shift = carstate.shift_value(new.get("shift"))
+        if shift is not None:
+            self._store_state("st_shift", shift, now)
+        power = new.get("power")
+        if power is not None and shift != 0.0:      # nur im Stand
+            self._store_state("st_power", float(power), now)
+
+    def _store_state(self, name: str, value: float, now: datetime) -> None:
+        last = self.db.last_reading(name)
+        if last is None or last[1] != value or now - last[0] >= MAX_AGE:
+            self.db.add_reading(name, value, now)
+
     async def discover_drain(self, now: datetime | None = None) -> dict[str, dict]:
         """Im Entitätsregister von HA die Entitäten für wach/schlafend, Wächter, Klima usw. suchen."""
         self._last_discover = now or datetime.now(UTC)
@@ -146,6 +180,11 @@ class Watcher:
             if not self.s.drain_overrides:
                 return self.drain_sources()
             registry = []
+        car = {k: v for k, v in drain.discover(registry, self.s.ent_soc, {}, carstate.KEYS, carstate.DOMAINS).items()
+               if not v["disabled"]}
+        if registry and car != self.car_sources():
+            self.db.kv_set("car_entities", json.dumps(car))
+            log.info("More car values from Home Assistant: %s", ", ".join(sorted(car)) or "none")
         sources = drain.discover(registry, self.s.ent_soc, self.s.drain_overrides)
         old = self.drain_sources()
         if sources != old:

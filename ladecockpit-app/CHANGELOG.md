@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.0 – 2026-12-03
+
+- Ladelimit, Ladestrom/Phasen, Navigationsziel mit Akku bei Ankunft und Reifendruck-Warnung aus der Tesla-Integration in Home Assistant. Standverlust mit vom Auto gemessener Leistung und genauen Standzeiten über die Fahrstufe.
+
 ## 0.30.3 – 2026-12-03
 
 - Handy-App: Die Felder heißen jetzt „Externe Adresse (unterwegs)“ und „Interne Adresse (Heimnetz)“. Die interne gilt auch dann als Heimnetz-Adresse, wenn ihr Name das nicht verrät (etwa `ladecockpit.fritz.box`). Der Server ist unverändert.

@@ -49,6 +49,8 @@ LEARN_RANGE = (0.25, 4.0)  # gelernte Leistung bleibt in diesem Vielfachen der R
 PRIOR_HOURS = 48.0          # so viele Stunden eigener Daten wiegen die Richtwerte auf
 LEARN_MIN_PERIODS = 10
 MIN_PERIODS = 3
+MEASURED = ("climate", "cop", "heater")   # Verbraucher, deren Leistung das Auto in ganzen kW meldet
+MEASURED_MIN = 3
 MIN_COVERAGE = 0.5          # so viel der Standzeit muss der Wach-Zustand bekannt sein
 FALLBACK_KWH_PCT = 0.6      # kWh je Prozent, wenn die Akkugröße noch nicht bekannt ist
 RECENT = 8
@@ -64,25 +66,28 @@ def state_value(key: str, state: str | None) -> float | None:
     return 1.0   # on, online, heat_cool, heat, cool, true …
 
 
-def discover(registry: list[dict], soc_entity: str | None, overrides: dict[str, str]) -> dict[str, dict]:
+def discover(registry: list[dict], soc_entity: str | None, overrides: dict[str, str],
+             keys: dict | None = None, domains: dict | None = None) -> dict[str, dict]:
     """Die passenden Entitäten aus dem Entitätsregister von HA: {zustand: {entity, disabled}}.
 
     Bevorzugt das Gerät, zu dem die Akkustand-Entität gehört (bei mehreren Autos)."""
+    keys = keys or KEYS
+    domains = domains or DOMAINS
     device = next((e.get("device_id") for e in registry if e.get("entity_id") == soc_entity), None)
     out: dict[str, dict] = {}
-    for key in STATES:
+    for key in keys:
         if overrides.get(key):
             out[key] = {"entity": overrides[key], "disabled": False}
             continue
         best = None
         for e in registry:
             eid = e.get("entity_id") or ""
-            if e.get("platform") not in PLATFORMS or eid.split(".")[0] not in DOMAINS[key]:
+            if e.get("platform") not in PLATFORMS or eid.split(".")[0] not in domains[key]:
                 continue
             tkey = e.get("translation_key") or str(e.get("unique_id") or "").rsplit("-", 1)[-1]
-            if tkey not in KEYS[key]:
+            if tkey not in keys[key]:
                 continue
-            rank = (device is not None and e.get("device_id") == device, -KEYS[key].index(tkey),
+            rank = (device is not None and e.get("device_id") == device, -keys[key].index(tkey),
                     not e.get("disabled_by"))
             if best is None or rank > best[0]:
                 best = (rank, eid, bool(e.get("disabled_by")))
@@ -148,15 +153,16 @@ def hours(states: dict[str, list[tuple[datetime, float]]], t0: datetime, t1: dat
 
 # --- Leistung je Teil ----------------------------------------------------------------------------
 
-def fit(rows: list[tuple[dict, float]]) -> dict[str, float]:
+def fit(rows: list[tuple[dict, float]], prior: dict[str, float] | None = None) -> dict[str, float]:
     """Leistung je Teil (kW) aus (Stunden je Teil, gemessene kWh) – nicht negativ, zu den Richtwerten hin
     gezogen. Koordinatenabstieg; bei sieben Unbekannten reicht das."""
-    rate = dict(DEFAULT_KW)
+    prior = prior or DEFAULT_KW
+    rate = dict(prior)
     lam = PRIOR_HOURS ** 2
     for _ in range(200):
         moved = 0.0
         for j in PARTS:
-            num = lam * DEFAULT_KW[j]
+            num = lam * prior[j]
             den = lam
             for h, kwh in rows:
                 hj = h[j]
@@ -165,7 +171,7 @@ def fit(rows: list[tuple[dict, float]]) -> dict[str, float]:
                 rest = kwh - sum(rate[k] * h[k] for k in PARTS if k != j)
                 num += hj * rest
                 den += hj * hj
-            new = min(max(num / den, DEFAULT_KW[j] * LEARN_RANGE[0]), DEFAULT_KW[j] * LEARN_RANGE[1])
+            new = min(max(num / den, prior[j] * LEARN_RANGE[0]), prior[j] * LEARN_RANGE[1])
             moved = max(moved, abs(new - rate[j]))
             rate[j] = new
         if moved < 1e-6:
@@ -173,8 +179,34 @@ def fit(rows: list[tuple[dict, float]]) -> dict[str, float]:
     return rate
 
 
+def measured_kw(states: dict[str, list[tuple[datetime, float]]],
+                power: list[tuple[datetime, float]]) -> tuple[dict[str, float], dict[str, float]]:
+    """Richtwerte, ersetzt durch gemessene Leistung, wo das Auto sie im Stand gemeldet hat.
+
+    Tesla meldet die Leistung nur in ganzen kW – für Klima, Kabinenschutz und Akkuheizung reicht das,
+    für das wache Auto (≈ 0,2 kW) nicht. Gezählt wird nur, wenn genau dieser Verbraucher lief."""
+    prior = dict(DEFAULT_KW)
+    series = {k: v for k, v in states.items() if v}
+    times = {k: [p[0] for p in v] for k, v in series.items()}
+    seen: dict[str, list[float]] = {k: [] for k in MEASURED}
+    for ts, kw in power:
+        now = {k: _value_at(series[k], times[k], ts) for k in series}
+        if now.get("awake") != 1:
+            continue
+        on = [k for k in MEASURED if now.get(k) == 1 or (k == "climate" and now.get("precondition") == 1)]
+        if len(on) == 1:
+            seen[on[0]].append(abs(kw))
+    measured = {}
+    for k, values in seen.items():
+        if len(values) >= MEASURED_MIN:
+            measured[k] = sum(values) / len(values)
+            prior[k] = max(0.0, measured[k] - prior["awake"])
+    return prior, measured
+
+
 def breakdown(periods: list[dict], states: dict[str, list[tuple[datetime, float]]],
-              kwh_pct: float | None, price: float | None, sources: dict[str, dict] | None) -> dict | None:
+              kwh_pct: float | None, price: float | None, sources: dict[str, dict] | None,
+              power: list[tuple[datetime, float]] | None = None) -> dict | None:
     """Aufteilung des Standverlusts. periods: Standzeiten aus stats.standby (start, end, hours, drop)."""
     sources = sources or {}
     gaps = missing(sources)
@@ -197,8 +229,9 @@ def breakdown(periods: list[dict], states: dict[str, list[tuple[datetime, float]
     if total_h <= 0 or unknown_h / total_h > 1 - MIN_COVERAGE:
         return {"parts": [], "source": "too_little", "sources": sources, "missing": gaps,
                 "periods": len(periods), "need": MIN_PERIODS, "coverage": round(1 - unknown_h / total_h, 2) if total_h else 0}
+    prior, measured_parts = measured_kw(states, power or [])
     learned = len(rows) >= LEARN_MIN_PERIODS
-    rate = fit(rows) if learned else dict(DEFAULT_KW)
+    rate = fit(rows, prior) if learned else dict(prior)
     # Angezeigt wird, was ohne den Verbraucher wegfiele: seine eigene Leistung plus das wache Auto,
     # solange er es wach hält. "awake" bleibt nur, was ohne erkennbaren Grund wach war.
     model = {j: sum(rate[j] * h[j] for h, _ in rows) for j in PARTS}
@@ -224,6 +257,7 @@ def breakdown(periods: list[dict], states: dict[str, list[tuple[datetime, float]
             "cost_month": round(kwh_day * 30 * price, 2) if kwh_pct and price else None,
             "hours_day": round(part_h / days, 1),
             "kw": round(rate[j], 3),
+            "measured_kw": round(measured_parts[j], 1) if j in measured_parts else None,
         })
     parts.sort(key=lambda x: -x["share"])
     recent = sorted(periods, key=lambda p: p["end"])[-RECENT:]
