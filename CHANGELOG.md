@@ -3,6 +3,7 @@
 ## 0.30.1 – 2026-12-03
 
 - **Für welche Autos die App ist.** Unter dem Namen steht jetzt „Ladekosten und Rechnungen für Tesla Model S, 3, X und Y“: in der Kopfzeile der Web-App, im Cockpit der Handy-App, in der Beschreibung der Home-Assistant-App und in der README. Der Name bleibt Ladecockpit, denn die Fleet-API-Vereinbarung von Tesla verbietet „Tesla“ im Namen einer App (§ 7) und erlaubt es nur als Kompatibilitätshinweis zusammen mit den Modellnamen (§ 14.4).
+- Am Handy war der Untertitel der Web-App bisher ausgeblendet. Jetzt steht er dort in einer eigenen Zeile unter dem Namen.
 - Sonst ändert sich nichts.
 
 ## 0.29.0 – 2026-12-03
