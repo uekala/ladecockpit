@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -191,6 +192,97 @@ void main() {
         api.dashboard(),
         throwsA(isA<CockpitException>()),
       );
+    });
+  });
+
+  group('CockpitClient with two addresses', () {
+    const home = 'http://192.168.178.30:8077';
+    const tailnet = 'https://ladecockpit.tail1966da.ts.net';
+
+    late List<String> hosts;
+
+    CockpitClient twoAddresses({
+      required Set<String> reachable,
+      NetworkSnapshot? network,
+    }) {
+      hosts = [];
+      return CockpitClient(
+        httpClient: MockClient((request) async {
+          hosts.add(request.url.host);
+          if (!reachable.contains(request.url.host)) {
+            throw const SocketException('No route to host');
+          }
+          return http.Response('{"mode":"live"}', 200);
+        }),
+        serverUrlProvider: () async => tailnet,
+        secondUrlProvider: () async => home,
+        passwordProvider: () async => '',
+        networkProvider: () async => network,
+      );
+    }
+
+    const wifi = NetworkSnapshot(wifi: true, mobileData: false, vpn: false);
+    const mobile = NetworkSnapshot(wifi: false, mobileData: true, vpn: true);
+
+    test('on Wi-Fi the home address is tried first', () async {
+      final api = twoAddresses(reachable: {'192.168.178.30', 'ladecockpit.tail1966da.ts.net'}, network: wifi);
+      await api.dashboard();
+      expect(hosts, ['192.168.178.30']);
+      expect(api.activeServerUrl, home);
+    });
+
+    test('on mobile data the Tailscale address is tried first', () async {
+      final api = twoAddresses(reachable: {'192.168.178.30', 'ladecockpit.tail1966da.ts.net'}, network: mobile);
+      await api.dashboard();
+      expect(hosts, ['ladecockpit.tail1966da.ts.net']);
+    });
+
+    test('falls back to the other address and keeps using it', () async {
+      final api = twoAddresses(reachable: {'ladecockpit.tail1966da.ts.net'}, network: wifi);
+      final result = await api.dashboard();
+      expect(result['mode'], 'live');
+      expect(hosts, ['192.168.178.30', 'ladecockpit.tail1966da.ts.net']);
+      expect(api.activeServerUrl, tailnet);
+      expect((await api.yearReportPageUri('2026', 1)).host, 'ladecockpit.tail1966da.ts.net');
+    });
+
+    test('without network details the last working address goes first', () async {
+      final api = twoAddresses(reachable: {'192.168.178.30'});
+      await api.dashboard();
+      expect(hosts, ['ladecockpit.tail1966da.ts.net', '192.168.178.30']);
+      hosts.clear();
+      await api.dashboard();
+      expect(hosts, ['192.168.178.30']);
+    });
+
+    test('reports the error when neither address answers', () async {
+      final api = twoAddresses(reachable: {}, network: mobile);
+      await expectLater(api.dashboard(), throwsA(isA<SocketException>()));
+      expect(hosts, ['ladecockpit.tail1966da.ts.net', '192.168.178.30']);
+    });
+
+    test('does not switch on a wrong password', () async {
+      hosts = [];
+      final api = CockpitClient(
+        httpClient: MockClient((request) async {
+          hosts.add(request.url.host);
+          return http.Response('', 401);
+        }),
+        serverUrlProvider: () async => tailnet,
+        secondUrlProvider: () async => home,
+        passwordProvider: () async => 'falsch',
+        networkProvider: () async => mobile,
+      );
+      await expectLater(api.dashboard(), throwsA(isA<CockpitException>()));
+      expect(hosts, ['ladecockpit.tail1966da.ts.net']);
+    });
+
+    test('with two addresses only the Tailscale state gives a hint', () async {
+      const off = NetworkSnapshot(wifi: false, mobileData: true, vpn: false);
+      final api = twoAddresses(reachable: {}, network: off);
+      expect(await api.connectionHintFor(const SocketException('x')), contains('Tailscale ist auf dem Handy offenbar aus'));
+      final on = twoAddresses(reachable: {}, network: mobile);
+      expect(await on.connectionHintFor(const SocketException('x')), isNull);
     });
   });
 }

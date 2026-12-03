@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.30.2 – 2026-12-03
+
+- Handy-App: Neben der Serveradresse lässt sich eine zweite eintragen (Heimnetz und Tailscale); die App nimmt im WLAN und über mobile Daten selbst die passende.
+- Handy-App: Erreicht sie den Server nicht, weist sie auf Tailscale hin – bei einer Heimnetz-Adresse über mobile Daten oder wenn Tailscale auf dem Handy aus ist. Der Server ist unverändert.
+
 ## 0.30.1 – 2026-12-03
 
 - Unter dem Namen steht jetzt, für welche Autos Ladecockpit gedacht ist: „Ladekosten und Rechnungen für Tesla Model S, 3, X und Y“.

@@ -77,6 +77,10 @@ const Map<String, String> english = {
       'Server address',
   'Adresse mit Port, z. B. über Tailscale oder im Heimnetz':
       'Address with port, e.g. over Tailscale or in your home network',
+  'Zweite Adresse (optional)':
+      'Second address (optional)',
+  'Etwa die Adresse im Heimnetz neben der Tailscale-Adresse. Die App nimmt im WLAN die Heimnetz-Adresse, über mobile Daten die andere und wechselt selbst, wenn eine nicht antwortet.':
+      'For example the home network address next to the Tailscale address. The app uses the home address on Wi-Fi, the other one on mobile data, and switches by itself when one does not answer.',
   'ANMELDUNG':
       'SIGN-IN',
   'App-Passwort':
@@ -385,6 +389,12 @@ const Map<String, String> english = {
       'Home Assistant is set up but does not answer right now.',
   'Verbindung prüfen':
       'Check connection',
+  'Tailscale ist auf dem Handy offenbar aus. Öffne die Tailscale-App, verbinde dich und tippe dann auf „Erneut versuchen“.':
+      'Tailscale seems to be off on this phone. Open the Tailscale app, connect and then tap "Try again".',
+  'Du bist über mobile Daten verbunden. Die Adresse {0} gibt es nur in deinem WLAN zu Hause. Schalte Tailscale ein und trag unter „Verbindung einrichten“ die Tailscale-Adresse deines Servers ein (sie beginnt mit 100.).':
+      'You are on mobile data. The address {0} only exists in your Wi-Fi at home. Turn on Tailscale and enter your server\'s Tailscale address under "Set up connection" (it starts with 100.).',
+  'Bist du unterwegs? Die Adresse {0} gibt es nur in deinem WLAN zu Hause. Unterwegs brauchst du Tailscale und die Tailscale-Adresse deines Servers (sie beginnt mit 100.).':
+      'Are you away from home? The address {0} only exists in your Wi-Fi at home. Away from home you need Tailscale and your server\'s Tailscale address (it starts with 100.).',
   'Alles verbunden':
       'All connected',
   'Verbindungen':
