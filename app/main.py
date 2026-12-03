@@ -30,11 +30,13 @@ from . import (
     carimage,
     checks,
     demo,
+    drain,
     invoices,
     monthpdf,
     networks,
     pdfview,
     stations,
+    stats,
     yearpdf,
 )
 from .analytics import build_dashboard
@@ -217,6 +219,9 @@ async def _readings(now: datetime) -> dict:
         "fuel_cost": db.readings_since("fuel_cost", now - timedelta(days=120)),
         "fuel_litres": db.readings_since("fuel_litres", now - timedelta(days=120)),
         "fuel_price": db.readings_since("fuel_price", min(odo_since, now - timedelta(days=200))),
+        "states": {k: db.readings_since(drain.READING[k], now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS))
+                   for k in drain.STATES},
+        "drain_sources": drain.load_sources(db.kv_get("drain_entities")),
     }
     if len(soc) < 3 and settings.ent_soc:
         # Neuinstallation: für die Prognose auf den eigenen Verlauf von Home Assistant zurückgreifen.
