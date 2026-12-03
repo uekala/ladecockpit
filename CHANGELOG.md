@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.30.0 – 2026-12-03
+
+- **Wofür der Akku im Stand Strom braucht.** Unter *Akku-Verlust im Stand* steht jetzt, wie sich der Verlust auf Wächter-Modus, Klima und Vorklimatisieren, Überhitzungsschutz der Kabine, Akkuheizung, Schlaf, *wach ohne erkennbaren Grund* und *ohne Empfang* verteilt – in Prozent, kWh pro Tag, Kosten im Monat und Stunden am Tag, dazu wie oft das Auto im Stand geweckt wurde und eine aufklappbare Liste der letzten Standzeiten. Tesla gibt keinen Verbrauch je Verbraucher heraus; Ladecockpit schätzt ihn aus den Zuständen in Home Assistant: Für jede Standzeit zählt es die Stunden je Zustand und verteilt den gemessenen Verlust mit typischen Leistungswerten, ab 10 Standzeiten mit Werten aus deinen eigenen Daten. Was das Auto wach hält, trägt auch das wache Grundrauschen.
+- Die Zustände sucht Ladecockpit selbst im Entitätsregister von Home Assistant (Tesla Fleet, Teslemetry, Tessie; beim Auto der Akkustand-Entität), stündlich neu. Fehlen Entitäten oder sind sie deaktiviert, sagen Web-App und Handy-App, welche man einschalten soll. Beim ersten Start kommen die letzten 10 Tage aus dem Verlauf von Home Assistant. Neue Umgebungsvariable `HA_ENT_DRAIN` für Entitäten, die die Suche nicht findet.
+- Der Standverlust-Tipp nennt den größten Verbraucher, wenn er mindestens ein Viertel ausmacht (z. B. „etwa 48 % davon gehen auf den Wächter-Modus“). Neues Feld `standby.drain` im Dashboard-JSON, Attribut `standby_split_pct` an `sensor.ladecockpit_consumption`.
+- **Handy-App:** neue Karte *Akku-Verlust im Stand* in der Auswertung mit der Aufteilung; der Standverlust-Tipp springt dorthin.
+
 ## 0.29.0 – 2026-12-03
 
 - **ntfy entfernt.** Die Push-Nachrichten über ntfy sind raus: die Optionen `NTFY_URL` und `NTFY_TOKEN` (im Add-on *Push aufs Handy (ntfy-Thema)* und *ntfy-Zugangstoken*), die Zeile *Push aufs Handy (ntfy)* mit *Testnachricht senden* in der Web-App und der Endpunkt `/api/push/test`. Neue Rechnungen, Probleme und der Monatsbericht kommen weiter über Home Assistant (Event, Benachrichtigung, Blueprint). Ohne Home Assistant gibt es keinen Monatsbericht mehr als Nachricht; er steht wie bisher in der Web-App und im Monats-PDF. Ein noch gesetztes `NTFY_URL` wird einfach ignoriert.

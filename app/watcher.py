@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import asyncio
 import itertools
+import json
 import logging
 from datetime import UTC, datetime, timedelta
 
+from . import drain
 from .config import Settings
 from .db import DB
 from .homeassistant import INVALID_STATES, HAClient
@@ -39,6 +41,8 @@ BACKFILL_DAYS = 365
 BACKFILL_GAP = timedelta(hours=3)
 BACKFILL_MIN_DELTA = 1.0
 BACKFILL_MAX_GAPS = 30
+# Wie oft das Entitätsregister nach Wächter, Klima usw. durchsucht wird (neu aktivierte Entitäten).
+DRAIN_DISCOVER_EVERY = timedelta(hours=1)
 
 
 class Watcher:
@@ -49,12 +53,18 @@ class Watcher:
         self.sync = sync
         self.latest: dict | None = None
         self._last_prune: datetime | None = None
+        self._last_discover: datetime | None = None
 
     async def run_forever(self) -> None:
         try:
             await self.seed_from_history()
         except Exception:
             log.exception("Could not read history from Home Assistant")
+        try:
+            await self.discover_drain()
+            await self.seed_states()
+        except Exception:
+            log.exception("Could not read the car states from Home Assistant")
         try:
             await self.backfill_odometer()
         except Exception:
@@ -87,6 +97,13 @@ class Watcher:
             if last is None or abs(last[1] - value) >= MIN_DELTA[key] or now - last[0] >= max_age:
                 self.db.add_reading(key, value, now)
 
+        try:
+            if self._last_discover is None or now - self._last_discover >= DRAIN_DISCOVER_EVERY:
+                await self.discover_drain(now)
+            await self._track_states(now)
+        except Exception:  # Zustände sind nur eine Ergänzung
+            log.exception("Reading the car states failed")
+
         self._check_charging(live.get("raw", {}).get("charging"))
         self._track_home(values, live.get("units", {}), now)
 
@@ -114,6 +131,63 @@ class Watcher:
             added += len(kept)
             if kept:
                 log.info("Took %d %s values from the Home Assistant history", len(kept), key)
+        return added
+
+    def drain_sources(self) -> dict[str, dict]:
+        return drain.load_sources(self.db.kv_get("drain_entities"))
+
+    async def discover_drain(self, now: datetime | None = None) -> dict[str, dict]:
+        """Im Entitätsregister von HA die Entitäten für wach/schlafend, Wächter, Klima usw. suchen."""
+        self._last_discover = now or datetime.now(UTC)
+        if not getattr(self.ha, "configured", False):
+            return {}
+        registry = await self.ha.entity_registry() if hasattr(self.ha, "entity_registry") else None
+        if registry is None:
+            if not self.s.drain_overrides:
+                return self.drain_sources()
+            registry = []
+        sources = drain.discover(registry, self.s.ent_soc, self.s.drain_overrides)
+        old = self.drain_sources()
+        if sources != old:
+            self.db.kv_set("drain_entities", json.dumps(sources))
+            found = ", ".join(f"{k}={v['entity']}" + (" (disabled)" if v["disabled"] else "")
+                              for k, v in sources.items()) or "none"
+            log.info("Car states for the standby loss: %s", found)
+        return sources
+
+    async def _track_states(self, now: datetime) -> None:
+        sources = {k: v for k, v in self.drain_sources().items() if k in drain.STATES}
+        if not sources:
+            return
+        items = await asyncio.gather(*(self.ha.state(v["entity"]) for v in sources.values()))
+        for key, item in zip(sources, items, strict=False):
+            if not item:
+                continue
+            value = drain.state_value(key, item.get("state"))
+            if value is None:
+                continue
+            name = drain.READING[key]
+            last = self.db.last_reading(name)
+            if last is None or last[1] != value or now - last[0] >= MAX_AGE:
+                self.db.add_reading(name, value, now)
+
+    async def seed_states(self, now: datetime | None = None) -> int:
+        """Die Zustände der letzten 10 Tage aus dem Verlauf von HA übernehmen (nur beim ersten Mal)."""
+        now = now or datetime.now(UTC)
+        added = 0
+        for key, src in self.drain_sources().items():
+            if key not in drain.STATES or src.get("disabled") or self.db.last_reading(drain.READING[key]):
+                continue
+            last = None
+            for ts, state in await self.ha.history_states(src["entity"], now - timedelta(days=10)):
+                value = drain.state_value(key, state)
+                if value is None or value == last:
+                    continue
+                self.db.add_reading(drain.READING[key], value, ts)
+                last = value
+                added += 1
+        if added:
+            log.info("Took %d car states from the Home Assistant history", added)
         return added
 
     async def backfill_odometer(self, now: datetime | None = None) -> int:

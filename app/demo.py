@@ -5,7 +5,7 @@ import dataclasses
 import math
 from datetime import UTC, datetime, timedelta
 
-from . import carimage, checks
+from . import carimage, checks, drain
 from .analytics import build_dashboard
 from .config import Settings
 
@@ -141,7 +141,37 @@ def demo_readings(settings: Settings, sessions: list[dict], now: datetime) -> di
         "range_long": range_pts,
         "temp": temp_pts,
         "home": home,
+        "states": _demo_states(start, end, tz),
+        "drain_sources": {k: {"entity": f"demo.{k}", "disabled": False} for k in drain.STATES},
     }
+
+
+def _demo_states(start: datetime, end: datetime, tz) -> dict:
+    """Wach/schlafend und was dabei lief: werktags 9–17 Uhr Wächter an der Arbeit, abends weckt eine App
+    das Auto kurz, bei Kälte heizt der Akku vor der Fahrt am Morgen."""
+    out: dict[str, list] = {k: [] for k in drain.STATES}
+
+    def put(key: str, t: datetime, value: float) -> None:
+        if not out[key] or out[key][-1][1] != value:
+            out[key].append((t.astimezone(UTC), value))
+
+    day = start.replace(hour=0)
+    while day < end:
+        work = day.weekday() < 5
+        steps = [(0, "awake", 0.0), (7.5, "awake", 1.0), (7.5, "heater", 1.0), (7.5, "climate", 1.0),
+                 (8, "heater", 0.0), (8, "climate", 0.0), (9, "awake", 0.0 if not work else 1.0),
+                 (9, "sentry", 1.0 if work else 0.0), (17, "sentry", 0.0), (17.5, "awake", 1.0),
+                 (19, "awake", 0.0), (22, "awake", 1.0), (22.35, "awake", 0.0)]
+        if day.toordinal() % 7 == 3:      # ab und zu kein Empfang (Tiefgarage)
+            steps.append((19, "awake", drain.UNKNOWN))
+            steps.append((22, "awake", drain.UNKNOWN))
+            steps.append((22.35, "awake", drain.UNKNOWN))
+        for hour, key, value in sorted(steps, key=lambda x: x[0]):
+            t = day + timedelta(hours=hour)
+            if t < end:
+                put(key, t, value)
+        day += timedelta(days=1)
+    return out
 
 
 def build_demo(settings: Settings) -> dict:
