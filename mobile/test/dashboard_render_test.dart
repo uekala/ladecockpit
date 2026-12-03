@@ -146,6 +146,7 @@ void main() {
     expect(find.text('Weiterstadt · 10.11. · 9,54 €'), findsOneWidget);
     expect(find.text('11 Ladevorgänge · 368,5 kWh · 169,48 €'), findsOneWidget);
     expect(find.text('Model 3 · Pearl White Multi-Coat · 18″ Photon'), findsOneWidget);
+    expect(find.text('Ladekosten und Rechnungen für Tesla Model S, 3, X und Y'), findsOneWidget);
     expect(find.text('82,02 €'), findsWidgets);
     expect(find.text('0,47 €/kWh'), findsWidgets);
     expect(find.textContaining('https://'), findsNothing);
@@ -212,7 +213,8 @@ void main() {
     expect(errors, isEmpty, reason: errors.join('\n'));
     expect(appLanguage, 'en');
     for (final text in ['MONTH OVERVIEW', 'Last session', 'Price radar', 'Year overview 2026',
-      'Connections', 'Your sessions', 'Cost development']) {
+      'Connections', 'Your sessions', 'Cost development',
+      'Charging costs and invoices for Tesla Model S, 3, X and Y']) {
       expect(seen, contains(text), reason: 'missing "$text" in:\n${seen.join('\n')}');
     }
     // Auf keinem Tab und in keiner geöffneten Karte darf Deutsch übrig sein.

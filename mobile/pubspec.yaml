@@ -1,5 +1,5 @@
 name: ladecockpit_mobile
-description: Mobile companion app for Ladecockpit.
+description: Mobile companion app for Ladecockpit – charging costs and invoices for Tesla Model S, 3, X and Y.
 publish_to: "none"
 version: 0.1.0+1
 

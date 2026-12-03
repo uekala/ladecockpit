@@ -1,3 +1,4 @@
+import json
 import re
 from pathlib import Path
 
@@ -101,3 +102,17 @@ def test_map_link_is_big_enough_to_tap_on_a_phone():
     assert len(phone) == 2                                   # both looks
     for rule in phone:
         assert "min-width: 44px" in rule and "min-height: 44px" in rule
+
+
+def test_name_stays_without_tesla_and_subtitle_names_the_models():
+    # Fleet-API-Vereinbarung § 7: „Tesla“ nie im Namen der App. § 14.4: als
+    # Kompatibilitätshinweis zusammen mit den Modellnamen ist es erlaubt.
+    html = (ROOT / "app/static/index.html").read_text(encoding="utf-8")
+    assert "<title>Ladecockpit</title>" in html
+    assert 'tagline: "Ladekosten und Rechnungen für Tesla Model S, 3, X und Y"' in html
+    assert 'tagline: "Charging costs and invoices for Tesla Model S, 3, X and Y"' in html
+    addon = yaml.safe_load((ROOT / "ladecockpit-app/config.yaml").read_text())
+    assert addon["name"] == "Ladecockpit"
+    assert "for Tesla Model S, 3, X and Y" in addon["description"]
+    manifest = json.loads((ROOT / "custom_components/ladecockpit/manifest.json").read_text())
+    assert "tesla" not in manifest["name"].lower()
