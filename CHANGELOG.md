@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.1 – 2026-12-03
+
+- **Für welche Autos die App ist.** Unter dem Namen steht jetzt „Ladekosten und Rechnungen für Tesla Model S, 3, X und Y“: in der Kopfzeile der Web-App, im Cockpit der Handy-App, in der Beschreibung der Home-Assistant-App und in der README. Der Name bleibt Ladecockpit, denn die Fleet-API-Vereinbarung von Tesla verbietet „Tesla“ im Namen einer App (§ 7) und erlaubt es nur als Kompatibilitätshinweis zusammen mit den Modellnamen (§ 14.4).
+- Am Handy war der Untertitel der Web-App bisher ausgeblendet. Jetzt steht er dort in einer eigenen Zeile unter dem Namen.
+- Sonst ändert sich nichts.
+
 ## 0.30.0 – 2026-12-03
 
 - **Wofür der Akku im Stand Strom braucht.** Unter *Akku-Verlust im Stand* steht jetzt, wie sich der Verlust auf Wächter-Modus, Klima und Vorklimatisieren, Überhitzungsschutz der Kabine, Akkuheizung, Schlaf, *wach ohne erkennbaren Grund* und *ohne Empfang* verteilt – in Prozent, kWh pro Tag, Kosten im Monat und Stunden am Tag, dazu wie oft das Auto im Stand geweckt wurde und eine aufklappbare Liste der letzten Standzeiten. Tesla gibt keinen Verbrauch je Verbraucher heraus; Ladecockpit schätzt ihn aus den Zuständen in Home Assistant: Für jede Standzeit zählt es die Stunden je Zustand und verteilt den gemessenen Verlust mit typischen Leistungswerten, ab 10 Standzeiten mit Werten aus deinen eigenen Daten. Was das Auto wach hält, trägt auch das wache Grundrauschen.
