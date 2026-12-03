@@ -81,6 +81,8 @@ def _extra_attrs(d: dict) -> dict:
     return {
         "standby_pct_per_day": sb.get("pct_day"), "standby_kwh_per_day": sb.get("kwh_day"),
         "standby_cost_per_month": sb.get("cost_month"),
+        # Anteile am Standverlust je Verbraucher in Prozent (Schätzung, siehe drain.py)
+        "standby_split_pct": {p["key"]: round(p["share"] * 100) for p in (sb.get("drain") or {}).get("parts") or []} or None,
         "month_vs_last_year_cost_pct": yoy.get("cost"), "month_vs_last_year_kwh_per_100_pct": yoy.get("kwh_per_100"),
         "best_price_per_kwh": (rec.get("cheapest") or {}).get("value"),
         "best_power_kw": (rec.get("fastest") or {}).get("value"),
