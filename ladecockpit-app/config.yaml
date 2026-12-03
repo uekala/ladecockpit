@@ -1,7 +1,7 @@
 name: Ladecockpit
-version: "0.29.0"
+version: "0.30.1"
 slug: ladecockpit
-description: Real Tesla Supercharger invoices in Home Assistant – price radar, next charging stop and a small web app.
+description: Charging costs and invoices for Tesla Model S, 3, X and Y in Home Assistant – price radar, next charging stop and a small web app.
 url: https://github.com/uekala/ladecockpit
 image: ghcr.io/uekala/ladecockpit
 arch:

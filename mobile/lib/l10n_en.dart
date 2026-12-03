@@ -7,6 +7,8 @@ const Map<String, String> english = {
       'That did not work: {0}',
   'Ladecockpit':
       'Ladecockpit',
+  'Ladekosten und Rechnungen für Tesla Model S, 3, X und Y':
+      'Charging costs and invoices for Tesla Model S, 3, X and Y',
   'Bitte zuerst die Serveradresse einrichten.':
       'Please set up the server address first.',
   'Bitte eine gültige HTTP- oder HTTPS-Serveradresse eingeben.':
