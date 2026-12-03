@@ -56,8 +56,6 @@ ADDON_OPTION_MAP = {
     "entity_fuel_cost_total": "HA_ENT_FUEL_COST_TOTAL",
     "entity_fuel_litres_total": "HA_ENT_FUEL_LITRES_TOTAL",
     "fuel_price_daily": "FUEL_PRICE_DAILY",
-    "ntfy_url": "NTFY_URL",
-    "ntfy_token": "NTFY_TOKEN",
     "month_report": "MONTH_REPORT",
     "multipass_min_price": "MULTIPASS_MIN_PRICE",
     "operator_lookup": "OPERATOR_LOOKUP",
@@ -176,9 +174,6 @@ class Settings:
     # Die Strecke jedes Tages zum Tagesdurchschnitt der Spritpreis-Entität bewerten (statt zum
     # bezahlten Preis).
     fuel_price_daily: bool
-    # Benachrichtigungen aufs Handy über ntfy (siehe push.py): Topic-Adresse und optionaler Zugangstoken
-    ntfy_url: str
-    ntfy_token: str
     ent_outside_temp: str
     # Laden zu Hause: ein Energiezähler der Wallbox (kWh, steigend) und der Strompreis
     ent_home_energy: str
@@ -280,8 +275,6 @@ def load() -> Settings:
         ent_fuel_cost_total=_env("HA_ENT_FUEL_COST_TOTAL"),
         ent_fuel_litres_total=_env("HA_ENT_FUEL_LITRES_TOTAL"),
         fuel_price_daily=_bool("FUEL_PRICE_DAILY", False),
-        ntfy_url=_env("NTFY_URL"),
-        ntfy_token=_env("NTFY_TOKEN"),
         ent_outside_temp=_env("HA_ENT_OUTSIDE_TEMP"),
         ent_home_energy=_env("HA_ENT_HOME_ENERGY"),
         home_price=_float("HOME_PRICE", None),
