@@ -33,6 +33,7 @@ Ladecockpit holt deine echten Laderechnungen direkt über die Tesla Fleet API (a
 - **Zwei Designs.** *Klassisch*, ruhig und nah an der App des Autos, oder *Dynamisch*, ein Cockpit bei Nacht: der Akku als leuchtender Ring, durch den beim Laden Energie fließt, Licht, das dem Akku und der Tageszeit folgt, Zahlen, die hochzählen, und ein Preis-Radar, das das aktuelle Zeitfenster markiert.
 - **Dein Auto, wie es aussieht.** Ein Bild deines Teslas aus Teslas eigenem Konfigurator, für jedes Model S, 3, X, Y und den Cybertruck: Generation, Ausstattung, Farbe, Felgen und Ansicht in der Web-App wählen (das Modell wird aus der FIN erkannt). Das Bild geht als `sensor.ladecockpit_car` auch an Home Assistant.
 - **Wofür der Akku im Stand Strom braucht.** Der Verlust beim Parken aufgeteilt auf Wächter-Modus, Klima, Kabinenschutz, Akkuheizung, Schlaf und „wach ohne erkennbaren Grund“ (meist Apps, die das Auto wecken) – geschätzt aus den Zuständen in Home Assistant, siehe [Standverlust](#standverlust).
+- **Ladelimit, Navigation und Reifendruck aus dem Auto.** Ladelimit live statt fester Einstellung, Ladestrom und Phasen beim Laden, „Ankunft mit x %“ bei aktivem Navigationsziel und ein Tipp, wenn der Reifendruck zu niedrig ist – siehe [Weitere Werte](#weitere-werte-aus-der-tesla-integration).
 - **Funktioniert auch offline.** Speichert einen eigenen Verlauf von Akkustand und Kilometerstand, z. B. für ein Auto in der Tiefgarage ohne Empfang.
 - **Sparsam bei der Tesla-API.** Live-Daten kommen aus Home Assistant. Tesla wird nur nach der Ladehistorie gefragt, etwa 150–200 Abfragen im Monat (≈ 0,40 $) – das liegt meist deutlich unter dem monatlichen Guthaben, das Tesla privaten Entwicklerkonten derzeit gibt.
 - **Nur lesend.** Es gibt keinen Code, der Befehle ans Auto schickt oder es weckt.
@@ -281,7 +282,20 @@ Die Zustände kommen aus Home Assistant (Integrationen Tesla Fleet, Teslemetry o
 
 Die letzten vier sind in der Tesla-Fleet-Integration standardmäßig deaktiviert. Die Web-App und die Handy-App sagen, welche fehlen; einschalten unter *Einstellungen → Geräte & Dienste → Tesla Fleet → dein Auto → Entitäten*. Das kostet keine zusätzlichen Tesla-Abfragen, Home Assistant holt diese Werte ohnehin. Beim ersten Start übernimmt Ladecockpit die letzten 10 Tage aus dem Verlauf von Home Assistant; die Aufteilung erscheint ab 3 Standzeiten mit erfassten Zuständen. Findet die automatische Suche eine Entität nicht, gibst du sie mit `HA_ENT_DRAIN` an, z. B. `HA_ENT_DRAIN=sentry=switch.mein_waechter; awake=binary_sensor.mein_status` (Schlüssel: `awake`, `sentry`, `climate`, `cop`, `precondition`, `heater`).
 
+Seit 0.31.0 nutzt Ladecockpit zwei weitere Werte der Integration, wenn sie eingeschaltet sind: die *Leistung* (`sensor` mit `drive_state_power`) und die *Fahrstufe* (`drive_state_shift_state`). Meldet das Auto im Stand mindestens dreimal eine Leistung, während nur Klima, Kabinenschutz oder Akkuheizung lief, ersetzt der gemessene Wert den Richtwert (in der Web-App „≈ x kW vom Auto gemessen“). Tesla meldet die Leistung in ganzen kW, für das wache Auto ohne Verbraucher (≈ 0,2 kW) reicht das nicht. Die Fahrstufe P zeigt Abstellen und Losfahren auf die Minute; ohne sie gelten die Zeiten der Kilometerstände.
+
 Grenzen: Der Akkustand kommt nur in ganzen Prozent, und bei Kälte sinkt die Anzeige auch ohne Verbrauch. Schläft das Auto, zählen Wächter, Klima und Heizung nicht, auch wenn Home Assistant noch den letzten Wert zeigt. Zeiten ohne Empfang (Tiefgarage) stehen als *Ohne Empfang* da. Das Dashboard-JSON hat dafür `standby.drain`, der Sensor `sensor.ladecockpit_consumption` das Attribut `standby_split_pct`.
+
+### Weitere Werte aus der Tesla-Integration
+
+Ladecockpit liest (nur lesend, ohne zusätzliche Tesla-Abfragen) diese Werte der Integration Tesla Fleet, Teslemetry oder Tessie, wenn die Entitäten eingeschaltet sind. Gefunden werden sie wie beim Standverlust im Entitätsregister:
+
+- **Ladelimit** (`charge_state_charge_limit_soc`): ersetzt `SOC_TARGET` in Akkuanzeige, Ladefenster, Countdown und Ladeprognose („Ladelimit aus dem Auto“). Der letzte Wert gilt weiter, wenn das Auto offline ist.
+- **Ladestrom und Phasen** (`charge_state_charger_actual_current`, `charge_state_charge_current_request`, `charge_state_charger_phases`): beim Laden unter der Akkuanzeige, z. B. „16 A · 3 Phasen“ oder „11 von 16 A“.
+- **Navigation** (`drive_state_active_route_destination`, `…_energy_at_arrival`, `…_minutes_to_arrival`): Ist ein Ziel gesetzt, steht im Cockpit „Unterwegs nach Hamburg · Ankunft mit 23 % · in 42 min“.
+- **Reifendruck** (`vehicle_state_tpms_soft_warning_*`, `vehicle_state_tpms_pressure_*`): Warnt das Auto, gibt es oben in den Tipps einen Hinweis mit Reifen und Druck.
+
+Navigation und Ladestrom erscheinen nur, solange der Stand höchstens 15 Minuten alt ist. Das Dashboard-JSON hat dafür `vehicle` und `status.target_source`. Knöpfe, Fenster, Sitzheizung, Hupe und Mediaplayer nutzt Ladecockpit bewusst nicht: Es schickt dem Auto keine Befehle.
 
 ### MultiPass
 

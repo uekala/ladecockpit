@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.31.0 – 2026-12-03
+
+- **Ladelimit aus dem Auto.** Kennt Home Assistant das Ladelimit (Entität *Ladelimit* der Tesla-Integration), nimmt Ladecockpit es statt der Einstellung `SOC_TARGET`: Akkuanzeige, Ladefenster („Ladelimit aus dem Auto“), Countdown und Ladeprognose. Ist das Auto offline, gilt der letzte Wert.
+- **Ladestrom und Phasen.** Beim Laden steht unter der Akkuanzeige z. B. „16 A · 3 Phasen“, bekommt das Auto weniger als angefragt „11 von 16 A“.
+- **Navigation.** Ist im Auto ein Ziel gesetzt, zeigt das Cockpit „Unterwegs nach … · Ankunft mit x % · in y min“ – in der Web-App und in der Handy-App.
+- **Reifendruck.** Warnt das Auto vor zu niedrigem Reifendruck, steht oben in den Tipps, welcher Reifen mit wie viel Druck – zu wenig Druck kostet Reichweite.
+- **Standverlust genauer.** Meldet das Auto im Stand seine Leistung, während nur Klima, Kabinenschutz oder Akkuheizung läuft, ersetzt der gemessene Wert den Richtwert („≈ 4,0 kW vom Auto gemessen“). Die Fahrstufe P zeigt Abstellen und Losfahren auf die Minute statt nur über die Kilometerstände.
+- Alle Werte findet Ladecockpit selbst im Entitätsregister von Home Assistant (Tesla Fleet, Teslemetry, Tessie); sie kosten keine zusätzlichen Tesla-Abfragen. Neues Feld `vehicle` und `status.target_source` im Dashboard-JSON. Befehls-Entitäten (Knöpfe, Fenster, Sitzheizung …) bleiben ungenutzt.
+
 ## 0.30.3 – 2026-12-03
 
 - **Handy-App: interne und externe Adresse.** Die beiden Felder heißen jetzt *Externe Adresse (unterwegs)* und *Interne Adresse (Heimnetz, optional)*. Die App erkennt weiter selbst, ob das Handy im WLAN oder über mobile Daten unterwegs ist, und nimmt die passende Adresse. Neu: Ist die interne Adresse ein Name, dem man das Heimnetz nicht ansieht (etwa `http://ladecockpit.fritz.box:8077`), gilt sie trotzdem als Heimnetz-Adresse.
