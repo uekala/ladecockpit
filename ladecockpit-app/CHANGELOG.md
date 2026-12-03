@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.1 – 2026-12-03
+
+- Handy-App: Erreicht sie den Server nicht, weist sie auf Tailscale hin – bei einer Heimnetz-Adresse über mobile Daten oder wenn Tailscale auf dem Handy aus ist. Der Server ist unverändert.
+
 ## 0.29.0 – 2026-12-03
 
 - Push-Nachrichten über ntfy entfernt, samt den Optionen *Push aufs Handy (ntfy-Thema)* und *ntfy-Zugangstoken*. Benachrichtigungen kommen weiter über Home Assistant.

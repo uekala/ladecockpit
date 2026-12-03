@@ -195,9 +195,10 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     } catch (e) {
       // Noch nichts auf dem Bildschirm: die letzten Zahlen zeigen, die das Handy behalten hat.
       final cached = _data == null ? await _cache.read() : null;
+      final hint = await _client.connectionHintFor(e);
       if (mounted) {
         setState(() {
-          _error = connectionErrorMessage(e);
+          _error = connectionErrorMessage(e, hint: hint);
           if (cached != null) {
             appLanguage = languageFrom(cached.data['lang']) ?? appLanguage;
             _data = cached.data;
