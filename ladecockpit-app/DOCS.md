@@ -44,10 +44,6 @@ Viele Supercharger sind nachts und früh am Morgen günstiger. Sobald Ladecockpi
 
 Möchtest du lieber mit einem eigenen Preis vergleichen, z. B. dem, mit dem du die Kosten früher geschätzt hast, trag ihn unter *Entität Referenzpreis* oder *Referenzpreis pro kWh* ein. `0` schaltet den Vergleich ab.
 
-## Benachrichtigungen aufs Handy ohne Home Assistant
-
-Die App ntfy installieren (F-Droid, Google Play, App Store) und ein Thema mit langem, zufälligem Namen abonnieren, z. B. `ladecockpit-7f3k9q`. Die vollständige Adresse unter *Push aufs Handy (ntfy-Thema)* eintragen, z. B. `https://ntfy.sh/ladecockpit-7f3k9q`, oder die Adresse deines eigenen ntfy-Servers (mit Zugangstoken, falls er eines verlangt). Ladecockpit schickt dann jede neue Rechnung, Probleme mit der Tesla-Anmeldung oder dem Abgleich und den Monatsbericht. *Testnachricht senden* unter *Betrieb* in der Web-App prüft die Einrichtung. Auf ntfy.sh kann jeder die Nachrichten lesen, der den Namen des Themas kennt – sie enthalten Ort, kWh und Betrag einer Ladung, sonst nichts.
-
 ## Weitere Optionen
 
 - **Laden zu Hause**: der Zähler deiner Wallbox (kWh, nur steigend) und dein Strompreis, fest oder aus einer Entität wie einem dynamischen Tarif. Verwendet wird der Preis zum Zeitpunkt des Ladens.
