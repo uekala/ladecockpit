@@ -143,6 +143,10 @@ def demo_readings(settings: Settings, sessions: list[dict], now: datetime) -> di
         "home": home,
         "states": _demo_states(start, end, tz),
         "drain_sources": {k: {"entity": f"demo.{k}", "disabled": False} for k in drain.STATES},
+        # Werte der Tesla-Integration: Ladelimit aus dem Auto, Navigation mit Ladestopp, ein Reifen zu weich
+        "vehicle": {"as_of": now.isoformat(timespec="seconds"), "charge_limit": 80,
+                    "route": {"destination": "Hamburg", "arrival_soc": 23, "minutes": 214},
+                    "tires": {"pressure": {"fl": 2.9, "fr": 2.9, "rl": 2.5, "rr": 2.9}, "warn": ["rl"], "unit": "bar"}},
     }
 
 

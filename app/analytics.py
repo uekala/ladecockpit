@@ -594,6 +594,9 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     now_local = now_utc.astimezone(tz)
     values = live.get("values", {})
     units = live.get("units", {})
+    car_now = readings.get("vehicle") or {}
+    # Das Ladelimit aus dem Auto, wenn Home Assistant es kennt – sonst die Einstellung SOC_TARGET.
+    target = round(car_now["charge_limit"]) if car_now.get("charge_limit") else settings.soc_target
 
     home_country = networks.home_country(sessions)
     priced = [x for x in sessions if x.get("kwh") and x.get("total") is not None and x.get("start_ts")]
@@ -622,7 +625,8 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         last_range = readings.get("range_last")
         range_dist = last_range[1] if last_range else None
     status = {"soc": soc, "soc_source": source, "as_of": _iso(as_of), "range": range_dist,
-              "floor": settings.soc_floor, "target": settings.soc_target}
+              "floor": settings.soc_floor, "target": target,
+              "target_source": "car" if car_now.get("charge_limit") else "setting"}
 
     soc_hist = readings.get("soc") or []
     if len(soc_hist) < 3:
@@ -631,7 +635,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     odo_14d = [p for p in odo_all if p[0] >= now_utc - timedelta(days=14)]
     # Während das Auto lädt, zählt der nächste Stopp ab dem Ladelimit, auf das es zusteuert.
     charging_now = ((live.get("raw") or {}).get("charging") or "").strip().lower() == settings.charging_value.strip().lower()
-    soc_from = max(soc, settings.soc_target) if charging_now and soc is not None else soc
+    soc_from = max(soc, target) if charging_now and soc is not None else soc
     forecast = _forecast(lang, soc_hist, soc_from, settings.soc_floor, now_utc, tz, odo_14d)
 
     # --- comparison with a combustion car ------------------------------------------------------
@@ -924,7 +928,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     # Gerade jetzt: lädt oder nicht, und beim Laden die Leistung und wann das Limit erreicht ist.
     status.update(vehicle.live_charge(
         raw=live.get("raw") or {}, values=values, units=units, charging_value=settings.charging_value,
-        soc=soc if status["soc_source"] == "live" else None, target=settings.soc_target,
+        soc=soc if status["soc_source"] == "live" else None, target=target,
         soc_readings=readings.get("soc") or [], kwh_pct=kwh_pct, now=now_utc))
     status["refresh"] = vehicle.refresh_seconds(status.get("charging"))
     climate = vehicle.consumption_by_temperature(readings.get("soc_long") or [], odo_all,
@@ -951,7 +955,8 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     standby = stats.standby(odo=odo_all, soc=readings.get("soc_long") or [], priced=priced, home=home,
                             kwh_pct=kwh_pct, drive_pct_km=stats.pct_per_km(climate, year_kwh_100, kwh_pct),
                             price=overall["avg_price"], now=now_utc, states=readings.get("states"),
-                            sources=readings.get("drain_sources"))
+                            sources=readings.get("drain_sources"), power=readings.get("power"),
+                            shift=readings.get("shift"))
     if standby and standby["pct_day"] >= stats.STANDBY_TIP_PCT_DAY:
         insights.append({"kind": "standby", "text": i18n.t(
             lang, "in_standby_cost" if standby["cost_month"] else "in_standby",
@@ -964,6 +969,14 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
                 lang, f"in_drain_{top['key']}", pct=i18n.num(lang, standby["pct_day"], 1),
                 share=round(top["share"] * 100), h=i18n.num(lang, top["hours_day"], 1),
                 wakes=i18n.num(lang, standby["drain"].get("wakes_day") or 0, 1))
+    tires = car_now.get("tires") or {}
+    if tires.get("warn"):
+        unit_p = tires.get("unit") or "bar"
+        wheels = ", ".join(
+            i18n.t(lang, f"wheel_{w}") + (f" ({i18n.num(lang, tires['pressure'][w], 1)} {unit_p})"
+                                         if (tires.get("pressure") or {}).get(w) is not None else "")
+            for w in tires["warn"])
+        insights.insert(0, {"kind": "tires", "text": i18n.t(lang, "in_tires", wheels=wheels), "action": {"go": "none"}})
     yoy = stats.year_over_year(priced, odo_all, home, now_local)
     records = stats.records(priced, odo_all, home, tz, now_local)
     if records and records.get("new"):
@@ -1037,6 +1050,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         "climate": climate,
         "seasons": seasons,
         "standby": standby,
+        "vehicle": car_now or None,
         "yoy": yoy,
         "records": records,
         "driving": drive,

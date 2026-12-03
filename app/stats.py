@@ -24,6 +24,7 @@ STANDBY_MAX_PCT_DAY = 25.0             # mehr ist ein Messfehler, kein Standverl
 STANDBY_MIN_PERIODS = 3
 STANDBY_MIN_HOURS_TOTAL = 48
 STANDBY_TIP_PCT_DAY = 1.0              # ab so viel Prozent am Tag gibt es einen Tipp
+SHIFT_EDGE = timedelta(hours=2)        # so weit darf die Fahrstufe vom Kilometerstand abweichen
 PARK_DELTA = 0.5                       # so viel Bewegung im Kilometerstand heißt: das Auto ist gefahren
 
 # --- Fahrten -----------------------------------------------------------------------------------
@@ -79,6 +80,22 @@ def parking_periods(odo: list[tuple[datetime, float]]) -> list[tuple[datetime, d
     return out
 
 
+def parked_edges(shift: list[tuple[datetime, float]], t0: datetime, t1: datetime) -> tuple[datetime, datetime]:
+    """Standzeit auf die Minute: Kilometerstände kommen nur alle paar Minuten bis Stunden, die Fahrstufe P
+    zeigt, wann das Auto wirklich abgestellt wurde und wann es wieder losfuhr."""
+    start, end = t0, t1
+    prev = None
+    for ts, v in shift:
+        if ts > t1:
+            break
+        if prev == 0.0 and v == 1.0 and t0 - SHIFT_EDGE <= ts <= t0 + SHIFT_EDGE / 4:
+            start = ts
+        if prev == 1.0 and v == 0.0 and t1 - SHIFT_EDGE <= ts <= t1 and ts > start:
+            end = ts
+        prev = v
+    return start, end
+
+
 def pct_per_km(climate: dict | None, kwh_per_100: float | None, kwh_pct: float | None) -> float | None:
     """Akku in Prozent pro km/mi beim Fahren – aus dem Verbrauch nach Temperatur, sonst aus den kWh."""
     bands = (climate or {}).get("bands") or []
@@ -92,7 +109,8 @@ def pct_per_km(climate: dict | None, kwh_per_100: float | None, kwh_pct: float |
 
 def standby(*, odo: list[tuple[datetime, float]], soc: list[tuple[datetime, float]], priced: list[dict],
             home: list, kwh_pct: float | None, drive_pct_km: float | None, price: float | None,
-            now: datetime, states: dict | None = None, sources: dict | None = None) -> dict | None:
+            now: datetime, states: dict | None = None, sources: dict | None = None,
+            power: list | None = None, shift: list | None = None) -> dict | None:
     """Wie viel Akku das Auto im Stand verliert (Wächter-Modus, Kabinenschutz, Vorklimatisieren, Schlaf).
 
     Der Akkustand beim Abstellen wird mit dem ersten Akkustand nach dem Losfahren verglichen – das
@@ -142,6 +160,9 @@ def standby(*, odo: list[tuple[datetime, float]], soc: list[tuple[datetime, floa
         drop = max(drop, 0.0)
         if drop / hours * 24 > STANDBY_MAX_PCT_DAY:
             continue
+        if shift:
+            t0, t1 = parked_edges(shift, t0, t1)
+            hours = (t1 - t0).total_seconds() / 3600
         periods.append({"start": t0, "end": t1, "hours": hours, "drop": drop})
 
     hours = sum(p["hours"] for p in periods)
@@ -168,7 +189,8 @@ def standby(*, odo: list[tuple[datetime, float]], soc: list[tuple[datetime, floa
             "worst": view(max(long_ones, key=lambda p: p["drop"] / p["hours"])),
             "longest": view(max(periods, key=lambda p: p["hours"])),
             "last": view(max(periods, key=lambda p: p["end"])),
-            "drain": drain.breakdown(periods, states or {}, kwh_pct, price, sources)}
+            "drain": drain.breakdown(periods, states or {}, kwh_pct, price, sources, power),
+            "exact": bool(shift)}
 
 
 # --- Vorjahresvergleich --------------------------------------------------------------------------

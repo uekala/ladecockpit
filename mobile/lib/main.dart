@@ -1660,6 +1660,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
           'climate' => Icons.thermostat_outlined,
           'season' => Icons.wb_sunny_outlined,
           'standby' => Icons.battery_alert_outlined,
+          'tires' => Icons.tire_repair,
           _ => Icons.bolt,
         };
     Widget? actionOf(Map<String, dynamic> tip) {
@@ -3140,8 +3141,19 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     );
   }
 
-  Widget _vehicleHero(Map<String, dynamic>? status, Map<String, dynamic>? car) {
+  Widget _vehicleHero(Map<String, dynamic>? status, Map<String, dynamic>? car, [Map<String, dynamic>? vehicle]) {
     final data = status ?? {};
+    final route = _map(vehicle?['route']);
+    final amps = _map(vehicle?['charging']);
+    final routeParts = <String>[
+      if (route?['destination'] != null) trf('Unterwegs nach {0}', [route!['destination']]),
+      if (route?['arrival_soc'] is num) trf('Ankunft mit {0} %', [formatNumber(route!['arrival_soc'] as num, 0)]),
+      if (route?['minutes'] is num) trf('in {0} min', [formatNumber(route!['minutes'] as num, 0)]),
+    ];
+    final ampParts = <String>[
+      if (amps?['current'] is num) trf('{0} A', [formatNumber(amps!['current'] as num, 0)]),
+      if (amps?['phases'] is num) (amps!['phases'] as num) > 1 ? tr('3 Phasen') : tr('1 Phase'),
+    ];
     final compactCard = MediaQuery.sizeOf(context).width < 390;
     final vehicleName = car?['name']?.toString().trim();
     final vehicleImage = car?['url']?.toString().trim();
@@ -3334,7 +3346,9 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                               fontWeight: FontWeight.w800, letterSpacing: -1.0)),
                           if (target != null) ...[
                             SizedBox(height: 8),
-                            Text(trf('Ladelimit {0} %', [target]),
+                            Text(data['target_source'] == 'car'
+                                ? trf('Ladelimit {0} % (Auto)', [target])
+                                : trf('Ladelimit {0} %', [target]),
                               style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
                           ],
                         ],
@@ -3395,6 +3409,24 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                         style: TextStyle(fontSize: 10,
                           color: AppTheme.textSecondary)),
                     ),
+                ],
+              ),
+            ],
+            if (charging == true && ampParts.isNotEmpty) ...[
+              SizedBox(height: 8),
+              Text(ampParts.join(' · '), key: ValueKey('charge-amps'),
+                style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+            ],
+            if (route?['destination'] != null) ...[
+              SizedBox(height: 11),
+              Row(
+                key: ValueKey('car-route'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.navigation_rounded, size: 16, color: AppTheme.accentTeal),
+                  SizedBox(width: 8),
+                  Expanded(child: Text(routeParts.join(' · '),
+                    style: TextStyle(fontSize: 13, height: 1.3))),
                 ],
               ),
             ],
@@ -3850,7 +3882,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                   action: LinearProgressIndicator(minHeight: 3),
                 ),
               if (_data != null && _selectedTab == 0) ...[
-                _vehicleHero(_map(_data?['status']), _map(_data?['car'])),
+                _vehicleHero(_map(_data?['status']), _map(_data?['car']), _map(_data?['vehicle'])),
                 _connectionStatus(),
                 _setupCheck(_map(_data?['setup'])),
                 Padding(
