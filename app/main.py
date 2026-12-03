@@ -28,6 +28,7 @@ from . import (
     analytics,
     backup,
     carimage,
+    carstate,
     checks,
     demo,
     drain,
@@ -222,6 +223,9 @@ async def _readings(now: datetime) -> dict:
         "states": {k: db.readings_since(drain.READING[k], now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS))
                    for k in drain.STATES},
         "drain_sources": drain.load_sources(db.kv_get("drain_entities")),
+        "power": db.readings_since("st_power", now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS)),
+        "shift": db.readings_since("st_shift", now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS)),
+        "vehicle": carstate.view(carstate.load(db.kv_get("vehicle_state")), now),
     }
     if len(soc) < 3 and settings.ent_soc:
         # Neuinstallation: für die Prognose auf den eigenen Verlauf von Home Assistant zurückgreifen.

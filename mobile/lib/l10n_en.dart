@@ -801,4 +801,18 @@ const Map<String, String> english = {
       'Woken {0}× a day while parked',
   'Für die Aufteilung diese Entitäten in Home Assistant einschalten: {0}':
       'For the split, switch these entities on in Home Assistant: {0}',
+  'Unterwegs nach {0}':
+      'On the way to {0}',
+  'Ankunft mit {0} %':
+      'arriving with {0} %',
+  'in {0} min':
+      'in {0} min',
+  '{0} A':
+      '{0} A',
+  '3 Phasen':
+      '3 phases',
+  '1 Phase':
+      '1 phase',
+  'Ladelimit {0} % (Auto)':
+      'Charge limit {0} % (car)',
 };
