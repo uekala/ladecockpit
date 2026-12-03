@@ -216,9 +216,11 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
 
   Future<void> _settings() async {
     final urlController = TextEditingController(text: await _client.serverUrl ?? '');
+    final secondUrlController = TextEditingController(text: await _client.secondServerUrl ?? '');
     final passwordController = TextEditingController(text: await _client.password ?? '');
     if (!mounted) {
       urlController.dispose();
+      secondUrlController.dispose();
       passwordController.dispose();
       return;
     }
@@ -231,6 +233,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     var appLock = lockBefore;
     if (!mounted) {
       urlController.dispose();
+      secondUrlController.dispose();
       passwordController.dispose();
       return;
     }
@@ -299,6 +302,22 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                     hintText: 'https://ladecockpit.example:8077',
                     helperText: tr('Adresse mit Port, z. B. über Tailscale oder im Heimnetz'),
                     helperMaxLines: 2,
+                  ),
+                ),
+                SizedBox(height: 12),
+                TextField(
+                  key: ValueKey('second-url-field'),
+                  controller: secondUrlController,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.next,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    prefixIcon: Icon(Icons.alt_route_rounded),
+                    labelText: tr('Zweite Adresse (optional)'),
+                    hintText: 'http://192.168.178.30:8077',
+                    helperText: tr('Etwa die Adresse im Heimnetz neben der Tailscale-Adresse. Die App nimmt im WLAN die Heimnetz-Adresse, über mobile Daten die andere und wechselt selbst, wenn eine nicht antwortet.'),
+                    helperMaxLines: 4,
                   ),
                 ),
                 SizedBox(height: 16),
@@ -385,7 +404,8 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
           // wenn sie funktioniert, und nur ihr Besitzer kann sie abschalten.
           if (await _lock.unlock(tr('Ladecockpit entsperren'))) await _lock.setEnabled(appLock);
         }
-        await _client.saveConnection(urlController.text, passwordController.text);
+        await _client.saveConnection(urlController.text, passwordController.text,
+            secondUrl: secondUrlController.text);
         if (urlController.text.trim() != previousUrl) {
           // Ein anderer Server: Seine Zahlen dürfen sich nicht mit den alten mischen.
           await _cache.clear();
@@ -395,6 +415,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       }
     } finally {
       urlController.dispose();
+      secondUrlController.dispose();
       passwordController.dispose();
     }
   }

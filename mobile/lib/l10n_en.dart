@@ -75,6 +75,10 @@ const Map<String, String> english = {
       'Server address',
   'Adresse mit Port, z. B. über Tailscale oder im Heimnetz':
       'Address with port, e.g. over Tailscale or in your home network',
+  'Zweite Adresse (optional)':
+      'Second address (optional)',
+  'Etwa die Adresse im Heimnetz neben der Tailscale-Adresse. Die App nimmt im WLAN die Heimnetz-Adresse, über mobile Daten die andere und wechselt selbst, wenn eine nicht antwortet.':
+      'For example the home network address next to the Tailscale address. The app uses the home address on Wi-Fi, the other one on mobile data, and switches by itself when one does not answer.',
   'ANMELDUNG':
       'SIGN-IN',
   'App-Passwort':

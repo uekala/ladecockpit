@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.29.1 – 2026-12-03
+## 0.30.2 – 2026-12-03
 
+- **Handy-App: zwei Adressen, zu Hause und unterwegs.** In den Verbindungseinstellungen gibt es ein zweites, optionales Feld *Zweite Adresse*, etwa die Heimnetz-Adresse (`http://192.168.…:8077`) neben der Tailscale-Adresse (`https://….ts.net`). Im WLAN versucht die App zuerst die Heimnetz-Adresse, über mobile Daten zuerst die andere. Antwortet die erste nicht innerhalb von 6 Sekunden, nimmt die App die zweite und bleibt für Rechnungen, Berichte und Bilder bei der Adresse, die geantwortet hat. Ein falsches Passwort löst keinen Wechsel aus. Wer nur eine Adresse einträgt, merkt keinen Unterschied.
 - **Handy-App: Hinweis auf Tailscale.** Erreicht die App den Server nicht (Zeitüberschreitung oder nicht erreichbar), sagt sie jetzt, was wahrscheinlich fehlt: Ist eine Adresse aus dem Heimnetz eingetragen (etwa `http://192.168.…:8077`) und das Handy über mobile Daten unterwegs, erklärt sie, dass diese Adresse nur im WLAN zu Hause funktioniert, und verweist auf Tailscale und die Tailscale-Adresse des Servers. Ist eine Tailscale-Adresse eingetragen (100.64.0.0/10 oder `*.ts.net`) und Tailscale auf dem Handy aus, bittet sie, Tailscale einzuschalten. Die App erkennt WLAN, mobile Daten und VPN an den Netzwerkschnittstellen des Handys und braucht dafür keine neue Berechtigung. Verrät das System nichts, kommt bei einer Heimnetz-Adresse ein vorsichtiger Hinweis („Bist du unterwegs?“).
 - Der Server ist unverändert.
 
