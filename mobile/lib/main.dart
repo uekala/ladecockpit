@@ -86,6 +86,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
   // Der Standort, den das Preis-Radar zeigt (null: alle Standorte).
   String? _radarSite;
   final GlobalKey _radarKey = GlobalKey();
+  final GlobalKey _standbyKey = GlobalKey();
   // Lädt das Cockpit im Takt des Servers neu (status.refresh: 10 s beim Laden, sonst 30 s).
   Timer? _refreshTimer;
   bool _inForeground = true;
@@ -1636,6 +1637,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
           'price' => Icons.price_change_outlined,
           'climate' => Icons.thermostat_outlined,
           'season' => Icons.wb_sunny_outlined,
+          'standby' => Icons.battery_alert_outlined,
           _ => Icons.bolt,
         };
     Widget? actionOf(Map<String, dynamic> tip) {
@@ -1667,6 +1669,14 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
             _searchController.text = query;
           }),
           child: Text(tr('Zu den Ladevorgängen')),
+        );
+      }
+      if (go == 'standby' && _data?['standby'] is Map) {
+        return Builder(
+          builder: (buttonContext) => TextButton(
+            onPressed: () => _scrollToKey(buttonContext, _standbyKey),
+            child: Text(tr('Zum Standverlust')),
+          ),
         );
       }
       if (go == 'month') {
@@ -1711,6 +1721,154 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
               ),
             ),
           ),
+      ],
+    );
+  }
+
+  /// Akkuverlust im Stand und – wenn HA die Zustände liefert – wofür der Strom draufgeht.
+  Widget _standby(dynamic raw) {
+    if (raw is! Map) return SizedBox.shrink();
+    final pctDay = raw['pct_day'];
+    if (pctDay is! num) return SizedBox.shrink();
+    final drain = raw['drain'] is Map ? raw['drain'] as Map : null;
+    final parts = drain?['parts'] is List
+        ? (drain!['parts'] as List).whereType<Map>().where((p) => (p['share'] as num? ?? 0) >= 0.01).toList()
+        : <Map>[];
+    String partName(String? key) => switch (key) {
+          'sleep' => tr('Schlaf'),
+          'awake' => tr('Wach ohne erkennbaren Grund'),
+          'sentry' => tr('Wächter-Modus'),
+          'climate' => tr('Klima & Vorklimatisieren'),
+          'cop' => tr('Überhitzungsschutz der Kabine'),
+          'heater' => tr('Akkuheizung'),
+          'unknown' => tr('Ohne Empfang'),
+          _ => key ?? '',
+        };
+    String stateName(String key) => switch (key) {
+          'awake' => tr('wach/schlafend'),
+          'sentry' => tr('Wächter-Modus'),
+          'climate' => tr('Klima'),
+          'cop' => tr('Überhitzungsschutz (kühlt aktiv)'),
+          'precondition' => tr('Vorklimatisieren'),
+          'heater' => tr('Akkuheizung'),
+          _ => key,
+        };
+    final missing = drain?['missing'] is List
+        ? (drain!['missing'] as List).map((k) => k.toString()).toList()
+        : <String>[];
+    if (missing.contains('climate')) missing.remove('precondition');
+    final maxShare = parts.fold<double>(0.01, (m, p) => (p['share'] as num).toDouble() > m ? (p['share'] as num).toDouble() : m);
+    final small = TextStyle(fontSize: 12, color: AppTheme.textSecondary, height: 1.35);
+    String? note;
+    if (drain != null) {
+      final source = drain['source'];
+      if (source == 'learned') {
+        note = trf('Schätzung aus {0} Standzeiten: aufgeteilt danach, was lief; die Leistung je Verbraucher ist aus deinen eigenen Daten gerechnet. Die echte Aufteilung gibt Tesla nicht heraus.',
+            [drain['periods']]);
+      } else if (source == 'estimate') {
+        note = tr('Schätzung mit typischen Leistungswerten: aufgeteilt danach, was lief. Ab 10 Standzeiten rechnet Ladecockpit mit deinen eigenen Daten.');
+      } else if (source == 'too_little') {
+        note = trf('Die Aufteilung nach Verbrauchern erscheint nach {0} Standzeiten mit erfassten Zuständen (bisher {1}).',
+            [drain['need'] ?? 3, drain['periods'] ?? 0]);
+      }
+    }
+    return Column(
+      key: _standbyKey,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeading(tr('Akku-Verlust im Stand'), icon: Icons.battery_alert_outlined),
+        Card(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(14, 14, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  label: trf('{0} Prozent Akku pro Tag im Stand', [formatNumber(pctDay, 1)]),
+                  excludeSemantics: true,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text('${formatNumber(pctDay, 1)} %',
+                          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
+                      SizedBox(width: 8),
+                      Padding(
+                        padding: EdgeInsets.only(bottom: 5),
+                        child: Text(tr('pro Tag'), style: small),
+                      ),
+                    ],
+                  ),
+                ),
+                if (raw['kwh_day'] is num)
+                  Text(
+                    raw['cost_month'] is num
+                        ? trf('{0} kWh/Tag · {1} € im Monat',
+                            [formatNumber(raw['kwh_day'] as num, 2), formatNumber(raw['cost_month'] as num, 2)])
+                        : trf('{0} kWh/Tag', [formatNumber(raw['kwh_day'] as num, 2)]),
+                    style: small,
+                  ),
+                if (parts.isNotEmpty) ...[
+                  SizedBox(height: 12),
+                  Text(tr('Wofür der Strom draufgeht'), style: TextStyle(fontWeight: FontWeight.w600)),
+                  for (final part in parts)
+                    MergeSemantics(
+                      child: Padding(
+                        key: ValueKey('drain-${part['key']}'),
+                        padding: EdgeInsets.only(top: 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              spacing: 8,
+                              children: [
+                                Text(partName(part['key']?.toString())),
+                                Text(part['kwh_day'] is num
+                                    ? trf('{0} % · {1} kWh/Tag', [
+                                        formatNumber((part['share'] as num) * 100, 0),
+                                        formatNumber(part['kwh_day'] as num, 2)])
+                                    : trf('{0} % · {1} %/Tag', [
+                                        formatNumber((part['share'] as num) * 100, 0),
+                                        formatNumber(part['pct_day'] as num? ?? 0, 1)])),
+                              ],
+                            ),
+                            SizedBox(height: 4),
+                            ExcludeSemantics(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: ((part['share'] as num) / maxShare).clamp(0.0, 1.0).toDouble(),
+                                  minHeight: 7,
+                                  backgroundColor: AppTheme.border,
+                                  color: part['key'] == 'sleep' || part['key'] == 'unknown'
+                                      ? AppTheme.textSecondary : AppTheme.accentGreen,
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(trf('{0} h am Tag', [formatNumber(part['hours_day'] as num? ?? 0, 1)]), style: small),
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (drain?['wakes_day'] is num) ...[
+                    SizedBox(height: 10),
+                    Text(trf('Im Stand {0}× am Tag geweckt', [formatNumber(drain!['wakes_day'] as num, 1)]), style: small),
+                  ],
+                ],
+                if (note != null) ...[
+                  SizedBox(height: 10),
+                  Text(note, style: small),
+                ],
+                if (missing.isNotEmpty) ...[
+                  SizedBox(height: 8),
+                  Text(trf('Für die Aufteilung diese Entitäten in Home Assistant einschalten: {0}',
+                      [missing.map(stateName).join(', ')]), style: small.copyWith(color: AppTheme.warning)),
+                ],
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -3752,6 +3910,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                 _priceRadar(_data?['slots'], _data?['sites'], _data?['tariffs'], _data?['site_radar']),
                 _costDevelopment(_data?['monthly']),
                 _per100Chart(_data?['monthly']),
+                _standby(_data?['standby']),
                 _exports(_data?['monthly'], _data?['years']),
               ],
               if (_data == null && !_loading && _error == null)

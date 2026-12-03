@@ -1315,6 +1315,17 @@ try {
       standbyWorst: "Highest loss", standbyLast: "Last time parked", standbyPeriod: "{h} h parked · −{p} %",
       standbySub: "Last {days} days, {n} times parked for at least 6 hours without charging ({h} h in total). Battery when parking against the first value after driving off – works without reception, e.g. in an underground car park. {corr}",
       standbyCorr: "The few {unit} until that value are taken out with your own consumption.", standbyNoCorr: "Only stops without driving count until your consumption is known.",
+      drainTitle: "What uses the energy", drain_sleep: "Asleep", drain_awake: "Awake for no visible reason", drain_sentry: "Sentry Mode",
+      drain_climate: "Climate & preconditioning", drain_cop: "Cabin Overheat Protection", drain_heater: "Battery heater", drain_unknown: "No reception",
+      drainHours: "{h} h a day", drainKwh: "{kwh} kWh a day", drainPct: "{p} % a day", drainWakes: "Woken {n}× a day while parked", drainCost: "{c} a month",
+      drainEstimate: "Estimate: the parked time is split by what was running, using typical power figures. Once {n} stops are recorded, Ladecockpit fits them to your own data.",
+      drainLearned: "Estimate from {n} stops: the parked time is split by what was running; the power of each item is fitted to your own data. Tesla does not report the real split.",
+      drainTooLittle: "The split by consumer appears after {need} stops with recorded car states ({n} so far).",
+      drainMissing: "For the split, switch these entities on in Home Assistant (Settings → Devices → your Tesla → Entities): {list}",
+      drainNone: "Ladecockpit found no entities for awake/asleep, Sentry Mode or climate in Home Assistant (Tesla Fleet, Teslemetry or Tessie). Without them it cannot split the loss.",
+      drainRecent: "Recent stops", thParked: "Parked", thLoss: "Loss", thAwake: "Awake", thSentry: "Sentry", thClimate: "Climate", thWakes: "Woken",
+      drainState_awake: "awake/asleep", drainState_sentry: "Sentry Mode", drainState_climate: "climate", drainState_cop: "Cabin Overheat Protection (actively cooling)",
+      drainState_precondition: "preconditioning", drainState_heater: "battery heater",
       yoy: "Year over year", yoyTitle: "Against last year", yoyMonth: "This month to date", yoyYear: "This year to date", thMetric: "", thChange: "Change",
       yoyCost: "Cost", yoyKwh: "Energy", yoySessions: "Charges", yoyPrice: "Price per kWh", yoyDist: "Distance", yoyKwh100: "kWh / 100 {unit}", yoyCost100: "Cost / 100 {unit}",
       yoySub: "Same days of the year in both years. Cost and energy include charging at home; distance only where the odometer was recorded.",
@@ -1457,6 +1468,17 @@ try {
       standbyWorst: "Höchster Verlust", standbyLast: "Zuletzt geparkt", standbyPeriod: "{h} h geparkt · −{p} %",
       standbySub: "Letzte {days} Tage, {n}× mindestens 6 Stunden ohne Laden geparkt ({h} h insgesamt). Akkustand beim Abstellen gegen den ersten Wert nach dem Losfahren – funktioniert auch ohne Empfang, z. B. in der Tiefgarage. {corr}",
       standbyCorr: "Die paar {unit} bis zu diesem Wert sind mit deinem eigenen Verbrauch herausgerechnet.", standbyNoCorr: "Bis dein Verbrauch bekannt ist, zählen nur Standzeiten ohne Strecke.",
+      drainTitle: "Wofür der Strom draufgeht", drain_sleep: "Schlaf", drain_awake: "Wach ohne erkennbaren Grund", drain_sentry: "Wächter-Modus",
+      drain_climate: "Klima & Vorklimatisieren", drain_cop: "Überhitzungsschutz der Kabine", drain_heater: "Akkuheizung", drain_unknown: "Ohne Empfang",
+      drainHours: "{h} h am Tag", drainKwh: "{kwh} kWh am Tag", drainPct: "{p} % am Tag", drainWakes: "Im Stand {n}× am Tag geweckt", drainCost: "{c} im Monat",
+      drainEstimate: "Schätzung: Die Standzeit wird danach aufgeteilt, was lief, mit typischen Leistungswerten. Ab {n} Standzeiten rechnet Ladecockpit sie aus deinen eigenen Daten nach.",
+      drainLearned: "Schätzung aus {n} Standzeiten: Die Standzeit wird danach aufgeteilt, was lief; die Leistung je Verbraucher ist aus deinen eigenen Daten gerechnet. Die echte Aufteilung gibt Tesla nicht heraus.",
+      drainTooLittle: "Die Aufteilung nach Verbrauchern erscheint nach {need} Standzeiten mit erfassten Zuständen (bisher {n}).",
+      drainMissing: "Für die Aufteilung diese Entitäten in Home Assistant einschalten (Einstellungen → Geräte → dein Tesla → Entitäten): {list}",
+      drainNone: "Ladecockpit hat in Home Assistant keine Entitäten für wach/schlafend, Wächter oder Klima gefunden (Tesla Fleet, Teslemetry oder Tessie). Ohne sie lässt sich der Verlust nicht aufteilen.",
+      drainRecent: "Letzte Standzeiten", thParked: "Geparkt", thLoss: "Verlust", thAwake: "Wach", thSentry: "Wächter", thClimate: "Klima", thWakes: "Geweckt",
+      drainState_awake: "wach/schlafend", drainState_sentry: "Wächter-Modus", drainState_climate: "Klima", drainState_cop: "Überhitzungsschutz (kühlt aktiv)",
+      drainState_precondition: "Vorklimatisieren", drainState_heater: "Akkuheizung",
       yoy: "Vorjahresvergleich", yoyTitle: "Gegen das Vorjahr", yoyMonth: "Dieser Monat bis heute", yoyYear: "Dieses Jahr bis heute", thMetric: "", thChange: "Änderung",
       yoyCost: "Kosten", yoyKwh: "Energie", yoySessions: "Ladungen", yoyPrice: "Preis pro kWh", yoyDist: "Strecke", yoyKwh100: "kWh / 100 {unit}", yoyCost100: "Kosten / 100 {unit}",
       yoySub: "Dieselben Tage im Jahr in beiden Jahren. Kosten und Energie inklusive Laden zu Hause; Strecke nur, wo der Kilometerstand aufgezeichnet wurde.",
@@ -2556,9 +2578,38 @@ try {
         ${line(T("standbyWorst"), period(s.worst))}
         ${line(T("standbyLast"), period(s.last))}
       </div>
+      ${drainBlock(s.drain)}
       ${tip ? `<div class="tip">${ico.bolt}<span>${esc(tip.text)}</span></div>` : ""}
       <p class="sub">${esc(T("standbySub", { days: s.days, n: s.periods, h: num(s.hours, 0), corr: T(s.corrected ? "standbyCorr" : "standbyNoCorr", { unit: unit() }) }))}</p>
     </section>`;
+  }
+
+  function drainBlock(dr) {
+    if (!dr) return "";
+    const miss = (dr.missing || []).filter((k) => k !== "precondition" || !(dr.missing || []).includes("climate"));
+    const src = dr.sources || {};
+    const missText = miss.length ? `<p class="sub">${esc(T("drainMissing", { list: miss.map((k) => T("drainState_" + k) + (src[k] ? ` (${src[k].entity})` : "")).join(", ") }))}</p>` : "";
+    if (dr.source === "none") return `<h3>${T("drainTitle")}</h3><p class="sub">${esc(T(Object.keys(src).length ? "drainTooLittle" : "drainNone", { need: 3, n: 0 }))}</p>${missText}`;
+    if (dr.source === "too_little") return `<h3>${T("drainTitle")}</h3><p class="sub">${esc(T("drainTooLittle", { need: dr.need, n: dr.periods }))}</p>${missText}`;
+    const parts = (dr.parts || []).filter((x) => x.share >= 0.01);
+    const max = Math.max(...parts.map((x) => x.share), 0.01);
+    const rows = parts.map((x) => {
+      const val = x.kwh_day != null ? T("drainKwh", { kwh: num(x.kwh_day, 2) }) : T("drainPct", { p: num(x.pct_day, 1) });
+      return `<div class="drain-row" style="margin:.45rem 0">
+        <div style="display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap"><span>${esc(T("drain_" + x.key))}</span><span style="font-family:var(--f-num);margin-left:auto">${num(x.share * 100, 0)} % · ${esc(val)}</span></div>
+        <div role="presentation" style="height:8px;border-radius:4px;background:var(--sunk);overflow:hidden"><div style="height:100%;width:${(x.share / max * 100).toFixed(1)}%;background:${x.key === "sleep" ? "var(--mute)" : x.key === "unknown" ? "var(--line)" : "var(--accent)"}"></div></div>
+        <div class="sub" style="margin:.15rem 0 0;font-size:.85em">${esc(T("drainHours", { h: num(x.hours_day, 1) }))}${x.cost_month != null ? " · " + esc(T("drainCost", { c: money(x.cost_month) })) : ""}</div>
+      </div>`;
+    }).join("");
+    const recent = (dr.recent || []).map((p) => `<tr><td>${esc(dShort(p.end))}</td><td class="n">${num(p.hours, 0)} h</td><td class="n">−${num(p.pct, 1)} %</td><td class="n">${num(p.awake, 1)} h</td><td class="n">${num(p.sentry, 1)} h</td><td class="n">${num(p.climate + p.heater, 1)} h</td><td class="n">${p.wakes}×</td></tr>`).join("");
+    return `<h3>${T("drainTitle")}</h3>
+      <div class="drain">${rows}</div>
+      <p class="sub">${esc(T("drainWakes", { n: num(dr.wakes_day, 1) }))}</p>
+      ${recent ? `<details><summary>${T("drainRecent")}</summary><div class="scroll"><table>
+        <thead><tr><th>${T("thParked")}</th><th class="n">h</th><th class="n">${T("thLoss")}</th><th class="n">${T("thAwake")}</th><th class="n">${T("thSentry")}</th><th class="n">${T("thClimate")}</th><th class="n">${T("thWakes")}</th></tr></thead>
+        <tbody>${recent}</tbody></table></div></details>` : ""}
+      <p class="sub">${esc(T(dr.source === "learned" ? "drainLearned" : "drainEstimate", { n: dr.source === "learned" ? dr.periods : 10 }))}</p>
+      ${missText}`;
   }
 
   function yoyPanel(d) {
