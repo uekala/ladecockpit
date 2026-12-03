@@ -196,3 +196,52 @@ def test_judge_says_why():
     hit, why = osm.judge(two, 52.0, 5.0, True)
     assert hit is None and why.startswith("several operators nearby (Fastned 11 m, Allego 22 m)")
     assert osm.judge(two, 52.0, 5.0, False)[1].endswith("address found to the street only")
+
+
+RASTPLATZ = {"name": "Rastplatz", "street": "Rijksweg 15 4", "postcode": "2989AT", "city": "Rastplatz", "country": "NL"}
+
+
+def test_motorway_address_falls_back_to_the_postcode():
+    """„Rijksweg 15 4“: Hausnummer 4 an der A15. Findet die Karte nur die Autobahn, zählt die
+    niederländische Postleitzahl, die fast auf die Straße genau ist."""
+    asked = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "nominatim.openstreetmap.org":
+            params = dict(request.url.params)
+            asked.append(params)
+            if "postalcode" in params and "street" not in params:
+                return httpx.Response(200, json=[{"lat": str(LAT), "lon": str(LON), "place_rank": 25}])
+            return httpx.Response(200, json=[{"lat": "51.0", "lon": "4.0", "place_rank": 26}])  # die Autobahn, weit weg
+        return httpx.Response(200, json={"elements": [charger(60, operator="Fastned")]})
+
+    look = lookup(handler)
+    assert asyncio.run(REAL_LOOKUP(look, RASTPLATZ)) == {"operator": "Fastned", "distance": 60}
+    assert [p.get("street") or p.get("q") or p.get("postalcode") for p in asked] == [
+        "Rijksweg 15 4", "4 Rijksweg 15", "Rijksweg 15 4, 2989AT Rastplatz", "2989AT"]
+    assert asked[-1]["countrycodes"] == "nl" and "city" not in asked[-1]
+    assert look.why.endswith("(address found by its postcode)")
+
+
+def test_a_house_wins_before_the_postcode():
+    asked = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "nominatim.openstreetmap.org":
+            asked.append(dict(request.url.params))
+            if request.url.params.get("street") == "4 Rijksweg 15":
+                return httpx.Response(200, json=[{"lat": str(LAT), "lon": str(LON), "place_rank": 30}])
+            return httpx.Response(200, json=[])
+        return httpx.Response(200, json={"elements": [charger(10, operator="Fastned"), charger(200, operator="Shell Recharge")]})
+
+    assert asyncio.run(REAL_LOOKUP(lookup(handler), RASTPLATZ)) == {"operator": "Fastned", "distance": 10}
+    assert len(asked) == 2
+
+
+def test_postcode_only_where_it_is_precise():
+    assert osm._precise_postcode(RASTPLATZ) and osm._precise_postcode({**HAFEN})
+    assert not osm._precise_postcode({"postcode": "12309", "country": "DE"})
+    assert not osm._precise_postcode({"postcode": "75001", "country": "FR"})
+    assert osm._split_number(RASTPLATZ) == ("Rijksweg 15", "4")
+    assert osm._split_number(HAFEN) is None                         # hat schon eine Hausnummer
+    assert osm._split_number({"street": "Kadeweg"}) is None

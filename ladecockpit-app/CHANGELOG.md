@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.28.3 – 2026-12-03
+
+- Betreiber auch an Autobahn-Adressen wie „Rijksweg 15 4“: Ladecockpit sucht zusätzlich mit der Hausnummer am Ende und in den Niederlanden über die Postleitzahl. Stationen ohne Betreiber werden noch einmal gesucht.
+
 ## 0.28.2 – 2026-12-01
 
 - Meldungen am unteren Rand bleiben so lange stehen, wie man zum Lesen braucht (3,6 bis 9 Sekunden statt immer 3,6).
