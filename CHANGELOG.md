@@ -6,6 +6,19 @@
 - **Handy-App: Hinweis auf Tailscale.** Erreicht die App den Server nicht (Zeitüberschreitung oder nicht erreichbar), sagt sie jetzt, was wahrscheinlich fehlt: Ist eine Adresse aus dem Heimnetz eingetragen (etwa `http://192.168.…:8077`) und das Handy über mobile Daten unterwegs, erklärt sie, dass diese Adresse nur im WLAN zu Hause funktioniert, und verweist auf Tailscale und die Tailscale-Adresse des Servers. Ist eine Tailscale-Adresse eingetragen (100.64.0.0/10 oder `*.ts.net`) und Tailscale auf dem Handy aus, bittet sie, Tailscale einzuschalten. Die App erkennt WLAN, mobile Daten und VPN an den Netzwerkschnittstellen des Handys und braucht dafür keine neue Berechtigung. Verrät das System nichts, kommt bei einer Heimnetz-Adresse ein vorsichtiger Hinweis („Bist du unterwegs?“).
 - Der Server ist unverändert.
 
+## 0.30.1 – 2026-12-03
+
+- **Für welche Autos die App ist.** Unter dem Namen steht jetzt „Ladekosten und Rechnungen für Tesla Model S, 3, X und Y“: in der Kopfzeile der Web-App, im Cockpit der Handy-App, in der Beschreibung der Home-Assistant-App und in der README. Der Name bleibt Ladecockpit, denn die Fleet-API-Vereinbarung von Tesla verbietet „Tesla“ im Namen einer App (§ 7) und erlaubt es nur als Kompatibilitätshinweis zusammen mit den Modellnamen (§ 14.4).
+- Am Handy war der Untertitel der Web-App bisher ausgeblendet. Jetzt steht er dort in einer eigenen Zeile unter dem Namen.
+- Sonst ändert sich nichts.
+
+## 0.30.0 – 2026-12-03
+
+- **Wofür der Akku im Stand Strom braucht.** Unter *Akku-Verlust im Stand* steht jetzt, wie sich der Verlust auf Wächter-Modus, Klima und Vorklimatisieren, Überhitzungsschutz der Kabine, Akkuheizung, Schlaf, *wach ohne erkennbaren Grund* und *ohne Empfang* verteilt – in Prozent, kWh pro Tag, Kosten im Monat und Stunden am Tag, dazu wie oft das Auto im Stand geweckt wurde und eine aufklappbare Liste der letzten Standzeiten. Tesla gibt keinen Verbrauch je Verbraucher heraus; Ladecockpit schätzt ihn aus den Zuständen in Home Assistant: Für jede Standzeit zählt es die Stunden je Zustand und verteilt den gemessenen Verlust mit typischen Leistungswerten, ab 10 Standzeiten mit Werten aus deinen eigenen Daten. Was das Auto wach hält, trägt auch das wache Grundrauschen.
+- Die Zustände sucht Ladecockpit selbst im Entitätsregister von Home Assistant (Tesla Fleet, Teslemetry, Tessie; beim Auto der Akkustand-Entität), stündlich neu. Fehlen Entitäten oder sind sie deaktiviert, sagen Web-App und Handy-App, welche man einschalten soll. Beim ersten Start kommen die letzten 10 Tage aus dem Verlauf von Home Assistant. Neue Umgebungsvariable `HA_ENT_DRAIN` für Entitäten, die die Suche nicht findet.
+- Der Standverlust-Tipp nennt den größten Verbraucher, wenn er mindestens ein Viertel ausmacht (z. B. „etwa 48 % davon gehen auf den Wächter-Modus“). Neues Feld `standby.drain` im Dashboard-JSON, Attribut `standby_split_pct` an `sensor.ladecockpit_consumption`.
+- **Handy-App:** neue Karte *Akku-Verlust im Stand* in der Auswertung mit der Aufteilung; der Standverlust-Tipp springt dorthin.
+
 ## 0.29.0 – 2026-12-03
 
 - **ntfy entfernt.** Die Push-Nachrichten über ntfy sind raus: die Optionen `NTFY_URL` und `NTFY_TOKEN` (im Add-on *Push aufs Handy (ntfy-Thema)* und *ntfy-Zugangstoken*), die Zeile *Push aufs Handy (ntfy)* mit *Testnachricht senden* in der Web-App und der Endpunkt `/api/push/test`. Neue Rechnungen, Probleme und der Monatsbericht kommen weiter über Home Assistant (Event, Benachrichtigung, Blueprint). Ohne Home Assistant gibt es keinen Monatsbericht mehr als Nachricht; er steht wie bisher in der Web-App und im Monats-PDF. Ein noch gesetztes `NTFY_URL` wird einfach ignoriert.
