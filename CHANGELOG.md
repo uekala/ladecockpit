@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.3 – 2026-12-03
+
+- **Betreiber an Autobahn-Adressen.** Auf manchen MultiPass-Rechnungen steht als Straße die Autobahn, etwa „Rijksweg 15 4“ (Hausnummer 4 an der A15 bei Ridderkerk). OpenStreetMap fand dafür nur die Autobahn irgendwo auf ihrer Länge, und der Betreiber blieb unbekannt. Jetzt fragt Ladecockpit zusätzlich mit der letzten Zahl als Hausnummer und, in den Niederlanden, nach der Postleitzahl, die dort fast auf die Straße genau ist. Die genaue Postleitzahl zählt vor einer Straße ohne Hausnummer.
+- Alle Stationen, für die die Karte bisher keinen Betreiber fand, werden beim nächsten Abgleich noch einmal gesucht (höchstens 8 Adressen je Abgleich). Im Log steht, wenn eine Adresse nur über die Postleitzahl gefunden wurde.
+- Die Handy-App ist unverändert.
+
 ## 0.28.2 – 2026-12-01
 
 - **Meldungen bleiben lesbar.** Die Meldung am unteren Rand der Weboberfläche stand immer 3,6 Sekunden, auch wenn sie einen langen Fehlertext trug. Jetzt richtet sich die Dauer nach der Länge (3,6 bis 9 Sekunden).

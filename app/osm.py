@@ -19,6 +19,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import re
 from datetime import datetime, timedelta
 
 import httpx
@@ -33,9 +34,11 @@ USER_AGENT = f"Ladecockpit/{__version__} (+https://github.com/uekala/ladecockpit
 PAUSE_S = 1.1                  # between two requests (Nominatim allows one per second)
 PER_SYNC = 8                   # addresses looked up in one sync
 RETRY = timedelta(days=30)     # eine Station, die die Karte nicht kannte: danach erneut suchen
-VERSION = 2                    # nach einer älteren Regel gesuchte Stationen werden neu gesucht
+VERSION = 3                    # nach einer älteren Regel gesuchte Stationen werden neu gesucht
 WIDE_M = 400                   # wie weit rund um die Adresse Stationen betrachtet werden
 CLEAR_M = 50                   # die nächste Station muss so nah sein und die übernächste so viel weiter
+_TRAILING_NUMBER = re.compile(r"^(?P<street>.*\D.*?)\s+(?P<number>\d+[a-zA-Z]?)$")
+_NL_POSTCODE = re.compile(r"^\d{4}\s?[A-Za-z]{2}$")
 HOUSE_RANK = 28                # Nominatim: place_rank ab hier ist ein Haus oder ein Ort an einer Straße
 
 
@@ -81,6 +84,21 @@ def name_of(tags: dict) -> str | None:
     if brand and networks.operator(brand) in {"Aldi", "Lidl", "Kaufland"} and operator:
         return operator
     return brand or operator or network or None
+
+
+def _split_number(station: dict) -> tuple[str, str] | None:
+    """(Straße, Hausnummer), wenn die Rechnung die Hausnummer nicht abgetrennt hat, weil die Straße
+    selbst auf eine Zahl endet: „Rijksweg 15 4“ ist Hausnummer 4 an der Rijksweg 15 (der A15)."""
+    if station.get("number"):
+        return None
+    m = _TRAILING_NUMBER.match(station.get("street") or "")
+    return (m.group("street"), m.group("number")) if m else None
+
+
+def _precise_postcode(station: dict) -> bool:
+    """Eine Postleitzahl, die fast auf die Straße genau ist (Niederlande: vier Ziffern, zwei Buchstaben)."""
+    country = (station.get("country") or "").upper()
+    return country == "NL" and bool(_NL_POSTCODE.match(station.get("postcode") or ""))
 
 
 def _position(element: dict) -> tuple[float, float] | None:
@@ -160,33 +178,65 @@ class Lookup:
             except (httpx.HTTPError, ValueError) as e:
                 raise Unavailable(str(e) or type(e).__name__) from e
         hit, self.why = judge(elements, spot["lat"], spot["lon"], spot["exact"])
+        if spot.get("by"):
+            self.why += f" (address found by its {spot['by']})"
         return hit
 
     async def _locate(self, client: httpx.AsyncClient, station: dict) -> dict | None:
-        street = " ".join(filter(None, (station.get("number"), station.get("street"))))
+        """Die Koordinate einer Adresse: {"lat", "lon", "exact"} oder None.
+
+        Gefragt wird nacheinander (jeweils nur, wenn das Haus noch nicht gefunden ist):
+        1. die Adresse in Feldern, wie sie auf der Rechnung steht,
+        2. dieselbe mit der letzten Zahl als Hausnummer („Rijksweg 15 4“ → Rijksweg 15, Nr. 4),
+        3. die Adresse als freier Text,
+        4. nur die Postleitzahl, wo sie fast auf die Straße genau ist (Niederlande: 1234 AB).
+        Ein Haus gewinnt sofort. Sonst gewinnt die genaue Postleitzahl vor der Straße, denn eine
+        Straße kann eine Autobahn sein, und ihre Mitte liegt dann Kilometer von der Station weg."""
         town = " ".join(filter(None, (station.get("postcode"), station.get("city"))))
         country = (station.get("country") or "").lower()
         base = {"format": "jsonv2", "limit": "1", "addressdetails": "0"}
         if country:
             base["countrycodes"] = country
-        structured = {**base, "street": street}
-        if station.get("city"):
-            structured["city"] = station["city"]
-        if station.get("postcode"):
-            structured["postalcode"] = station["postcode"]
-        free = {**base, "q": ", ".join(filter(None, (" ".join(filter(None, (station.get("street"), station.get("number")))), town)))}
-        for n, params in enumerate((structured, free)):
-            if n:
-                await asyncio.sleep(self.pause_s)
-            r = await client.get(NOMINATIM, params=params)
-            if r.status_code != 200:
-                raise Unavailable(f"Nominatim answered {r.status_code}")
-            found = r.json()
-            if found:
-                hit = found[0]
-                return {"lat": float(hit["lat"]), "lon": float(hit["lon"]),
-                        "exact": int(hit.get("place_rank") or 0) >= HOUSE_RANK}
-        return None
+
+        def structured(street: str) -> dict:
+            p = {**base, "street": street}
+            if station.get("city"):
+                p["city"] = station["city"]
+            if station.get("postcode"):
+                p["postalcode"] = station["postcode"]
+            return p
+
+        attempts = [structured(" ".join(filter(None, (station.get("number"), station.get("street")))))]
+        split = _split_number(station)
+        if split:
+            attempts.append(structured(f"{split[1]} {split[0]}"))
+        attempts.append({**base, "q": ", ".join(filter(None, (" ".join(filter(None, (station.get("street"), station.get("number")))), town)))})
+        street_hit = None
+        asked = 0
+        for params in attempts:
+            hit = await self._nominatim(client, params, asked)
+            asked += 1
+            if hit and hit["exact"]:
+                return hit
+            street_hit = street_hit or hit
+        if _precise_postcode(station):
+            hit = await self._nominatim(client, {**base, "postalcode": station["postcode"]}, asked)
+            if hit:
+                return {**hit, "exact": False, "by": "postcode"}
+        return street_hit
+
+    async def _nominatim(self, client: httpx.AsyncClient, params: dict, asked: int) -> dict | None:
+        if asked:
+            await asyncio.sleep(self.pause_s)
+        r = await client.get(NOMINATIM, params=params)
+        if r.status_code != 200:
+            raise Unavailable(f"Nominatim answered {r.status_code}")
+        found = r.json()
+        if not found:
+            return None
+        hit = found[0]
+        return {"lat": float(hit["lat"]), "lon": float(hit["lon"]),
+                "exact": int(hit.get("place_rank") or 0) >= HOUSE_RANK}
 
     async def _chargers(self, client: httpx.AsyncClient, lat: float, lon: float) -> list[dict]:
         query = (f'[out:json][timeout:25];nwr(around:{WIDE_M},{lat:.6f},{lon:.6f})'
