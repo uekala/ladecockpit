@@ -1,6 +1,6 @@
 # Ladecockpit
 
-**Deine echten Tesla-Laderechnungen in einer selbst gehosteten Web-App – Home Assistant ist optional.**
+**Ladekosten und Rechnungen für Tesla Model S, 3, X und Y: deine echten Laderechnungen in einer selbst gehosteten Web-App – Home Assistant ist optional.**
 
 ![Ladecockpit mit Demo-Daten, während das Auto lädt: am Desktop im dynamischen Design mit Bild des Autos, leuchtendem Akku-Ring, Leistung, Uhrzeit und Countdown bis zum Ladelimit, nächstem Ladestopp und letzter Rechnung; auf einem Handy das Preis-Radar des dynamischen Designs mit dem aktuellen Zeitfenster; auf einem zweiten Handy das klassische Design hell](docs/screenshot-de.png)
 

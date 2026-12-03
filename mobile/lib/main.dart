@@ -3560,8 +3560,22 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(tr(tabTitles[_selectedTab]),
-            style: TextStyle(fontWeight: FontWeight.bold)),
+          // Im Cockpit stehen App-Name und Untertitel, damit man sieht, für welche Autos
+          // die App gedacht ist. „Tesla“ nur als Kompatibilitätshinweis im Untertitel,
+          // nie im Namen (Fleet-API-Vereinbarung § 7 und § 14.4).
+          title: _selectedTab == 0
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(tr('Ladecockpit'), style: TextStyle(fontWeight: FontWeight.bold)),
+                    Text(tr('Ladekosten und Rechnungen für Tesla Model S, 3, X und Y'),
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+                  ],
+                )
+              : Text(tr(tabTitles[_selectedTab]),
+                  style: TextStyle(fontWeight: FontWeight.bold)),
           actions: [
             IconButton(
               onPressed: _loading ? null : _load,

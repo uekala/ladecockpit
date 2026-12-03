@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.30.1 – 2026-12-03
+
+- **Für welche Autos die App ist.** Unter dem Namen steht jetzt „Ladekosten und Rechnungen für Tesla Model S, 3, X und Y“: in der Kopfzeile der Web-App, im Cockpit der Handy-App, in der Beschreibung der Home-Assistant-App und in der README. Der Name bleibt Ladecockpit, denn die Fleet-API-Vereinbarung von Tesla verbietet „Tesla“ im Namen einer App (§ 7) und erlaubt es nur als Kompatibilitätshinweis zusammen mit den Modellnamen (§ 14.4).
+- Sonst ändert sich nichts.
+
 ## 0.29.0 – 2026-12-03
 
 - **ntfy entfernt.** Die Push-Nachrichten über ntfy sind raus: die Optionen `NTFY_URL` und `NTFY_TOKEN` (im Add-on *Push aufs Handy (ntfy-Thema)* und *ntfy-Zugangstoken*), die Zeile *Push aufs Handy (ntfy)* mit *Testnachricht senden* in der Web-App und der Endpunkt `/api/push/test`. Neue Rechnungen, Probleme und der Monatsbericht kommen weiter über Home Assistant (Event, Benachrichtigung, Blueprint). Ohne Home Assistant gibt es keinen Monatsbericht mehr als Nachricht; er steht wie bisher in der Web-App und im Monats-PDF. Ein noch gesetztes `NTFY_URL` wird einfach ignoriert.

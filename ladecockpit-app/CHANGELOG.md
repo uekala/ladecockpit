@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.1 – 2026-12-03
+
+- Unter dem Namen steht jetzt, für welche Autos Ladecockpit gedacht ist: „Ladekosten und Rechnungen für Tesla Model S, 3, X und Y“.
+
 ## 0.29.0 – 2026-12-03
 
 - Push-Nachrichten über ntfy entfernt, samt den Optionen *Push aufs Handy (ntfy-Thema)* und *ntfy-Zugangstoken*. Benachrichtigungen kommen weiter über Home Assistant.
