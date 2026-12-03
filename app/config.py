@@ -202,9 +202,21 @@ class Settings:
     map_lookup: bool = True
     # Von Hand zugeordnete Betreiber: "Text in Standortname oder Adresse=Betreiber; …", siehe networks.configure
     site_operators: str = ""
+    # Zustände fürs Aufteilen des Standverlusts, falls die automatische Suche sie nicht findet:
+    # "sentry=switch.x; awake=binary_sensor.y" (Schlüssel siehe drain.STATES)
+    drain_entities: str = ""
     # Nur für die Entwicklung: die App auf einen Mock-Server zeigen lassen
     api_base_override: str = ""
     token_url_override: str = ""
+
+    @property
+    def drain_overrides(self) -> dict[str, str]:
+        out = {}
+        for part in self.drain_entities.replace(",", ";").split(";"):
+            key, _, entity = part.partition("=")
+            if key.strip() and entity.strip():
+                out[key.strip()] = entity.strip()
+        return out
 
     @property
     def fleet_base(self) -> str:
@@ -299,6 +311,7 @@ def load() -> Settings:
         operator_lookup=_bool("OPERATOR_LOOKUP", True),
         map_lookup=_bool("MAP_LOOKUP", True),
         site_operators=_env("SITE_OPERATORS"),
+        drain_entities=_env("HA_ENT_DRAIN"),
         api_base_override=_env("TESLA_API_BASE_OVERRIDE").rstrip("/"),
         token_url_override=_env("TESLA_TOKEN_URL_OVERRIDE"),
     )

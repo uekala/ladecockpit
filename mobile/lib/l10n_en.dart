@@ -739,4 +739,56 @@ const Map<String, String> english = {
       'Could not save (HTTP {0}).',
   'Auto offline':
       'Car offline',
+  'Zum Standverlust':
+      'To standby loss',
+  'Schlaf':
+      'Asleep',
+  'Wach ohne erkennbaren Grund':
+      'Awake for no visible reason',
+  'Wächter-Modus':
+      'Sentry Mode',
+  'Klima & Vorklimatisieren':
+      'Climate & preconditioning',
+  'Überhitzungsschutz der Kabine':
+      'Cabin Overheat Protection',
+  'Akkuheizung':
+      'Battery heater',
+  'Ohne Empfang':
+      'No reception',
+  'wach/schlafend':
+      'awake/asleep',
+  'Klima':
+      'climate',
+  'Überhitzungsschutz (kühlt aktiv)':
+      'Cabin Overheat Protection (actively cooling)',
+  'Vorklimatisieren':
+      'preconditioning',
+  'Schätzung aus {0} Standzeiten: aufgeteilt danach, was lief; die Leistung je Verbraucher ist aus deinen eigenen Daten gerechnet. Die echte Aufteilung gibt Tesla nicht heraus.':
+      'Estimate from {0} stops: split by what was running; the power of each item is fitted to your own data. Tesla does not report the real split.',
+  'Schätzung mit typischen Leistungswerten: aufgeteilt danach, was lief. Ab 10 Standzeiten rechnet Ladecockpit mit deinen eigenen Daten.':
+      'Estimate with typical power figures: split by what was running. From 10 stops on, Ladecockpit uses your own data.',
+  'Die Aufteilung nach Verbrauchern erscheint nach {0} Standzeiten mit erfassten Zuständen (bisher {1}).':
+      'The split by consumer appears after {0} stops with recorded car states ({1} so far).',
+  'Akku-Verlust im Stand':
+      'Battery lost while parked',
+  '{0} Prozent Akku pro Tag im Stand':
+      '{0} percent battery a day while parked',
+  'pro Tag':
+      'per day',
+  '{0} kWh/Tag · {1} € im Monat':
+      '{0} kWh/day · €{1} a month',
+  '{0} kWh/Tag':
+      '{0} kWh/day',
+  'Wofür der Strom draufgeht':
+      'What uses the energy',
+  '{0} % · {1} kWh/Tag':
+      '{0} % · {1} kWh/day',
+  '{0} % · {1} %/Tag':
+      '{0} % · {1} %/day',
+  '{0} h am Tag':
+      '{0} h a day',
+  'Im Stand {0}× am Tag geweckt':
+      'Woken {0}× a day while parked',
+  'Für die Aufteilung diese Entitäten in Home Assistant einschalten: {0}':
+      'For the split, switch these entities on in Home Assistant: {0}',
 };

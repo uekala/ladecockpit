@@ -189,3 +189,22 @@ def test_standby_tip_in_the_dashboard(settings, monkeypatch):
     tip = next(i for i in d["insights"] if i["kind"] == "standby")
     assert "1,8 % Akku am Tag" in tip["text"] and "16,20" in tip["text"]
     assert tip["action"] == {"go": "standby"}
+
+
+def test_standby_tip_names_the_biggest_consumer(settings, monkeypatch):
+    settings = dataclasses.replace(settings, lang="de", tz=TZ)
+    drain = {"source": "learned", "wakes_day": 3.4, "parts": [
+        {"key": "sleep", "share": 0.5, "hours_day": 12.0},
+        {"key": "awake", "share": 0.4, "hours_day": 5.5},
+        {"key": "sentry", "share": 0.1, "hours_day": 1.0}]}
+    fake = {"pct_day": 1.8, "kwh_day": 1.35, "cost_day": 0.54, "cost_month": 16.2, "kwh_month": 40.5, "drain": drain}
+    monkeypatch.setattr(stats, "standby", lambda **kw: fake)
+    d = build_dashboard(sessions=[], live={"values": {}, "units": {}}, readings={"soc": [], "soc_last": None,
+                        "range_last": None}, settings=settings, meta={}, now=utc(2026, 11, 16))
+    tip = next(i for i in d["insights"] if i["kind"] == "standby")
+    assert "etwa 40 % davon, weil das Auto wach ist" in tip["text"] and "3,4× am Tag geweckt" in tip["text"]
+    drain["parts"][1]["share"] = 0.2           # unter 25 %: allgemeiner Tipp
+    d = build_dashboard(sessions=[], live={"values": {}, "units": {}}, readings={"soc": [], "soc_last": None,
+                        "range_last": None}, settings=settings, meta={}, now=utc(2026, 11, 16))
+    tip = next(i for i in d["insights"] if i["kind"] == "standby")
+    assert "Wächter-Modus, Kabinenschutz und Apps" in tip["text"]
