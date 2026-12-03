@@ -101,7 +101,7 @@ def test_error_messages_look_like_errors_and_stay_readable():
     assert "function toast(msg, bad)" in page
     assert 'bad ? "assertive" : "polite"' in page
     assert "String(msg || \"\").length * 60" in page
-    for key in ("opFailed", "backupFailed", "dlFailed", "pushFailed"):
+    for key in ("opFailed", "backupFailed", "dlFailed"):
         call = page[page.index(f'toast(T("{key}"') :][:160]
         assert ", true)" in call, key
     assert "toast(e.message)" not in page and "toast(err.message)" not in page

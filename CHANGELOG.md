@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.29.0 – 2026-12-03
+
+- **ntfy entfernt.** Die Push-Nachrichten über ntfy sind raus: die Optionen `NTFY_URL` und `NTFY_TOKEN` (im Add-on *Push aufs Handy (ntfy-Thema)* und *ntfy-Zugangstoken*), die Zeile *Push aufs Handy (ntfy)* mit *Testnachricht senden* in der Web-App und der Endpunkt `/api/push/test`. Neue Rechnungen, Probleme und der Monatsbericht kommen weiter über Home Assistant (Event, Benachrichtigung, Blueprint). Ohne Home Assistant gibt es keinen Monatsbericht mehr als Nachricht; er steht wie bisher in der Web-App und im Monats-PDF. Ein noch gesetztes `NTFY_URL` wird einfach ignoriert.
+- Die Handy-App ist unverändert.
+
 ## 0.28.3 – 2026-12-03
 
 - **Betreiber an Autobahn-Adressen.** Auf manchen MultiPass-Rechnungen steht als Straße die Autobahn, etwa „Rijksweg 15 4“ (Hausnummer 4 an der A15 bei Ridderkerk). OpenStreetMap fand dafür nur die Autobahn irgendwo auf ihrer Länge, und der Betreiber blieb unbekannt. Jetzt fragt Ladecockpit zusätzlich mit der letzten Zahl als Hausnummer und, in den Niederlanden, nach der Postleitzahl, die dort fast auf die Straße genau ist. Die genaue Postleitzahl zählt vor einer Straße ohne Hausnummer.
