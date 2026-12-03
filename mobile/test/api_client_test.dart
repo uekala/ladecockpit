@@ -231,6 +231,22 @@ void main() {
       expect(api.activeServerUrl, home);
     });
 
+    test('an internal name without a private IP still counts as home', () async {
+      final api = CockpitClient(
+        httpClient: MockClient((request) async {
+          hosts.add(request.url.host);
+          return http.Response('{"mode":"live"}', 200);
+        }),
+        serverUrlProvider: () async => 'https://cockpit.example.org',
+        secondUrlProvider: () async => 'https://ladecockpit.fritz.box:8077',
+        passwordProvider: () async => '',
+        networkProvider: () async => wifi,
+      );
+      hosts = [];
+      await api.dashboard();
+      expect(hosts, ['ladecockpit.fritz.box']);
+    });
+
     test('on mobile data the Tailscale address is tried first', () async {
       final api = twoAddresses(reachable: {'192.168.178.30', 'ladecockpit.tail1966da.ts.net'}, network: mobile);
       await api.dashboard();

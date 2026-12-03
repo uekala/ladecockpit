@@ -73,14 +73,14 @@ const Map<String, String> english = {
       'Enter the address of your Ladecockpit server.',
   'SERVERZUGRIFF':
       'SERVER ACCESS',
-  'Serveradresse':
-      'Server address',
-  'Adresse mit Port, z. B. über Tailscale oder im Heimnetz':
-      'Address with port, e.g. over Tailscale or in your home network',
-  'Zweite Adresse (optional)':
-      'Second address (optional)',
-  'Etwa die Adresse im Heimnetz neben der Tailscale-Adresse. Die App nimmt im WLAN die Heimnetz-Adresse, über mobile Daten die andere und wechselt selbst, wenn eine nicht antwortet.':
-      'For example the home network address next to the Tailscale address. The app uses the home address on Wi-Fi, the other one on mobile data, and switches by itself when one does not answer.',
+  'Externe Adresse (unterwegs)':
+      'External address (on the go)',
+  'Adresse mit Port, z. B. über Tailscale. Ohne interne Adresse genügt auch die im Heimnetz.':
+      'Address with port, e.g. over Tailscale. Without an internal address, the home network address is enough.',
+  'Interne Adresse (Heimnetz, optional)':
+      'Internal address (home network, optional)',
+  'Die Adresse im Heimnetz, z. B. http://192.168.178.30:8077. Die App erkennt selbst, wo du bist: im WLAN nimmt sie die interne, über mobile Daten die externe und wechselt, wenn eine nicht antwortet.':
+      'The address in your home network, e.g. http://192.168.178.30:8077. The app detects where you are: on Wi-Fi it uses the internal one, on mobile data the external one, and switches when one does not answer.',
   'ANMELDUNG':
       'SIGN-IN',
   'App-Passwort':
