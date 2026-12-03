@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.29.1 – 2026-12-03
+
+- **Handy-App: Hinweis auf Tailscale.** Erreicht die App den Server nicht (Zeitüberschreitung oder nicht erreichbar), sagt sie jetzt, was wahrscheinlich fehlt: Ist eine Adresse aus dem Heimnetz eingetragen (etwa `http://192.168.…:8077`) und das Handy über mobile Daten unterwegs, erklärt sie, dass diese Adresse nur im WLAN zu Hause funktioniert, und verweist auf Tailscale und die Tailscale-Adresse des Servers. Ist eine Tailscale-Adresse eingetragen (100.64.0.0/10 oder `*.ts.net`) und Tailscale auf dem Handy aus, bittet sie, Tailscale einzuschalten. Die App erkennt WLAN, mobile Daten und VPN an den Netzwerkschnittstellen des Handys und braucht dafür keine neue Berechtigung. Verrät das System nichts, kommt bei einer Heimnetz-Adresse ein vorsichtiger Hinweis („Bist du unterwegs?“).
+- Der Server ist unverändert.
+
 ## 0.29.0 – 2026-12-03
 
 - **ntfy entfernt.** Die Push-Nachrichten über ntfy sind raus: die Optionen `NTFY_URL` und `NTFY_TOKEN` (im Add-on *Push aufs Handy (ntfy-Thema)* und *ntfy-Zugangstoken*), die Zeile *Push aufs Handy (ntfy)* mit *Testnachricht senden* in der Web-App und der Endpunkt `/api/push/test`. Neue Rechnungen, Probleme und der Monatsbericht kommen weiter über Home Assistant (Event, Benachrichtigung, Blueprint). Ohne Home Assistant gibt es keinen Monatsbericht mehr als Nachricht; er steht wie bisher in der Web-App und im Monats-PDF. Ein noch gesetztes `NTFY_URL` wird einfach ignoriert.

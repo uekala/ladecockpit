@@ -383,6 +383,12 @@ const Map<String, String> english = {
       'Home Assistant is set up but does not answer right now.',
   'Verbindung prüfen':
       'Check connection',
+  'Tailscale ist auf dem Handy offenbar aus. Öffne die Tailscale-App, verbinde dich und tippe dann auf „Erneut versuchen“.':
+      'Tailscale seems to be off on this phone. Open the Tailscale app, connect and then tap "Try again".',
+  'Du bist über mobile Daten verbunden. Die Adresse {0} gibt es nur in deinem WLAN zu Hause. Schalte Tailscale ein und trag unter „Verbindung einrichten“ die Tailscale-Adresse deines Servers ein (sie beginnt mit 100.).':
+      'You are on mobile data. The address {0} only exists in your Wi-Fi at home. Turn on Tailscale and enter your server\'s Tailscale address under "Set up connection" (it starts with 100.).',
+  'Bist du unterwegs? Die Adresse {0} gibt es nur in deinem WLAN zu Hause. Unterwegs brauchst du Tailscale und die Tailscale-Adresse deines Servers (sie beginnt mit 100.).':
+      'Are you away from home? The address {0} only exists in your Wi-Fi at home. Away from home you need Tailscale and your server\'s Tailscale address (it starts with 100.).',
   'Alles verbunden':
       'All connected',
   'Verbindungen':

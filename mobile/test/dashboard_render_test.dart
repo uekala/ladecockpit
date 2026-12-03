@@ -162,6 +162,7 @@ void main() {
       httpClient: MockClient((request) async => throw const SocketException('Network is unreachable')),
       serverUrlProvider: () async => 'http://192.168.1.20:8077',
       passwordProvider: () async => 'secret',
+      networkProvider: () async => const NetworkSnapshot(wifi: false, mobileData: true, vpn: false),
     );
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.dark,
@@ -169,6 +170,7 @@ void main() {
     ));
     await _settle(tester);
     expect(find.text('Keine Verbindung zum Server'), findsOneWidget);
+    expect(find.textContaining('Du bist über mobile Daten verbunden'), findsOneWidget);
     expect(find.text('Letzter Stand · 12.11.2026, 18:30 Uhr'), findsOneWidget);
     expect(find.text('Weiterstadt · 10.11. · 9,54 €'), findsOneWidget);
     expect(cache.writes, 0);

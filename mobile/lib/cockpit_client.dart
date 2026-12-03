@@ -22,18 +22,28 @@ class CockpitClient {
     http.Client? httpClient,
     Future<String?> Function()? serverUrlProvider,
     Future<String?> Function()? passwordProvider,
+    Future<NetworkSnapshot?> Function()? networkProvider,
   })  : _http = httpClient ?? http.Client(),
         _serverUrlProvider = serverUrlProvider,
-        _passwordProvider = passwordProvider;
+        _passwordProvider = passwordProvider,
+        _networkProvider = networkProvider ?? NetworkSnapshot.current;
 
   final http.Client _http;
   final Future<String?> Function()? _serverUrlProvider;
   final Future<String?> Function()? _passwordProvider;
+  final Future<NetworkSnapshot?> Function() _networkProvider;
 
   Future<String?> get serverUrl =>
       _serverUrlProvider?.call() ?? _storage.read(key: _urlKey);
   Future<String?> get password =>
       _passwordProvider?.call() ?? _storage.read(key: _passwordKey);
+
+  /// Hinweis zu Tailscale und Heimnetz für eine Zeitüberschreitung oder einen
+  /// unerreichbaren Server; null bei anderen Fehlern.
+  Future<String?> connectionHintFor(Object error) async {
+    if (error is! TimeoutException && error is! SocketException) return null;
+    return connectionHint(await serverUrl, await _networkProvider());
+  }
 
   Future<void> saveConnection(String url, String password) async {
     await _storage.write(key: _urlKey, value: url.trim().replaceAll(RegExp(r'/+$'), ''));
@@ -282,12 +292,15 @@ Map<String, dynamic> parseDashboardResponse(int statusCode, String body) {
   return decoded;
 }
 
-String connectionErrorMessage(Object error) {
+/// [hint] ist ein Hinweis aus [connectionHint]; er steht bei Zeitüberschreitung
+/// und unerreichbarem Server unter der Meldung.
+String connectionErrorMessage(Object error, {String? hint}) {
 if (error is CockpitException) {
   return error.message;
 }
+String withHint(String message) => hint == null ? message : '$message\n\n$hint';
 if (error is TimeoutException) {
-  return tr('Zeitüberschreitung: Der Server hat nicht rechtzeitig geantwortet. Bitte Verbindung prüfen und erneut versuchen.');
+  return withHint(tr('Zeitüberschreitung: Der Server hat nicht rechtzeitig geantwortet. Bitte Verbindung prüfen und erneut versuchen.'));
 }
 if (error is HandshakeException) {
   return tr('Sichere Verbindung fehlgeschlagen: Bitte HTTPS-Zertifikat und Serveradresse prüfen.');
@@ -299,7 +312,7 @@ if (error is SocketException) {
     if (error.address != null) trf('Adresse: {0}', [error.address]),
     if (error.port != null) trf('Port: {0}', [error.port]),
   ].where((part) => part.trim().isNotEmpty).toSet().join(' · ');
-  return trf('Server nicht erreichbar: Netzwerk, Serveradresse oder VPN/Tailscale-Verbindung prüfen.\nDiagnose: {0}', [details]);
+  return withHint(trf('Server nicht erreichbar: Netzwerk, Serveradresse oder VPN/Tailscale-Verbindung prüfen.\nDiagnose: {0}', [details]));
 }
 if (error is HttpException) {
   return trf('Netzwerkfehler bei der HTTP-Verbindung: {0}', [error.message]);
@@ -318,4 +331,93 @@ String friendlyError(Object error) {
   }
   final text = error.toString().replaceFirst(RegExp(r'^[A-Za-z]*Exception[:(]?\s*'), '').trim();
   return text.isEmpty ? tr('Das hat nicht geklappt.') : trf('Das hat nicht geklappt: {0}', [text]);
+}
+
+/// Was die Netzwerkschnittstellen des Handys über die Verbindung verraten.
+/// Braucht keine Berechtigung; erkannt wird nur an den üblichen Namen
+/// (Android: wlan0, rmnet…, tun0; iOS: en0, pdp_ip…, utun…).
+class NetworkSnapshot {
+  const NetworkSnapshot({required this.wifi, required this.mobileData, required this.vpn});
+
+  final bool wifi;
+  final bool mobileData;
+  final bool vpn;
+
+  static final _wifiNames = RegExp(r'^(wlan|swlan|en0$)');
+  static final _mobileNames = RegExp(r'^(rmnet|ccmni|pdp_ip|v4-rmnet|clat|seth_)');
+  static final _vpnNames = RegExp(r'^(tun|utun|ppp|wg|ipsec)');
+
+  /// [interfaces]: Name und Adressen je Schnittstelle, ohne Loopback und Link-Local.
+  factory NetworkSnapshot.fromInterfaces(Iterable<(String, List<InternetAddress>)> interfaces) {
+    var wifi = false, mobileData = false, vpn = false;
+    for (final (rawName, addresses) in interfaces) {
+      final name = rawName.toLowerCase();
+      if (addresses.isEmpty) continue;
+      if (_wifiNames.hasMatch(name)) wifi = true;
+      if (_mobileNames.hasMatch(name)) mobileData = true;
+      // iOS hat immer ein paar utun-Schnittstellen mit IPv6 für eigene Dienste;
+      // ein VPN wie Tailscale gibt seiner eine IPv4-Adresse.
+      if (_vpnNames.hasMatch(name) &&
+          addresses.any((a) => a.type == InternetAddressType.IPv4)) {
+        vpn = true;
+      }
+    }
+    return NetworkSnapshot(wifi: wifi, mobileData: mobileData, vpn: vpn);
+  }
+
+  /// Der aktuelle Stand des Handys, oder null, wenn das System nichts verrät.
+  static Future<NetworkSnapshot?> current() async {
+    try {
+      final list = await NetworkInterface.list().timeout(const Duration(seconds: 2));
+      if (list.isEmpty) return null;
+      return NetworkSnapshot.fromInterfaces(
+          list.map((i) => (i.name, i.addresses)));
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+enum ServerNetwork { tailscale, home, other }
+
+/// Wo die Serveradresse liegt: im Tailscale-Netz, im Heimnetz oder woanders.
+ServerNetwork serverNetworkOf(String host) {
+  var name = host.toLowerCase();
+  if (name.startsWith('[') && name.endsWith(']')) {
+    name = name.substring(1, name.length - 1);
+  }
+  if (name.endsWith('.')) name = name.substring(0, name.length - 1);
+  final address = InternetAddress.tryParse(name);
+  if (address != null) {
+    final b = address.rawAddress;
+    if (address.type == InternetAddressType.IPv4 && b[0] == 100 && b[1] >= 64 && b[1] <= 127) {
+      return ServerNetwork.tailscale;
+    }
+    if (address.type == InternetAddressType.IPv6 &&
+        b[0] == 0xfd && b[1] == 0x7a && b[2] == 0x11 && b[3] == 0x5c && b[4] == 0xa1 && b[5] == 0xe0) {
+      return ServerNetwork.tailscale;
+    }
+    if (address.isLoopback) return ServerNetwork.other;
+  }
+  if (name.endsWith('.ts.net')) return ServerNetwork.tailscale;
+  return CockpitClient.allowsCleartextHttp(name) ? ServerNetwork.home : ServerNetwork.other;
+}
+
+/// Ein Satz, der bei Zeitüberschreitung oder unerreichbarem Server sagt, was
+/// wahrscheinlich fehlt: Tailscale ist aus, oder die Adresse aus dem Heimnetz
+/// wird über mobile Daten benutzt. Null, wenn nichts davon passt.
+String? connectionHint(String? serverUrl, NetworkSnapshot? network) {
+  final host = serverUrl == null ? null : Uri.tryParse(serverUrl)?.host;
+  if (host == null || host.isEmpty) return null;
+  final where = serverNetworkOf(host);
+  if (where == ServerNetwork.tailscale && network != null && !network.vpn) {
+    return tr('Tailscale ist auf dem Handy offenbar aus. Öffne die Tailscale-App, verbinde dich und tippe dann auf „Erneut versuchen“.');
+  }
+  if (where == ServerNetwork.home && network != null && network.mobileData && !network.wifi) {
+    return trf('Du bist über mobile Daten verbunden. Die Adresse {0} gibt es nur in deinem WLAN zu Hause. Schalte Tailscale ein und trag unter „Verbindung einrichten“ die Tailscale-Adresse deines Servers ein (sie beginnt mit 100.).', [host]);
+  }
+  if (where == ServerNetwork.home && network == null) {
+    return trf('Bist du unterwegs? Die Adresse {0} gibt es nur in deinem WLAN zu Hause. Unterwegs brauchst du Tailscale und die Tailscale-Adresse deines Servers (sie beginnt mit 100.).', [host]);
+  }
+  return null;
 }
