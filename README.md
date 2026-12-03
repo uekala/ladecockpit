@@ -32,6 +32,7 @@ Ladecockpit holt deine echten Laderechnungen direkt über die Tesla Fleet API (a
 - **Live beim Laden.** Während das Auto lädt, zeigt die Web-App die Leistung in kW, wann das Ladelimit erreicht ist und einen Countdown dorthin, und folgt dem Akku alle 10 Sekunden – in der Web-App und in der Handy-App. Sonst aktualisieren beide alle 30 Sekunden.
 - **Zwei Designs.** *Klassisch*, ruhig und nah an der App des Autos, oder *Dynamisch*, ein Cockpit bei Nacht: der Akku als leuchtender Ring, durch den beim Laden Energie fließt, Licht, das dem Akku und der Tageszeit folgt, Zahlen, die hochzählen, und ein Preis-Radar, das das aktuelle Zeitfenster markiert.
 - **Dein Auto, wie es aussieht.** Ein Bild deines Teslas aus Teslas eigenem Konfigurator, für jedes Model S, 3, X, Y und den Cybertruck: Generation, Ausstattung, Farbe, Felgen und Ansicht in der Web-App wählen (das Modell wird aus der FIN erkannt). Das Bild geht als `sensor.ladecockpit_car` auch an Home Assistant.
+- **Wofür der Akku im Stand Strom braucht.** Der Verlust beim Parken aufgeteilt auf Wächter-Modus, Klima, Kabinenschutz, Akkuheizung, Schlaf und „wach ohne erkennbaren Grund“ (meist Apps, die das Auto wecken) – geschätzt aus den Zuständen in Home Assistant, siehe [Standverlust](#standverlust).
 - **Funktioniert auch offline.** Speichert einen eigenen Verlauf von Akkustand und Kilometerstand, z. B. für ein Auto in der Tiefgarage ohne Empfang.
 - **Sparsam bei der Tesla-API.** Live-Daten kommen aus Home Assistant. Tesla wird nur nach der Ladehistorie gefragt, etwa 150–200 Abfragen im Monat (≈ 0,40 $) – das liegt meist deutlich unter dem monatlichen Guthaben, das Tesla privaten Entwicklerkonten derzeit gibt.
 - **Nur lesend.** Es gibt keinen Code, der Befehle ans Auto schickt oder es weckt.
@@ -260,6 +261,27 @@ actions:
       title: "{{ trigger.event.data.title }}"
       message: "{{ trigger.event.data.text }}"
 ```
+
+### Standverlust
+
+Unter *Akku-Verlust im Stand* steht, wie viel Akku dein Tesla beim Parken verliert (letzte 90 Tage, Standzeiten ab 6 Stunden ohne Laden). Seit 0.30.0 steht darunter, wofür der Strom draufgeht.
+
+**Ehrlich vorweg:** Tesla gibt keinen Verbrauch je Verbraucher heraus – weder die Fleet API noch Home Assistant. Die Aufteilung ist deshalb eine Schätzung. Ladecockpit speichert, wann das Auto wach war und was dabei lief, zählt für jede Standzeit die Stunden je Zustand und verteilt den gemessenen Verlust danach. Am Anfang mit typischen Leistungswerten (Schlaf ≈ 15 W, wach ≈ 200 W, Wächter ≈ 100 W zusätzlich, Klima ≈ 2 kW, Kabinenschutz ≈ 1 kW, Akkuheizung ≈ 4 kW), ab 10 Standzeiten aus deinen eigenen Daten nachgerechnet (höchstens das Vierfache, mindestens ein Viertel der Richtwerte). Die Anteile ergeben zusammen genau den gemessenen Verlust. Was das Auto wach hält, bekommt auch das wache Grundrauschen: Läuft der Wächter, zählt die ganze Wachzeit zum Wächter. *Wach ohne erkennbaren Grund* ist, was übrig bleibt – meist Apps oder Dienste, die das Auto abfragen und so wecken. Dazu zählt Ladecockpit, wie oft das Auto im Stand aufgewacht ist.
+
+Die Zustände kommen aus Home Assistant (Integrationen Tesla Fleet, Teslemetry oder Tessie). Ladecockpit sucht sie selbst im Entitätsregister, beim Auto, zu dem die Akkustand-Entität gehört:
+
+| Zustand | Entität (Tesla Fleet) |
+|---|---|
+| wach/schlafend | *Status* (`binary_sensor`, an = wach) |
+| Wächter-Modus | *Wächter-Modus* (`switch`) |
+| Klima | *Klima* (`climate`) |
+| Überhitzungsschutz | *Überhitzungsschutz in der Kabine kühlt aktiv* (`binary_sensor`) |
+| Vorklimatisieren | *Vorkonditionierung* (`binary_sensor`) |
+| Akkuheizung | *Batterieheizung* (`binary_sensor`) |
+
+Die letzten vier sind in der Tesla-Fleet-Integration standardmäßig deaktiviert. Die Web-App und die Handy-App sagen, welche fehlen; einschalten unter *Einstellungen → Geräte & Dienste → Tesla Fleet → dein Auto → Entitäten*. Das kostet keine zusätzlichen Tesla-Abfragen, Home Assistant holt diese Werte ohnehin. Beim ersten Start übernimmt Ladecockpit die letzten 10 Tage aus dem Verlauf von Home Assistant; die Aufteilung erscheint ab 3 Standzeiten mit erfassten Zuständen. Findet die automatische Suche eine Entität nicht, gibst du sie mit `HA_ENT_DRAIN` an, z. B. `HA_ENT_DRAIN=sentry=switch.mein_waechter; awake=binary_sensor.mein_status` (Schlüssel: `awake`, `sentry`, `climate`, `cop`, `precondition`, `heater`).
+
+Grenzen: Der Akkustand kommt nur in ganzen Prozent, und bei Kälte sinkt die Anzeige auch ohne Verbrauch. Schläft das Auto, zählen Wächter, Klima und Heizung nicht, auch wenn Home Assistant noch den letzten Wert zeigt. Zeiten ohne Empfang (Tiefgarage) stehen als *Ohne Empfang* da. Das Dashboard-JSON hat dafür `standby.drain`, der Sensor `sensor.ladecockpit_consumption` das Attribut `standby_split_pct`.
 
 ### MultiPass
 

@@ -161,33 +161,12 @@ class HAClient:
         (`state`, bei Messwerten ersatzweise `max`). Fehler ergeben eine leere Liste."""
         if not self._http or not entity_id:
             return []
-        command = {"id": 1, "type": "recorder/statistics_during_period",
+        command = {"type": "recorder/statistics_during_period",
                    "start_time": start.astimezone(UTC).isoformat(timespec="seconds"),
                    "end_time": end.astimezone(UTC).isoformat(timespec="seconds"),
                    "statistic_ids": [entity_id], "period": "hour", "types": ["state", "max"]}
-        ws = None
-        try:
-            ws = await self._ws_connect(websocket_url(self.s.ha_url))
-            async with asyncio.timeout(60):
-                if json.loads(await ws.recv()).get("type") != "auth_required":
-                    return []
-                await ws.send(json.dumps({"type": "auth", "access_token": self.s.ha_token}))
-                if json.loads(await ws.recv()).get("type") != "auth_ok":
-                    log.warning("Home Assistant refused the WebSocket login for the statistics")
-                    return []
-                await ws.send(json.dumps(command))
-                while True:
-                    msg = json.loads(await ws.recv())
-                    if msg.get("id") == 1:
-                        break
-        except Exception as e:  # Statistik ist nur eine Ergänzung
-            log.info("No long-term statistics from Home Assistant (%s)", e.__class__.__name__)
-            return []
-        finally:
-            if ws is not None:
-                with contextlib.suppress(Exception):
-                    await ws.close()
-        if not msg.get("success"):
+        msg = await self._ws(command, "statistics")
+        if not msg or not msg.get("success"):
             return []
         points: list[tuple[datetime, float]] = []
         for row in (msg.get("result") or {}).get(entity_id) or []:
@@ -204,6 +183,65 @@ class HAClient:
                 points.append((ts, value))
         points.sort(key=lambda p: p[0])
         return points
+
+    async def _ws(self, command: dict, what: str) -> dict | None:
+        """Ein Befehl über die WebSocket-API (Langzeitstatistik, Entitätsregister). Fehler ergeben None."""
+        ws = None
+        try:
+            ws = await self._ws_connect(websocket_url(self.s.ha_url))
+            async with asyncio.timeout(60):
+                if json.loads(await ws.recv()).get("type") != "auth_required":
+                    return None
+                await ws.send(json.dumps({"type": "auth", "access_token": self.s.ha_token}))
+                if json.loads(await ws.recv()).get("type") != "auth_ok":
+                    log.warning("Home Assistant refused the WebSocket login for the %s", what)
+                    return None
+                await ws.send(json.dumps({"id": 1, **command}))
+                while True:
+                    msg = json.loads(await ws.recv())
+                    if msg.get("id") == 1:
+                        return msg
+        except Exception as e:  # nur eine Ergänzung
+            log.info("No %s from Home Assistant (%s)", what, e.__class__.__name__)
+            return None
+        finally:
+            if ws is not None:
+                with contextlib.suppress(Exception):
+                    await ws.close()
+
+    async def entity_registry(self) -> list[dict] | None:
+        """Das Entitätsregister (auch deaktivierte Entitäten) – oder None, wenn es nicht gelesen werden kann."""
+        if not self._http:
+            return None
+        msg = await self._ws({"type": "config/entity_registry/list"}, "entity registry")
+        if not msg or not msg.get("success") or not isinstance(msg.get("result"), list):
+            return None
+        return msg["result"]
+
+    async def history_states(self, entity_id: str, start: datetime) -> list[tuple[datetime, str]]:
+        """Verlauf einer Entität als Text-Zustände (an/aus, online/asleep …) seit start."""
+        if not self._http or not entity_id:
+            return []
+        ts = quote(start.astimezone(UTC).isoformat(timespec="seconds"), safe="")
+        end = datetime.now(UTC).isoformat(timespec="seconds")
+        try:
+            r = await self._http.get(
+                f"/api/history/period/{ts}",
+                params={"filter_entity_id": entity_id, "end_time": end,
+                        "minimal_response": "", "no_attributes": ""},
+            )
+        except httpx.HTTPError:
+            return []
+        if r.status_code >= 400:
+            return []
+        out: list[tuple[datetime, str]] = []
+        for series in r.json() or []:
+            for row in series:
+                dt = parse_dt(row.get("last_changed") or row.get("last_updated"))
+                if dt is not None:
+                    out.append((dt, str(row.get("state", ""))))
+        out.sort(key=lambda p: p[0])
+        return out
 
     async def components(self) -> set[str] | None:
         """Die Integrationen, die Home Assistant geladen hat – oder None, wenn es nicht gefragt werden kann."""

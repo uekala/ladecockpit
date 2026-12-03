@@ -10,6 +10,7 @@ from bisect import bisect_left, bisect_right
 from datetime import date, datetime, timedelta
 from statistics import median
 
+from . import drain
 from .vehicle import session_kw
 
 # --- Standverlust ------------------------------------------------------------------------------
@@ -91,7 +92,7 @@ def pct_per_km(climate: dict | None, kwh_per_100: float | None, kwh_pct: float |
 
 def standby(*, odo: list[tuple[datetime, float]], soc: list[tuple[datetime, float]], priced: list[dict],
             home: list, kwh_pct: float | None, drive_pct_km: float | None, price: float | None,
-            now: datetime) -> dict | None:
+            now: datetime, states: dict | None = None, sources: dict | None = None) -> dict | None:
     """Wie viel Akku das Auto im Stand verliert (Wächter-Modus, Kabinenschutz, Vorklimatisieren, Schlaf).
 
     Der Akkustand beim Abstellen wird mit dem ersten Akkustand nach dem Losfahren verglichen – das
@@ -166,7 +167,8 @@ def standby(*, odo: list[tuple[datetime, float]], soc: list[tuple[datetime, floa
             "corrected": drive_pct_km is not None,
             "worst": view(max(long_ones, key=lambda p: p["drop"] / p["hours"])),
             "longest": view(max(periods, key=lambda p: p["hours"])),
-            "last": view(max(periods, key=lambda p: p["end"]))}
+            "last": view(max(periods, key=lambda p: p["end"])),
+            "drain": drain.breakdown(periods, states or {}, kwh_pct, price, sources)}
 
 
 # --- Vorjahresvergleich --------------------------------------------------------------------------
