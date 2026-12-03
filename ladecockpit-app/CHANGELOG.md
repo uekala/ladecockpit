@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.1 – 2026-12-03
+
+- Unter dem Namen steht jetzt, für welche Autos Ladecockpit gedacht ist: „Ladekosten und Rechnungen für Tesla Model S, 3, X und Y“.
+
 ## 0.30.0 – 2026-12-03
 
 - Akku-Verlust im Stand nach Verbrauchern: Wächter-Modus, Klima, Kabinenschutz, Akkuheizung, Schlaf und „wach ohne erkennbaren Grund“ – geschätzt aus den Zuständen der Tesla-Integration in Home Assistant. Deaktivierte Entitäten nennt die App.
