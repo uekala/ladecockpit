@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.0 – 2026-12-03
+
+- Push-Nachrichten über ntfy entfernt, samt den Optionen *Push aufs Handy (ntfy-Thema)* und *ntfy-Zugangstoken*. Benachrichtigungen kommen weiter über Home Assistant.
+
 ## 0.28.3 – 2026-12-03
 
 - Betreiber auch an Autobahn-Adressen wie „Rijksweg 15 4“: Ladecockpit sucht zusätzlich mit der Hausnummer am Ende und in den Niederlanden über die Postleitzahl. Stationen ohne Betreiber werden noch einmal gesucht.

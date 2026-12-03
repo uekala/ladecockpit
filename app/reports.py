@@ -16,7 +16,6 @@ from . import i18n
 from .config import Settings
 from .db import DB
 from .homeassistant import HAClient
-from .push import Ntfy
 
 log = logging.getLogger("ladecockpit.reports")
 
@@ -68,13 +67,11 @@ def build_report(d: dict, month_key: str, lang: str) -> dict | None:
 
 
 class MonthReporter:
-    def __init__(self, settings: Settings, db: DB, ha: HAClient, build: Callable[[], Awaitable[dict]],
-                 push: Ntfy | None = None):
+    def __init__(self, settings: Settings, db: DB, ha: HAClient, build: Callable[[], Awaitable[dict]]):
         self.s = settings
         self.db = db
         self.ha = ha
         self.build = build
-        self.push = push
 
     async def run_forever(self) -> None:
         await asyncio.sleep(60)
@@ -103,8 +100,6 @@ class MonthReporter:
         if report:
             if use_ha and not await self.ha.fire_event(EVENT, report):
                 return None
-            if self.push and self.push.configured and self.s.month_report:
-                await self.push.send(report["title"], report["text"], tags=["calendar"])
             if use_ha and self.s.month_report:
                 await self.ha.call_service("persistent_notification", "create", {
                     "notification_id": f"ladecockpit_report_{previous}",
