@@ -401,6 +401,18 @@ extension _DashboardCockpit on _DashboardPageState {
       if (route?['arrival_soc'] is num) trf('Ankunft mit {0} %', [formatNumber(route!['arrival_soc'] as num, 0)]),
       if (route?['minutes'] is num) trf('in {0} min', [formatNumber(route!['minutes'] as num, 0)]),
     ];
+    final cond = _map(vehicle?['conditioning']);
+    final condBattery = cond?['battery'] == true, condCabin = cond?['cabin'] == true;
+    final inside = cond?['inside_temp'], goal = cond?['target_temp'];
+    final condParts = <String>[
+      if (condBattery && condCabin) tr('Akku und Innenraum werden vorkonditioniert')
+      else if (condBattery) tr('Akku wird vorgeheizt')
+      else if (cond?['precondition'] == true) tr('Innenraum wird vorklimatisiert')
+      else if (condCabin) tr('Klima läuft'),
+      if (inside is num && goal is num && condCabin)
+        trf('innen {0} → {1} °C', [formatNumber(inside, 0), formatNumber(goal, 0)])
+      else if (inside is num) trf('innen {0} °C', [formatNumber(inside, 0)]),
+    ];
     final ampParts = <String>[
       if (amps?['current'] is num) trf('{0} A', [formatNumber(amps!['current'] as num, 0)]),
       if (amps?['phases'] is num) (amps!['phases'] as num) > 1 ? tr('3 Phasen') : tr('1 Phase'),
@@ -667,6 +679,20 @@ extension _DashboardCockpit on _DashboardPageState {
               SizedBox(height: 8),
               Text(ampParts.join(' · '), key: ValueKey('charge-amps'),
                 style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+            ],
+            if (condBattery || condCabin) ...[
+              SizedBox(height: 11),
+              Row(
+                key: ValueKey('car-conditioning'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(condBattery ? Icons.battery_charging_full_rounded : Icons.thermostat_rounded,
+                    size: 16, color: AppTheme.warning),
+                  SizedBox(width: 8),
+                  Expanded(child: Text(condParts.join(' · '),
+                    style: TextStyle(fontSize: 13, height: 1.3))),
+                ],
+              ),
             ],
             if (route?['destination'] != null) ...[
               SizedBox(height: 11),

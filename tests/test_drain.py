@@ -123,7 +123,8 @@ class StateHA:
 
     async def state(self, entity_id):
         value = self.states.get(entity_id)
-        return {"state": value} if value is not None else None
+        attrs = getattr(self, "attrs", {}).get(entity_id) or {}
+        return {"state": value, "attributes": attrs} if value is not None else None
 
     async def history_states(self, entity_id, start):
         return self.hist.get(entity_id, [])

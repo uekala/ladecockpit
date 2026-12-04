@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.37.0 – 2026-12-04
+
+- **Vorkonditionierung im Cockpit.** Heizt das Auto im Stand den Akku vor oder klimatisiert es den Innenraum vor, steht das im Auto-Block der Web-App und der Handy-App: „Akku und Innenraum werden vorkonditioniert · innen 15 → 21 °C“ (oder „Akku wird vorgeheizt“, „Innenraum wird vorklimatisiert“, „Klima läuft“). Ladecockpit liest dafür aus der Tesla-Integration in Home Assistant die Entitäten *Vorkonditionierung*, *Batterieheizung*, *Klima* und *Innentemperatur* (Tesla Fleet, Teslemetry oder Tessie; sie müssen in HA aktiviert sein). Der Hinweis erscheint nur, solange das Auto wach ist und in P steht – beim Fahren ist die Klimaanlage normal, und schläft das Auto, zeigt HA oft noch den letzten Wert. Ladecockpit steuert nichts. Neues Feld `vehicle.conditioning` im Dashboard-JSON.
+
 ## 0.36.0 – 2026-12-04
 
 - **Handy-App: Widget für den Startbildschirm (Android).** Akku, Ladezustand („Lädt · 104 kW“ oder das Ladelimit), Kosten und Ladungen des Monats und bis wann du laden solltest, auf einen Blick. Ein Tipp öffnet die App. Das Widget zeigt den Stand, den die App zuletzt geladen hat („Stand 07:05“), denn das Passwort für den Server bleibt im geschützten Speicher der App. Hinzufügen: lange auf den Startbildschirm drücken → *Widgets* → *Ladecockpit*.
