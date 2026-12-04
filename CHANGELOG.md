@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.36.0 – 2026-12-04
+
+- **Handy-App: Widget für den Startbildschirm (Android).** Akku, Ladezustand („Lädt · 104 kW“ oder das Ladelimit), Kosten und Ladungen des Monats und bis wann du laden solltest, auf einen Blick. Ein Tipp öffnet die App. Das Widget zeigt den Stand, den die App zuletzt geladen hat („Stand 07:05“), denn das Passwort für den Server bleibt im geschützten Speicher der App. Hinzufügen: lange auf den Startbildschirm drücken → *Widgets* → *Ladecockpit*.
+- Der Server ist unverändert.
+
 ## 0.35.0 – 2026-12-04
 
 - **Fahrtenbuch.** Unter *Export* gibt es je Jahr und je Monat ein Fahrtenbuch als CSV (`/api/logbook/2026.csv`, `/api/logbook/2026-11.csv`): jede Fahrt mit Datum, Abfahrt, Ankunft, Kilometerstand bei Abfahrt und Ankunft und Strecke, dazu leere Spalten für Ziel, Zweck und Notiz und die Summe. Die Fahrten kommen aus dem Kilometerstand, ohne zusätzliche Tesla-Abfragen; liegt für eine Fahrt nur ein Messwert vor (lange Funkstille), bleibt die Abfahrt leer. Es ist eine Hilfe für die Abrechnung mit dem Arbeitgeber, kein vom Finanzamt anerkanntes elektronisches Fahrtenbuch. In der Handy-App unter *Berichte & Export* (*Fahrtenbuch 2026*, mit Vorschau und Teilen).

@@ -16,6 +16,7 @@ import 'charge_curve.dart';
 import 'zoomable.dart';
 import 'dashboard_cache.dart';
 import 'format.dart';
+import 'home_widget_bridge.dart';
 import 'l10n.dart';
 import 'theme/app_theme.dart';
 import 'update_check.dart';
@@ -201,6 +202,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
         });
       }
       unawaited(_cache.write(data, now));
+      unawaited(HomeWidgetBridge.update(data, now));
     } catch (e) {
       // Noch nichts auf dem Bildschirm: die letzten Zahlen zeigen, die das Handy behalten hat.
       final cached = _data == null ? await _cache.read() : null;
