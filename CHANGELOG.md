@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.38.1 – 2026-12-04
+
+- **Fehlerbehebung: Ladecockpit 0.38.0 lief nicht.** Im Image von 0.38.0 steckte opentelemetry-api 1.46.0, das FastAPI 0.165 nicht verträgt. Jede Anfrage endete mit „500 Internal Server Error“, auch die Web-App, die Handy-App und der Gesundheitscheck. opentelemetry-api ist jetzt auf 1.45.3 festgelegt.
+
 ## 0.38.0 – 2026-12-04
 
 - **Handy-App: Testmodus „Tesla direkt, ohne Server“.** Ein erster Schritt zu einer Handy-App, die ohne Ladecockpit-Server und ohne Home Assistant auskommt. In den Verbindungseinstellungen öffnet *Test: Tesla direkt, ohne Server* eine eigene Seite: Client ID (und optional Secret) der eigenen Tesla-Developer-App eintragen, *Bei Tesla anmelden*, danach *Ladehistorie abrufen*. Die Anmeldung läuft per PKCE im Browser des Handys. Mit der Weiterleitungs-Adresse `http://localhost:8077/auth/callback`, die die meisten Developer-Apps für Ladecockpit schon haben, nimmt die App die Rückmeldung von Tesla selbst an; klappt das nicht, fügt man die Adresse aus dem Browser (mit `code=`) ein. Angezeigt werden die Zahl der Ladungen und die neuesten zehn mit Ort, kWh und Betrag, bei einem Fehler Teslas HTTP-Status und Meldung. Der Test soll klären, ob Tesla die Anmeldung vom Handy und – bei einer Open-Source-App ohne Secret – die Ladehistorie freigibt. Er liest nur die Ladehistorie, speichert die Anmeldung im geschützten Speicher des Handys und berührt weder den Server noch das Cockpit.
