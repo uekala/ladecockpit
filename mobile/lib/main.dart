@@ -12,6 +12,7 @@ export 'document_response.dart' show CockpitException;
 export 'cockpit_client.dart';
 import 'cockpit_client.dart';
 import 'app_lock.dart';
+import 'charge_curve.dart';
 import 'zoomable.dart';
 import 'dashboard_cache.dart';
 import 'format.dart';

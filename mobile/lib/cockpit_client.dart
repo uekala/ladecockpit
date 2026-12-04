@@ -213,6 +213,20 @@ class CockpitClient {
     return response.bodyBytes;
   }
 
+  /// Ladekurve einer Ladung (Leistung und Akkustand über die Zeit); null, wenn der Server keine hat.
+  Future<Map<String, dynamic>?> chargeCurve(String sessionId) async {
+    try {
+      final uri = await _endpoint('/api/session/${Uri.encodeComponent(sessionId)}/curve');
+      final response = await _http.get(uri, headers: await _headers(json: true))
+          .timeout(Duration(seconds: 30));
+      if (response.statusCode != 200) return null;
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } catch (_) {
+      return null;                     // ohne Kurve bleiben die Details, wie sie waren
+    }
+  }
+
   /// Betreibernamen, die der Server kennt, zur Auswahl.
   Future<List<String>> knownOperators() async {
     final uri = await _endpoint('/api/operators');

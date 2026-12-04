@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.34.0 – 2026-12-04
+
+- **Ladekurve.** Zu jeder Ladung zeigt Ladecockpit, wie die Leistung über die Minuten verlief, dazu den Akkustand: in der Web-App unter *Letzte Ladung*, in der Handy-App in den Details jeder Ladung („Spitze 150 kW · Ø 108 kW · 20–70 %“). So sieht man, ob ein kalter Akku, eine geteilte oder gedrosselte Säule oder das normale Abflachen ab etwa 50–60 % gebremst hat. Während das Auto lädt, speichert Ladecockpit dafür die Ladeleistung (`HA_ENT_CHARGE_POWER`) etwa alle 10 Sekunden; für ältere Ladungen nimmt es den Verlauf aus Home Assistant (meist die letzten 10 Tage). Neuer Endpunkt `GET /api/session/<id>/curve`.
+- **Standverlust-Alarm.** Hat das Auto beim letzten Parken mindestens 3 % Akku am Tag verloren oder ist es dabei mindestens 8-mal aufgewacht, steht oben ein Tipp mit dem Hauptverursacher („Beim letzten Parken hat dein Tesla 4,2 % Akku in 14 Stunden verloren – 7,2 % am Tag. Etwa 80 % davon gingen auf den Wächter-Modus.“), und Home Assistant bekommt einmal je Standzeit eine Benachrichtigung und das Event `ladecockpit_standby_alert` (Felder `start`, `end`, `hours`, `pct`, `pct_day`, `kwh`, `wakes`, `cause`, `cause_share`, `title`, `text`). Die Schwelle stellst du mit `STANDBY_ALERT_PCT` ein (Option *Standverlust-Alarm ab*); 0 schaltet ab.
+
 ## 0.33.0 – 2026-12-04
 
 - **Seltene Bereiche zugeklappt.** Die Web-App ist lang. Akku-Gesundheit, Verbrauch nach Temperatur, Jahreszeiten, Rekorde, *So fährst du*, Vorjahresvergleich und Abgleich sind jetzt zu, bis du sie öffnest; ein Tipp auf die Überschrift klappt auf und zu. Standverlust, MultiPass, Export und System lassen sich ebenso zuklappen. Der Browser merkt sich deine Wahl. Die Sprungleiste und die Knöpfe an den Tipps öffnen ihr Ziel. Beim Drucken ist alles offen.

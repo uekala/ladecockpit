@@ -39,6 +39,7 @@
     labelScrollers();
     applyFolds();
     renderJump();
+    loadCurves();
   }
 
   // Sprungleiste: Die Seite ist auf dem Handy über zehn Bildschirme lang. Die Leiste nennt die Bereiche, die es
