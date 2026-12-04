@@ -256,6 +256,12 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
         _metric(tr('Ø Preis unterwegs'), month?['avg_price'], suffix: tr(' €/kWh'), digits: 2),
     ];
     const tabTitles = ['Cockpit', 'Ladevorgänge', 'Auswertungen'];
+    final setupInfo = _map(_data?['setup']) ?? {};
+    final syncInfo = _map(_data?['sync']) ?? {};
+    final connectionTrouble = _fromCache || _error != null ||
+        (setupInfo['tesla_configured'] == true && setupInfo['tesla_connected'] != true) ||
+        setupInfo['tesla_auth_error'] != null || setupInfo['ha_error'] != null ||
+        syncInfo['error'] != null || syncInfo['problem'] != null;
 
     // Zurück-Taste: erst zum Cockpit, dann wie gewohnt aus der App.
     return PopScope(
@@ -299,7 +305,18 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
         ),
         body: ColoredBox(
           color: AppTheme.background,
-          child: RefreshIndicator(
+          // Wischen nach links oder rechts wechselt den Tab, wie ein Tipp auf die Leiste unten.
+          // Waagrecht scrollende Diagramme und Tabellen bekommen ihre Wischer zuerst.
+          child: GestureDetector(
+            key: ValueKey('tab-swipe'),
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragEnd: (details) {
+              final velocity = details.primaryVelocity ?? 0;
+              if (velocity.abs() < 300) return;
+              final next = (_selectedTab + (velocity < 0 ? 1 : -1)).clamp(0, 2);
+              if (next != _selectedTab) setState(() => _selectedTab = next);
+            },
+            child: RefreshIndicator(
             onRefresh: _load,
             child: ListView(
             key: PageStorageKey('ladecockpit-tab-$_selectedTab'),
@@ -376,7 +393,8 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                 ),
               if (_data != null && _selectedTab == 0) ...[
                 _vehicleHero(_map(_data?['status']), _map(_data?['car']), _map(_data?['vehicle'])),
-                _connectionStatus(),
+                // Der Verbindungsstand steht oben nur, wenn etwas nicht stimmt; sonst unten.
+                if (connectionTrouble) _connectionStatus(),
                 _setupCheck(_map(_data?['setup'])),
                 Padding(
                   padding: EdgeInsets.fromLTRB(4, 2, 4, 9),
@@ -439,6 +457,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                   summary: _summaryLine([forecast?['text']])),
                 _section('Fahrzeug', vehicleInfo,
                   summary: _summaryLine([car?['name'], carLabels?['paint'], carLabels?['wheel']])),
+                if (!connectionTrouble) _connectionStatus(),
                 SizedBox(height: 12),
                 Text(tr('Die Daten kommen direkt von deinem eigenen Ladecockpit.'),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -487,6 +506,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                   ),
                 ),
             ],
+            ),
             ),
           ),
         ),

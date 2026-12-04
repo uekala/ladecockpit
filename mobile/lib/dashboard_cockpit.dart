@@ -715,9 +715,51 @@ extension _DashboardCockpit on _DashboardPageState {
                 ),
               ),
             ],
+            _heroMonth(),
           ],
         ),
       ),
+    );
+  }
+
+  /// Unten im Auto-Block: der Monat in einer Zeile, damit Akku, Ladeende und Kosten ohne Scrollen
+  /// auf den ersten Bildschirm passen.
+  Widget _heroMonth() {
+    final month = _map(_data?['month']);
+    final cost = month?['total_cost'] ?? month?['cost'];
+    final sessions = month?['sessions'] ?? month?['count'];
+    final price = month?['avg_price'];
+    final stats = <(String, String)>[
+      if (cost is num) (tr('Diesen Monat'), '${formatNumber(cost, 2)} €'),
+      if (sessions is num) (tr('Ladungen'), formatNumber(sessions, 0)),
+      if (price is num) (tr('Ø Preis'), trf('{0} €/kWh', [formatNumber(price, 2)])),
+    ];
+    if (stats.isEmpty) return SizedBox.shrink();
+    return Column(
+      key: ValueKey('hero-month'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(height: 13),
+        Container(height: 1, color: AppTheme.border),
+        SizedBox(height: 11),
+        Row(
+          children: [
+            for (final (label, value) in stats)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                    SizedBox(height: 2),
+                    Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
