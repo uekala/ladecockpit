@@ -572,7 +572,8 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       'range_at_100': 'Reichweite bei 100 %', 'change_pct': 'Veränderung',
       'since': 'Seit', 'samples': 'Messwerte', 'dc_share': 'Supercharger-Anteil',
       'per_100': 'Kosten pro 100 km', 'kwh_per_100': 'Verbrauch pro 100 km',
-      'distance': 'Gefahrene Strecke', 'savings': 'Ersparnis gegenüber Verbrenner',
+      'distance': 'Gefahrene Strecke', 'distance_since': 'Strecke gemessen seit',
+      'savings': 'Ersparnis gegenüber Verbrenner',
       'fuel_equivalent': 'Vergleichbare Spritkosten', 'label': 'Bezeichnung',
       'best_time': 'Günstigste Ladezeit', 'best_site': 'Günstigster Standort',
       'best_time_price': 'Preis zur besten Ladezeit',
@@ -3935,7 +3936,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                   ])),
                 _section('Gesamt', totals,
                   keys: ['sessions', 'kwh', 'cost', 'charge_cost', 'idle', 'credit',
-                    'avg_price', 'since'],
+                    'avg_price', 'distance', 'per_100', 'kwh_per_100', 'since', 'distance_since'],
                   summary: _summaryLine([
                     count(totals?['sessions'], tr('Ladevorgänge')),
                     totals?['kwh'] is num ? trf('{0} kWh', [formatNumber(totals?['kwh'] as num, 1)]) : null,

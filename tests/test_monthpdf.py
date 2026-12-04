@@ -36,8 +36,16 @@ def test_cover_and_merge():
                    "MultiPass", "13,50 EUR", "24,45 EUR", "20,55 EUR", "42,0 kWh", "1.234 km",
                    "Anhang: 1 Rechnung", "Für 1 Ladung"):
         assert needle in text, needle
+    assert "pro 100 km" not in text   # ohne Kosten pro 100 km nur die Strecke
     merged = monthpdf.merge(cover, [_invoice()])
     assert len(PdfReader(io.BytesIO(merged)).pages) == 2
+
+
+def test_cover_with_cost_per_100():
+    cover = monthpdf.cover("2026-09", SESSIONS, lang="de", tz=ZoneInfo("Europe/Berlin"), currency="EUR",
+                           distance=1234, unit="km", per_100=3.04, kwh_per_100=17.2)
+    text = PdfReader(io.BytesIO(cover)).pages[0].extract_text()
+    assert "Gefahrene Strecke laut Kilometerstand: 1.234 km - 3,04 EUR und 17,2 kWh pro 100 km" in text
 
 
 def test_report_endpoint_in_demo():

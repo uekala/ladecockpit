@@ -1387,7 +1387,7 @@ try {
       sites: "Sites", sitesTitle: "Where you charge", noSessions: "No sessions yet.",
       thSite: "Supercharger", thSessions: "Sessions", thKwh: "kWh", thAvg: "avg /kWh",
       history: "History", historyTitle: "Charging cost per month", current: "(current)",
-      allSessions: "All sessions", sinceDate: "since {d}", thDate: "Date", thAmount: "Amount", thHa: "HA", thInvoice: "Invoice",
+      allSessions: "All sessions", sinceDate: "since {d}", distFrom: "from {d}", thDate: "Date", thAmount: "Amount", thHa: "HA", thInvoice: "Invoice",
       open: "open", plusIdle: "+ {p} idle fee", noneYet: "No sessions fetched yet.",
       reconcile: "Reconciliation", reconcileTitle: "Home Assistant vs. invoices", haCost: "Charging cost in HA", perNInvoices: "Per {n} invoices",
       haKwh: "Energy in HA", billedKwh: "Billed kWh", matches: "Matches", haAbove: "HA is {p} higher", haBelow: "HA is {p} lower",
@@ -1542,7 +1542,7 @@ try {
       sites: "Standorte", sitesTitle: "Wo du lädst", noSessions: "Noch keine Ladungen.",
       thSite: "Supercharger", thSessions: "Ladungen", thKwh: "kWh", thAvg: "Ø /kWh",
       history: "Verlauf", historyTitle: "Ladekosten pro Monat", current: "(lfd.)",
-      allSessions: "Alle Ladungen", sinceDate: "seit {d}", thDate: "Datum", thAmount: "Betrag", thHa: "HA", thInvoice: "Rechnung",
+      allSessions: "Alle Ladungen", sinceDate: "seit {d}", distFrom: "ab {d}", thDate: "Datum", thAmount: "Betrag", thHa: "HA", thInvoice: "Rechnung",
       open: "offen", plusIdle: "+ {p} Blockiergebühr", noneYet: "Noch keine Ladungen abgerufen.",
       reconcile: "Abgleich", reconcileTitle: "Home Assistant vs. Rechnungen", haCost: "Ladekosten in HA", perNInvoices: "Laut {n} Rechnungen",
       haKwh: "Lademenge in HA", billedKwh: "Abgerechnete kWh", matches: "Passt", haAbove: "HA liegt {p} darüber", haBelow: "HA liegt {p} darunter",
@@ -2896,6 +2896,13 @@ try {
     </section>`;
   }
 
+  // Gefahrene Strecke seit der ersten Ladung und was 100 km gekostet haben; „ab …“, wenn Kilometerstände erst später beginnen.
+  function totalDistance(t) {
+    if (!t.distance) return "";
+    const since = t.distance_since ? " " + T("distFrom", { d: fmtDate(t.distance_since, { day: "2-digit", month: "2-digit", year: "numeric" }) }) : "";
+    return ` · ${num(t.distance, 0)} ${unit()}${since}${t.per_100 != null ? " · " + money(t.per_100) + "/100 " + unit() : ""}`;
+  }
+
   function sessionsPanel(d) {
     const list = d.sessions || [];
     const t = d.totals || {};
@@ -2903,7 +2910,7 @@ try {
     return `<section class="panel ${fold && dyn.allSessions ? "show-all" : ""}" aria-labelledby="h-list" id="sessions-panel">
       <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
         <div><span class="eyebrow">${T("allSessions")}</span><h2 id="h-list">${esc(sessionsText(t.sessions || 0))} · ${money(t.cost || 0)}</h2></div>
-        <span class="sub">${t.since ? esc(T("sinceDate", { d: fmtDate(t.since, { day: "2-digit", month: "2-digit", year: "numeric" }) })) : ""}${t.avg_price ? " · " + ppk(t.avg_price) : ""}</span>
+        <span class="sub">${t.since ? esc(T("sinceDate", { d: fmtDate(t.since, { day: "2-digit", month: "2-digit", year: "numeric" }) })) : ""}${t.avg_price ? " · " + ppk(t.avg_price) : ""}${totalDistance(t)}</span>
       </div>
       ${list.length ? `<div class="scroll"><table>
         <thead><tr><th>${T("thDate")}</th><th>${siteHead(d)}</th><th class="n">kWh</th><th class="n">/kWh</th><th class="n">${T("thKw")}</th><th class="n">${T("thAmount")}</th>${d.setup?.ha_configured ? `<th>${T("thHa")}</th>` : ""}<th>${T("thInvoice")}</th></tr></thead>

@@ -571,6 +571,8 @@ const Map<String, String> english = {
       'Consumption per 100 km',
   'Gefahrene Strecke':
       'Distance driven',
+  'Strecke gemessen seit':
+      'Distance measured since',
   'Ersparnis gegenüber Verbrenner':
       'Saving compared with a combustion car',
   'Vergleichbare Spritkosten':
