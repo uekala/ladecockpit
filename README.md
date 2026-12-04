@@ -26,6 +26,7 @@ Ladecockpit holt deine echten Laderechnungen direkt über die Tesla Fleet API (a
 - **Rekorde.** Günstigste, teuerste, schnellste und größte Ladung, längste Tagesstrecke, sparsamster Monat; eine neue Bestmarke gibt einen Tipp.
 - **Monats-PDF.** Deckblatt mit allen Ladungen (netto, MwSt., brutto, Gutschriften) plus alle Rechnungen eines Monats in einer PDF – für Steuer oder Arbeitgeber.
 - **Jahresübersicht.** Eine Seite je Jahr mit einer Zeile pro Monat: Ladungen, kWh, netto, MwSt., brutto und Gutschriften – für die Steuererklärung oder die Abrechnung mit dem Arbeitgeber. Mit Kilometerstand auch die gefahrene Strecke und was 100 km gekostet haben.
+- **Fahrtenbuch.** Jede Fahrt eines Jahres oder Monats aus dem Kilometerstand als CSV – Datum, Abfahrt, Ankunft, Kilometerstände, Strecke und Spalten für Ziel und Zweck. Eine Hilfe für den Arbeitgeber, kein vom Finanzamt anerkanntes elektronisches Fahrtenbuch.
 - **Datensicherung.** Ladehistorie, Messwerte und Rechnungen in einer Datei herunterladen und auf einem anderen Gerät wieder einspielen. Die Tesla-Anmeldung ist bewusst nicht enthalten.
 - **Geführte Einrichtung.** Fehlt der Tesla-Zugang, führt die Web-App in fünf Schritten durch die Tesla-Developer-App, mit der Weiterleitungs-Adresse zum Kopieren.
 - **Ladeleistung und Verbrauch.** Ø kW pro Ladung und pro Supercharger, kWh pro 100 km/mi inklusive Ladeverlusten.
@@ -42,6 +43,7 @@ Ladecockpit holt deine echten Laderechnungen direkt über die Tesla Fleet API (a
 - **Dein Auto, wie es aussieht.** Ein Bild deines Teslas aus Teslas eigenem Konfigurator, für jedes Model S, 3, X, Y und den Cybertruck: Generation, Ausstattung, Farbe, Felgen und Ansicht in der Web-App wählen (das Modell wird aus der FIN erkannt). Das Bild geht als `sensor.ladecockpit_car` auch an Home Assistant.
 - **Standverlust-Alarm.** Verliert das Auto beim Parken auffällig viel Akku (Standard: ab 3 % am Tag) oder wacht es ständig auf, gibt es einen Tipp, eine Benachrichtigung in Home Assistant und das Event `ladecockpit_standby_alert` mit dem Hauptverursacher. Einstellbar mit `STANDBY_ALERT_PCT`, 0 schaltet ab.
 - **Wofür der Akku im Stand Strom braucht.** Der Verlust beim Parken aufgeteilt auf Wächter-Modus, Klima, Kabinenschutz, Akkuheizung, Schlaf und „wach ohne erkennbaren Grund“ (meist Apps, die das Auto wecken) – geschätzt aus den Zuständen in Home Assistant, siehe [Standverlust](#standverlust).
+- **Laden am Navigationsziel.** Liegt am Navi-Ziel ein Supercharger, an dem du schon warst, nennt ein Tipp seinen Preis und die günstigste Tageszeit; kommt das Auto unter der Untergrenze an, warnt er.
 - **Ladelimit, Navigation und Reifendruck aus dem Auto.** Ladelimit live statt fester Einstellung, Ladestrom und Phasen beim Laden, „Ankunft mit x %“ bei aktivem Navigationsziel und ein Tipp, wenn der Reifendruck zu niedrig ist – siehe [Weitere Werte](#weitere-werte-aus-der-tesla-integration).
 - **Funktioniert auch offline.** Speichert einen eigenen Verlauf von Akkustand und Kilometerstand, z. B. für ein Auto in der Tiefgarage ohne Empfang.
 - **Sparsam bei der Tesla-API.** Live-Daten kommen aus Home Assistant. Tesla wird nur nach der Ladehistorie gefragt, etwa 150–200 Abfragen im Monat (≈ 0,40 $) – das liegt meist deutlich unter dem monatlichen Guthaben, das Tesla privaten Entwicklerkonten derzeit gibt.
@@ -348,6 +350,7 @@ Wird eine MultiPass-Ladung als Supercharger angezeigt (oder umgekehrt), bitte ei
 | `GET /api/report/<JJJJ-MM>.pdf` | Deckblatt und alle Rechnungen eines Monats in einem PDF |
 | `GET /api/invoice/<id>/pages`, `GET /api/report/<JJJJ-MM>/pages` | Seitenzahl eines PDFs, für die PDF-Ansicht in der Home-Assistant-App |
 | `GET /api/invoice/<id>/page/<n>.png`, `GET /api/report/<JJJJ-MM>/page/<n>.png` | Eine Seite als Bild |
+| `GET /api/logbook/<JJJJ>.csv`, `GET /api/logbook/<JJJJ-MM>.csv` | Fahrtenbuch eines Jahres oder Monats |
 | `GET /api/export.csv` | Alle Ladungen als CSV |
 | `PUT /api/look` | Design der Web-App: `{"look": "classic"}` oder `{"look": "dynamic"}` |
 | `PUT /api/hint` / `DELETE /api/hints/hidden` | Einen Tipp der Einrichtungsprüfung ausblenden (`{"id": "no_home", "hidden": true}`) / alle ausgeblendeten Tipps wieder zeigen |

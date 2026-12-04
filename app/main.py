@@ -34,6 +34,7 @@ from . import (
     demo,
     drain,
     invoices,
+    logbook,
     monthpdf,
     networks,
     pdfview,
@@ -784,6 +785,25 @@ async def export_csv():
     sessions = demo.demo_sessions(settings, datetime.now(UTC)) if settings.demo else db.sessions()
     return Response(sessions_csv(sessions, settings), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="ladecockpit-sessions.csv"'})
+
+
+@app.get("/api/logbook/{period}.csv")
+async def logbook_csv(period: str):
+    """Fahrtenbuch eines Jahres (JJJJ) oder Monats (JJJJ-MM) aus dem Kilometerstand."""
+    span = logbook.bounds(period, settings.tz)
+    if span is None:
+        raise HTTPException(400, "Use the format YYYY or YYYY-MM.")
+    start, end = span
+    if settings.demo:
+        odo = demo.demo_readings(settings, demo.demo_sessions(settings, datetime.now(UTC)), datetime.now(UTC))["odometer"]
+        unit = "km"
+    else:
+        odo = db.readings_since("odometer", start.astimezone(UTC) - timedelta(days=1))
+        unit = analytics.distance_unit((await _live()).get("units", {}))
+    rows = logbook.entries([p for p in odo if p[0] < end + timedelta(days=1)], start, end)
+    name = f"ladecockpit-{'fahrtenbuch' if settings.lang == 'de' else 'logbook'}-{period}.csv"
+    return Response(logbook.csv_text(rows, settings.lang, settings.tz, unit), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 # --- installierbare Web-App (Symbol auf dem Startbildschirm) ----------------------------------

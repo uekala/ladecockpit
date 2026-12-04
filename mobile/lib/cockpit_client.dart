@@ -272,8 +272,11 @@ class CockpitClient {
     }
   }
 
-  Future<String> csvExport() async {
-    final uri = await _endpoint('/api/export.csv');
+  /// Fahrtenbuch eines Jahres (`2026`) oder Monats (`2026-11`) als CSV, aus dem Kilometerstand.
+  Future<String> logbookCsv(String period) => csvExport(path: '/api/logbook/${Uri.encodeComponent(period)}.csv');
+
+  Future<String> csvExport({String path = '/api/export.csv'}) async {
+    final uri = await _endpoint(path);
     final response = await _http.get(uri, headers: await _headers())
         .timeout(Duration(seconds: 60));
     if (response.statusCode == 401) {
