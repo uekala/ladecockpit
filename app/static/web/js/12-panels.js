@@ -4,6 +4,7 @@
     const months = (d.monthly || []).filter((m) => m.sessions).reverse();
     const monthName = (key) => fmtDate(key + "-15T12:00:00Z", { month: "long", year: "numeric" });
     const live = d.mode === "live" && !state.preview;
+    const logbook = d.totals?.distance != null;          // Fahrtenbuch nur mit Kilometerstand
     return `<section class="panel" aria-labelledby="h-ex">
       <div><span class="eyebrow">${T("exEyebrow")}</span><h2 id="h-ex">${T("exTitle")}</h2></div>
       <div class="ex-grid">
@@ -13,10 +14,11 @@
           <button class="link-btn" id="btn-restore" type="button">${T("backupRestore")}</button>
           <input type="file" id="restore-file" accept=".zip,application/zip" hidden>` : ""}
         </div>${live ? `<p class="sub" style="margin:6px 0 0">${T("backupHint")}</p>` : ""}</div>
-        ${(d.years || []).length ? `<div><h3>${T("exYears")}</h3><div class="exports">${d.years.map((y) => `<a href="api/year/${y}.pdf" data-view="api/year/${y}" target="_blank" rel="noopener">${esc(T("exYear", { year: y }))}</a>`).join("")}</div></div>` : ""}
+        ${(d.years || []).length ? `<div><h3>${T("exYears")}</h3><div class="exports">${d.years.map((y) => `<a href="api/year/${y}.pdf" data-view="api/year/${y}" target="_blank" rel="noopener">${esc(T("exYear", { year: y }))}</a>${logbook ? `<a href="api/logbook/${y}.csv" data-download target="_blank" rel="noopener">${esc(T("exLogbook", { period: y }))}</a>` : ""}`).join("")}</div>${logbook ? `<p class="sub" style="margin:6px 0 0">${T("logbookHint")}</p>` : ""}</div>` : ""}
         ${months.length ? `<div><h3>${T("exMonths")}</h3><div class="ex-months">${months.map((m) => `<div><span>${esc(monthName(m.key))}</span><span class="links">
           <a href="api/report/${m.key}.pdf" data-view="api/report/${m.key}" target="_blank" rel="noopener">${T("exReport")}</a>
-          <a href="api/invoices/${m.key}.zip" data-download target="_blank" rel="noopener">${T("exInvoices")}</a></span></div>`).join("")}</div></div>` : ""}
+          <a href="api/invoices/${m.key}.zip" data-download target="_blank" rel="noopener">${T("exInvoices")}</a>${logbook && m.distance ? `
+          <a href="api/logbook/${m.key}.csv" data-download target="_blank" rel="noopener">${T("exLogbookShort")}</a>` : ""}</span></div>`).join("")}</div></div>` : ""}
       </div>
     </section>`;
   }

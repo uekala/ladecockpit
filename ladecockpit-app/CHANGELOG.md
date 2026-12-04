@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.0 – 2026-12-04
+
+- Fahrtenbuch je Jahr und Monat als CSV aus dem Kilometerstand. Tipp mit dem günstigsten bekannten Supercharger am Navigationsziel und Warnung, wenn das Auto unter der Untergrenze ankommt.
+
 ## 0.34.0 – 2026-12-04
 
 - Ladekurve je Ladung (Leistung und Akkustand über die Zeit) in Web-App und Handy-App. Neue Option *Standverlust-Alarm ab (% pro Tag)*: Tipp, Benachrichtigung und Event `ladecockpit_standby_alert` mit dem Hauptverursacher, wenn das Auto beim Parken viel Akku verloren hat.

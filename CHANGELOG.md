@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.35.0 – 2026-12-04
+
+- **Fahrtenbuch.** Unter *Export* gibt es je Jahr und je Monat ein Fahrtenbuch als CSV (`/api/logbook/2026.csv`, `/api/logbook/2026-11.csv`): jede Fahrt mit Datum, Abfahrt, Ankunft, Kilometerstand bei Abfahrt und Ankunft und Strecke, dazu leere Spalten für Ziel, Zweck und Notiz und die Summe. Die Fahrten kommen aus dem Kilometerstand, ohne zusätzliche Tesla-Abfragen; liegt für eine Fahrt nur ein Messwert vor (lange Funkstille), bleibt die Abfahrt leer. Es ist eine Hilfe für die Abrechnung mit dem Arbeitgeber, kein vom Finanzamt anerkanntes elektronisches Fahrtenbuch. In der Handy-App unter *Berichte & Export* (*Fahrtenbuch 2026*, mit Vorschau und Teilen).
+- **Laden am Navigationsziel.** Ist im Auto ein Ziel gesetzt und steht dort ein Supercharger, an dem du schon geladen hast, steht oben ein Tipp: „Am Ziel Hamburg kennst du den Supercharger Hamburg-Ost: Ø 0,41 € pro kWh, am günstigsten nachts (0–6 Uhr, 0,36 €).“ Kommt das Auto unter deiner Untergrenze (`SOC_FLOOR`) an, sagt der Tipp das zuerst. Verglichen wird der Ort im Ziel mit deinen Standorten, denn die Tesla-Integration liefert das Ziel nur als Text. Neues Feld `route_charge` im Dashboard-JSON.
+
 ## 0.34.0 – 2026-12-04
 
 - **Ladekurve.** Zu jeder Ladung zeigt Ladecockpit, wie die Leistung über die Minuten verlief, dazu den Akkustand: in der Web-App unter *Letzte Ladung*, in der Handy-App in den Details jeder Ladung („Spitze 150 kW · Ø 108 kW · 20–70 %“). So sieht man, ob ein kalter Akku, eine geteilte oder gedrosselte Säule oder das normale Abflachen ab etwa 50–60 % gebremst hat. Während das Auto lädt, speichert Ladecockpit dafür die Ladeleistung (`HA_ENT_CHARGE_POWER`) etwa alle 10 Sekunden; für ältere Ladungen nimmt es den Verlauf aus Home Assistant (meist die letzten 10 Tage). Neuer Endpunkt `GET /api/session/<id>/curve`.

@@ -289,6 +289,7 @@ extension _DashboardCockpit on _DashboardPageState {
           'standby' => Icons.battery_alert_outlined,
           'standby_alert' => Icons.battery_alert,
           'tires' => Icons.tire_repair,
+          'route' => Icons.navigation_outlined,
           _ => Icons.bolt,
         };
     Widget? actionOf(Map<String, dynamic> tip) {
