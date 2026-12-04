@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.38.0 – 2026-12-04
+
+- **Handy-App: Testmodus „Tesla direkt, ohne Server“.** Ein erster Schritt zu einer Handy-App, die ohne Ladecockpit-Server und ohne Home Assistant auskommt. In den Verbindungseinstellungen öffnet *Test: Tesla direkt, ohne Server* eine eigene Seite: Client ID (und optional Secret) der eigenen Tesla-Developer-App eintragen, *Bei Tesla anmelden*, danach *Ladehistorie abrufen*. Die Anmeldung läuft per PKCE im Browser des Handys. Mit der Weiterleitungs-Adresse `http://localhost:8077/auth/callback`, die die meisten Developer-Apps für Ladecockpit schon haben, nimmt die App die Rückmeldung von Tesla selbst an; klappt das nicht, fügt man die Adresse aus dem Browser (mit `code=`) ein. Angezeigt werden die Zahl der Ladungen und die neuesten zehn mit Ort, kWh und Betrag, bei einem Fehler Teslas HTTP-Status und Meldung. Der Test soll klären, ob Tesla die Anmeldung vom Handy und – bei einer Open-Source-App ohne Secret – die Ladehistorie freigibt. Er liest nur die Ladehistorie, speichert die Anmeldung im geschützten Speicher des Handys und berührt weder den Server noch das Cockpit.
+- Der Server ist unverändert.
+
 ## 0.37.0 – 2026-12-04
 
 - **Vorkonditionierung im Cockpit.** Heizt das Auto im Stand den Akku vor oder klimatisiert es den Innenraum vor, steht das im Auto-Block der Web-App und der Handy-App: „Akku und Innenraum werden vorkonditioniert · innen 15 → 21 °C“ (oder „Akku wird vorgeheizt“, „Innenraum wird vorklimatisiert“). Auch per Tesla-App eingeschaltetes Klima zählt, außer es sitzt jemand im Auto. Ladecockpit liest dafür aus der Tesla-Integration in Home Assistant die Entitäten *Vorkonditionierung*, *Batterieheizung*, *Klima*, *Innentemperatur* und *Benutzer anwesend* (Tesla Fleet, Teslemetry oder Tessie; sie müssen in HA aktiviert sein). Der Hinweis erscheint nur, solange das Auto wach ist und in P steht – beim Fahren ist die Klimaanlage normal, und schläft das Auto, zeigt HA oft noch den letzten Wert. Ladecockpit steuert nichts. Neues Feld `vehicle.conditioning` im Dashboard-JSON.
