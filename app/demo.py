@@ -146,8 +146,7 @@ def demo_readings(settings: Settings, sessions: list[dict], now: datetime) -> di
         # Werte der Tesla-Integration: Ladelimit aus dem Auto, Navigation mit Ladestopp, ein Reifen zu weich
         "vehicle": {"as_of": now.isoformat(timespec="seconds"), "charge_limit": 80,
                     "route": {"destination": "Hamburg", "arrival_soc": 23, "minutes": 214},
-                    "conditioning": {"battery": True, "cabin": True, "precondition": True,
-                                     "inside_temp": 12.5, "target_temp": 21.0},
+                    "conditioning": {"battery": True, "cabin": True, "inside_temp": 12.5, "target_temp": 21.0},
                     "tires": {"pressure": {"fl": 2.9, "fr": 2.9, "rl": 2.5, "rr": 2.9}, "warn": ["rl"], "unit": "bar"}},
     }
 

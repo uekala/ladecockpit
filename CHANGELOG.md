@@ -2,7 +2,7 @@
 
 ## 0.37.0 – 2026-12-04
 
-- **Vorkonditionierung im Cockpit.** Heizt das Auto im Stand den Akku vor oder klimatisiert es den Innenraum vor, steht das im Auto-Block der Web-App und der Handy-App: „Akku und Innenraum werden vorkonditioniert · innen 15 → 21 °C“ (oder „Akku wird vorgeheizt“, „Innenraum wird vorklimatisiert“, „Klima läuft“). Ladecockpit liest dafür aus der Tesla-Integration in Home Assistant die Entitäten *Vorkonditionierung*, *Batterieheizung*, *Klima* und *Innentemperatur* (Tesla Fleet, Teslemetry oder Tessie; sie müssen in HA aktiviert sein). Der Hinweis erscheint nur, solange das Auto wach ist und in P steht – beim Fahren ist die Klimaanlage normal, und schläft das Auto, zeigt HA oft noch den letzten Wert. Ladecockpit steuert nichts. Neues Feld `vehicle.conditioning` im Dashboard-JSON.
+- **Vorkonditionierung im Cockpit.** Heizt das Auto im Stand den Akku vor oder klimatisiert es den Innenraum vor, steht das im Auto-Block der Web-App und der Handy-App: „Akku und Innenraum werden vorkonditioniert · innen 15 → 21 °C“ (oder „Akku wird vorgeheizt“, „Innenraum wird vorklimatisiert“). Auch per Tesla-App eingeschaltetes Klima zählt, außer es sitzt jemand im Auto. Ladecockpit liest dafür aus der Tesla-Integration in Home Assistant die Entitäten *Vorkonditionierung*, *Batterieheizung*, *Klima*, *Innentemperatur* und *Benutzer anwesend* (Tesla Fleet, Teslemetry oder Tessie; sie müssen in HA aktiviert sein). Der Hinweis erscheint nur, solange das Auto wach ist und in P steht – beim Fahren ist die Klimaanlage normal, und schläft das Auto, zeigt HA oft noch den letzten Wert. Ladecockpit steuert nichts. Neues Feld `vehicle.conditioning` im Dashboard-JSON.
 
 ## 0.36.0 – 2026-12-04
 

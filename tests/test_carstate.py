@@ -137,8 +137,7 @@ def test_watcher_shows_preconditioning(settings, db):
     assert car["climate"]["entity"] == "climate.klima" and car["precondition"]["entity"] == "binary_sensor.vorkonditionierung"
     asyncio.run(w._track_car(T0))
     v = carstate.view(carstate.load(db.kv_get("vehicle_state")), T0 + timedelta(minutes=2))
-    assert v["conditioning"] == {"battery": True, "cabin": True, "precondition": True,
-                                 "inside_temp": 14.8, "target_temp": 21.0}
+    assert v["conditioning"] == {"battery": True, "cabin": True, "inside_temp": 14.8, "target_temp": 21.0}
     # Auto schläft: HA zeigt noch „an“, aber es läuft nichts mehr
     ha.states["binary_sensor.tesla_status"] = "off"
     asyncio.run(w._track_car(T0 + timedelta(minutes=5)))
@@ -148,10 +147,13 @@ def test_watcher_shows_preconditioning(settings, db):
 def test_conditioning_only_when_parked_and_something_runs():
     base = {"awake": True, "shift": "P", "heater": False, "precondition": False, "climate": False}
     assert carstate.conditioning(base) is None
-    assert carstate.conditioning({**base, "heater": True}) == {
-        "battery": True, "cabin": False, "precondition": True, "inside_temp": None, "target_temp": None}
-    climate = carstate.conditioning({**base, "climate": True, "inside_temp": 30.0})
-    assert climate["cabin"] and not climate["precondition"]
+    assert carstate.conditioning({**base, "heater": True, "climate_target": 21.0}) == {
+        "battery": True, "cabin": False, "inside_temp": None, "target_temp": None}
+    # Klima per App eingeschaltet: Tesla meldet kein „preconditioning“, trotzdem Vorklimatisieren
+    app = carstate.conditioning({**base, "climate": True, "inside_temp": 21.0, "climate_target": 21.0})
+    assert app == {"battery": False, "cabin": True, "inside_temp": 21.0, "target_temp": None}   # Ziel erreicht
+    assert carstate.conditioning({**base, "climate": True, "present": True}) is None   # jemand sitzt drin
     assert carstate.conditioning({**base, "climate": True, "shift": "D"}) is None     # beim Fahren normal
+    assert carstate.conditioning({**base, "precondition": True, "awake": False}) is None
     assert carstate.value("climate", "heat_cool") is True and carstate.value("climate", "off") is False
     assert carstate.value("awake", "asleep") is False and carstate.value("awake", "on") is True
