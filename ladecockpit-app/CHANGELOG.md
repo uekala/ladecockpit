@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.32.0 – 2026-12-04
+
+- Jahresübersicht mit gefahrener Strecke und Kosten pro 100 km je Monat und fürs Jahr; Monats-PDF mit Kosten und kWh pro 100 km. Die Gesamtwerte (Handy-App *Gesamt*, Web-App *Alle Ladungen*) zeigen die Strecke seit der ersten Ladung und was 100 km gekostet haben.
+
 ## 0.31.0 – 2026-12-03
 
 - Ladelimit, Ladestrom/Phasen, Navigationsziel mit Akku bei Ankunft und Reifendruck-Warnung aus der Tesla-Integration in Home Assistant. Standverlust mit vom Auto gemessener Leistung und genauen Standzeiten über die Fahrstufe.
