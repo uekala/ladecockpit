@@ -37,6 +37,7 @@
     bindCar();
     dynAfterRender();
     labelScrollers();
+    applyFolds();
     renderJump();
   }
 
@@ -83,6 +84,7 @@
     event.preventDefault();
     const el = document.getElementById(link.dataset.jump);
     if (!el) return;
+    unfold(el);
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     (el.closest("section") || el).scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
     el.tabIndex = -1;

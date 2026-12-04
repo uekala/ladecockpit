@@ -117,3 +117,22 @@ def test_name_stays_without_tesla_and_subtitle_names_the_models():
     assert "for Tesla Model S, 3, X and Y" in addon["description"]
     manifest = json.loads((ROOT / "custom_components/ladecockpit/manifest.json").read_text())
     assert "tesla" not in manifest["name"].lower()
+
+
+def test_rare_sections_fold_and_remember_the_choice():
+    """0.33.0: seltene Bereiche zu, bis man sie öffnet; Sprungleiste und Tipps öffnen ihr Ziel."""
+    page = build_page()
+    for heading in ("h-health", "h-climate", "h-season", "h-records", "h-driving", "h-yoy", "h-rec"):
+        assert f'"{heading}"' in page.split("const FOLDED_FIRST = [", 1)[1].split("]", 1)[0]
+    assert "localStorage.setItem(FOLD_KEY" in page
+    assert "applyFolds();\n    renderJump();" in page
+    assert page.count("unfold(el);") == 2                       # Sprungleiste und Tipps
+    assert "section.folded > :not(.fold-head) { display: none !important; }" in page
+
+
+def test_page_is_assembled_from_its_parts():
+    from app import web
+    page = web.page()
+    assert "@include" not in page
+    assert page.count('<script type="application/json" id="preview-data"></script>') == 1
+    assert page.rstrip().endswith("})();\n</script>")

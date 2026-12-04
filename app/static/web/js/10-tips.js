@@ -28,6 +28,7 @@
     const el = $(tipTargets[go]);
     const box = el && (el.closest("section") || el);
     if (!box) return;
+    unfold(el);
     box.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     box.classList.remove("hit-flash");
     void box.offsetWidth;

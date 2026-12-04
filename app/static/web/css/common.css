@@ -110,3 +110,15 @@ footer { align-items: center; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* --- Zuklappbare Bereiche ------------------------------------------------------------------------------- */
+.fold-btn {
+  all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-height: 44px; margin: -8px 0; cursor: pointer; font: inherit; color: inherit; border-radius: 8px;
+}
+.fold-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fold-chev { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .6; transition: transform .2s ease; }
+.fold-btn[aria-expanded="false"] .fold-chev { transform: rotate(-90deg); }
+section.folded { align-self: start; }
+section.folded > :not(.fold-head) { display: none !important; }
+@media print { section.folded > :not(.fold-head) { display: revert !important; } .fold-chev { display: none; } }

@@ -1,6 +1,12 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'Diesen Monat':
+      'This month',
+  'Ladungen':
+      'Charges',
+  'Ø Preis':
+      'Avg price',
   'Das hat nicht geklappt.':
       'That did not work.',
   'Das hat nicht geklappt: {0}':
