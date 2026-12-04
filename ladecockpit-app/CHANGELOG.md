@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.38.0 – 2026-12-04
+
+- Nur die Handy-App ändert sich (Testmodus „Tesla direkt, ohne Server“); die App in Home Assistant ist unverändert.
+
 ## 0.37.0 – 2026-12-04
 
 - Cockpit zeigt, wenn das Auto gerade den Akku vorheizt oder den Innenraum vorklimatisiert (aus der Tesla-Integration in Home Assistant).
