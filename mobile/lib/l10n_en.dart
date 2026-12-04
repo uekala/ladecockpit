@@ -1,6 +1,14 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'Fahrtenbuch {0}':
+      'Logbook {0}',
+  'ladecockpit-fahrtenbuch':
+      'ladecockpit-logbook',
+  'Ladecockpit – Fahrtenbuch {0}':
+      'Ladecockpit – logbook {0}',
+  'Jede Fahrt aus dem Kilometerstand, mit Spalten für Ziel und Zweck (CSV)':
+      'Every trip from the odometer, with columns for destination and purpose (CSV)',
   'LADEKURVE':
       'CHARGING CURVE',
   'Ladekurve':

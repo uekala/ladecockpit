@@ -188,16 +188,17 @@ extension _DashboardExports on _DashboardPageState {
     }
   }
 
-  Future<void> _showCsvExport() async {
+  /// Ohne [period] alle Ladungen, mit [period] (JJJJ oder JJJJ-MM) das Fahrtenbuch dieses Zeitraums.
+  Future<void> _showCsvExport({String? period}) async {
     try {
-      final csv = await _client.csvExport();
+      final csv = period == null ? await _client.csvExport() : await _client.logbookCsv(period);
       if (!mounted) return;
-      final rows = LineSplitter().convert(csv);
+      final rows = LineSplitter().convert(csv.replaceFirst('\ufeff', ''));
       final preview = rows.take(8).join('\n');
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: Text(tr('CSV-Export')),
+          title: Text(period == null ? tr('CSV-Export') : trf('Fahrtenbuch {0}', [period])),
           content: SizedBox(
             width: double.maxFinite,
             child: SingleChildScrollView(
@@ -215,14 +216,16 @@ extension _DashboardExports on _DashboardPageState {
             FilledButton.icon(
               onPressed: () async {
                 final directory = await getTemporaryDirectory();
-                final file = File('${directory.path}/ladecockpit-sessions.csv');
+                final file = File(period == null ? '${directory.path}/ladecockpit-sessions.csv'
+                    : '${directory.path}/${tr('ladecockpit-fahrtenbuch')}-$period.csv');
                 await file.writeAsString(csv, encoding: utf8, flush: true);
                 if (!dialogContext.mounted) return;
                 Navigator.pop(dialogContext);
                 await SharePlus.instance.share(
                   ShareParams(
                     files: [XFile(file.path, mimeType: 'text/csv')],
-                    text: tr('Ladecockpit – Ladevorgänge als CSV'),
+                    text: period == null ? tr('Ladecockpit – Ladevorgänge als CSV')
+                        : trf('Ladecockpit – Fahrtenbuch {0}', [period]),
                     subject: tr('Ladecockpit CSV-Export'),
                   ),
                 );
@@ -313,6 +316,29 @@ extension _DashboardExports on _DashboardPageState {
               onTap: () => _showMonthlyReport('$year', year: true),
             ),
           ),
+        // Fahrtenbuch: nur, wenn Ladecockpit den Kilometerstand kennt.
+        if (_map(_data?['totals'])?['distance'] != null)
+          for (final year in years)
+            Card(
+              child: ListTile(
+                key: ValueKey('logbook-$year'),
+                contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                leading: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: AppTheme.accentTeal.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(Icons.route_outlined, color: AppTheme.accentTeal),
+                ),
+                title: Text(trf('Fahrtenbuch {0}', [year]),
+                  style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(tr('Jede Fahrt aus dem Kilometerstand, mit Spalten für Ziel und Zweck (CSV)')),
+                trailing: Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+                onTap: () => _showCsvExport(period: '$year'),
+              ),
+            ),
         if (months.isNotEmpty)
           Padding(
             padding: EdgeInsets.fromLTRB(4, 14, 4, 6),

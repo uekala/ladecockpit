@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
-from . import alerts, i18n, networks, stations, stats, vehicle
+from . import alerts, i18n, networks, route, stations, stats, vehicle
 from .config import Settings
 from .networks import MULTIPASS, SUPERCHARGER
 
@@ -977,6 +977,19 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     alert = alerts.insight(alerts.standby_alert(standby, settings.standby_alert_pct, lang, now_utc))
     if alert:
         insights.insert(0, alert)
+    route_charge = route.suggest(car_now.get("route"), sites, site_radar, settings.soc_floor)
+    if route_charge:
+        r = route_charge
+        parts = []
+        if r["low_arrival"]:
+            parts.append(i18n.t(lang, "in_route_low", dest=r["destination"], soc=r["arrival_soc"], floor=settings.soc_floor))
+        if r["site"]:
+            key = "in_route_site_slot" if r["slot"] else "in_route_site"
+            parts.append(i18n.t(lang, key, dest=r["destination"], site=_place(r["site"]), price=money(r["avg_price"]),
+                                n=r["sessions"], slot=(r["slot"] or {}).get("label", "").lower(),
+                                range=(r["slot"] or {}).get("range", ""), slot_price=money((r["slot"] or {}).get("avg_price") or 0)))
+        insights.insert(0, {"kind": "route", "text": " ".join(parts),
+                            "action": {"go": "radar", "site": r["site_name"]} if r["site"] else {"go": "none"}})
     tires = car_now.get("tires") or {}
     if tires.get("warn"):
         unit_p = tires.get("unit") or "bar"
@@ -1071,6 +1084,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         "seasons": seasons,
         "standby": standby,
         "vehicle": car_now or None,
+        "route_charge": route_charge,
         "yoy": yoy,
         "records": records,
         "driving": drive,
