@@ -35,17 +35,18 @@ KEYS: dict[str, tuple[str, ...]] = {
     "heater": ("charge_state_battery_heater_on",),
     "climate": ("climate_state_is_climate_on", "driver_temp", "primary"),
     "inside_temp": ("climate_state_inside_temp",),
+    "present": ("vehicle_state_is_user_present",),
 }
 DOMAINS: dict[str, tuple[str, ...]] = {
     k: ("number",) if k in ("charge_limit", "charge_current")
-    else ("binary_sensor",) if k in ("phases", "precondition", "heater") or k.startswith("tpms_warn_")
+    else ("binary_sensor",) if k in ("phases", "precondition", "heater", "present") or k.startswith("tpms_warn_")
     else ("binary_sensor", "sensor") if k == "awake"
     else ("binary_sensor", "climate") if k == "climate"
     else ("sensor",)
     for k in KEYS
 }
 TEXT = ("shift", "destination")
-BINARY = ("phases", "precondition", "heater", *(f"tpms_warn_{w}" for w in WHEELS))
+BINARY = ("phases", "precondition", "heater", "present", *(f"tpms_warn_{w}" for w in WHEELS))
 # Zustände, die nicht nur on/off kennen: Klima (off/heat_cool/…), Auto (online/asleep/…)
 OFF = ("off", "false", "asleep", "sleeping", "offline", "0")
 # Fahrt und Laden ändern sich schnell: ältere Werte zeigt Ladecockpit nicht mehr.
@@ -122,17 +123,19 @@ def view(state: dict, now: datetime, lang: str = "de") -> dict | None:
 def conditioning(state: dict) -> dict | None:
     """Heizt der Akku vor oder wird der Innenraum vorklimatisiert? Nur im Stand und solange das Auto wach ist.
 
-    Schläft das Auto, zeigt HA oft noch den letzten Wert – dann läuft aber nichts mehr. Beim Fahren läuft
-    die Klimaanlage ganz normal, das ist keine Vorkonditionierung."""
+    Schläft das Auto, zeigt HA oft noch den letzten Wert – dann läuft aber nichts mehr. Beim Fahren oder
+    wenn jemand im Auto sitzt, läuft die Klimaanlage ganz normal, das ist keine Vorkonditionierung. Per App
+    eingeschaltetes Klima meldet Tesla oft nicht als „preconditioning“, deshalb zählt es auch."""
     if state.get("awake") is False or shift_value(state.get("shift")) == 0.0:
         return None
     battery = state.get("heater") is True
-    precondition = state.get("precondition") is True
-    cabin = precondition or state.get("climate") is True
+    cabin = state.get("precondition") is True or (state.get("climate") is True and state.get("present") is not True)
     if not battery and not cabin:
         return None
-    return {"battery": battery, "cabin": cabin, "precondition": precondition or battery,
-            "inside_temp": state.get("inside_temp"), "target_temp": state.get("climate_target")}
+    inside, target = state.get("inside_temp"), state.get("climate_target")
+    if not cabin or target is None or (inside is not None and abs(inside - target) < 1):
+        target = None           # Ziel erreicht oder nur der Akku: nur die Innentemperatur zeigen
+    return {"battery": battery, "cabin": cabin, "inside_temp": inside, "target_temp": target}
 
 
 def shift_value(state) -> float | None:

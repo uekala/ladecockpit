@@ -845,8 +845,6 @@ const Map<String, String> english = {
       'Battery is warming up',
   'Innenraum wird vorklimatisiert':
       'Preconditioning the cabin',
-  'Klima läuft':
-      'Climate is on',
   'innen {0} → {1} °C':
       'inside {0} → {1} °C',
   'innen {0} °C':

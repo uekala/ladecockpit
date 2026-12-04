@@ -57,7 +57,7 @@ void main() {
   testWidgets('the cockpit says when the car is preconditioning', (tester) async {
     await _openCockpit(tester, (data) {
       data['vehicle'] = {
-        'conditioning': {'battery': true, 'cabin': true, 'precondition': true, 'inside_temp': 14.8, 'target_temp': 21},
+        'conditioning': {'battery': true, 'cabin': true, 'inside_temp': 14.8, 'target_temp': 21},
       };
     });
     expect(find.text('Akku und Innenraum werden vorkonditioniert · innen 15 → 21 °C'), findsOneWidget);

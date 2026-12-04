@@ -78,10 +78,9 @@
     }
     const k = v.conditioning;
     if (k && (k.battery || k.cabin)) {
-      const head = k.battery && k.cabin ? T("condBoth") : k.battery ? T("condBattery")
-        : k.precondition ? T("condCabin") : T("condClimate");
+      const head = k.battery && k.cabin ? T("condBoth") : k.battery ? T("condBattery") : T("condCabin");
       const bits = [`<b>${esc(head)}</b>`];
-      if (k.inside_temp != null) bits.push(esc(k.target_temp != null && k.cabin
+      if (k.inside_temp != null) bits.push(esc(k.target_temp != null
         ? T("condTempTo", { t: num(k.inside_temp, 0), g: num(k.target_temp, 0) }) : T("condTemp", { t: num(k.inside_temp, 0) })));
       out.push(`<div class="stamp car-cond"><span>${bits.join(" · ")}</span></div>`);
     }

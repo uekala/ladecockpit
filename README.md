@@ -312,7 +312,7 @@ Ladecockpit liest (nur lesend, ohne zusätzliche Tesla-Abfragen) diese Werte der
 - **Ladestrom und Phasen** (`charge_state_charger_actual_current`, `charge_state_charge_current_request`, `charge_state_charger_phases`): beim Laden unter der Akkuanzeige, z. B. „16 A · 3 Phasen“ oder „11 von 16 A“.
 - **Navigation** (`drive_state_active_route_destination`, `…_energy_at_arrival`, `…_minutes_to_arrival`): Ist ein Ziel gesetzt, steht im Cockpit „Unterwegs nach Hamburg · Ankunft mit 23 % · in 42 min“.
 - **Reifendruck** (`vehicle_state_tpms_soft_warning_*`, `vehicle_state_tpms_pressure_*`): Warnt das Auto, gibt es oben in den Tipps einen Hinweis mit Reifen und Druck.
-- **Vorkonditionierung** (`climate_state_is_preconditioning`, `charge_state_battery_heater_on`, Klima-Entität, `climate_state_inside_temp`, Status): Heizt das Auto im Stand den Akku vor oder klimatisiert es den Innenraum, steht im Cockpit z. B. „Akku und Innenraum werden vorkonditioniert · innen 15 → 21 °C“. Nur solange das Auto wach ist und in P steht.
+- **Vorkonditionierung** (`climate_state_is_preconditioning`, `charge_state_battery_heater_on`, Klima-Entität, `climate_state_inside_temp`, `vehicle_state_is_user_present`, Status): Heizt das Auto im Stand den Akku vor oder klimatisiert es den Innenraum, steht im Cockpit z. B. „Akku und Innenraum werden vorkonditioniert · innen 15 → 21 °C“. Nur solange das Auto wach ist und in P steht.
 
 Navigation, Ladestrom und Vorkonditionierung erscheinen nur, solange der Stand höchstens 15 Minuten alt ist. Das Dashboard-JSON hat dafür `vehicle` und `status.target_source`. Knöpfe, Fenster, Sitzheizung, Hupe und Mediaplayer nutzt Ladecockpit bewusst nicht: Es schickt dem Auto keine Befehle.
 

@@ -407,9 +407,8 @@ extension _DashboardCockpit on _DashboardPageState {
     final condParts = <String>[
       if (condBattery && condCabin) tr('Akku und Innenraum werden vorkonditioniert')
       else if (condBattery) tr('Akku wird vorgeheizt')
-      else if (cond?['precondition'] == true) tr('Innenraum wird vorklimatisiert')
-      else if (condCabin) tr('Klima läuft'),
-      if (inside is num && goal is num && condCabin)
+      else if (condCabin) tr('Innenraum wird vorklimatisiert'),
+      if (inside is num && goal is num)
         trf('innen {0} → {1} °C', [formatNumber(inside, 0), formatNumber(goal, 0)])
       else if (inside is num) trf('innen {0} °C', [formatNumber(inside, 0)]),
     ];
