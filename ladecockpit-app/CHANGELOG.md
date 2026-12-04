@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.0 – 2026-12-04
+
+- Handy-App (Android): Widget für den Startbildschirm mit Akku, Ladezustand, Monatskosten und nächstem Ladestopp. Die Home-Assistant-App ist unverändert.
+
 ## 0.35.0 – 2026-12-04
 
 - Fahrtenbuch je Jahr und Monat als CSV aus dem Kilometerstand. Tipp mit dem günstigsten bekannten Supercharger am Navigationsziel und Warnung, wenn das Auto unter der Untergrenze ankommt.

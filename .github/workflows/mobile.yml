@@ -150,6 +150,8 @@ jobs:
               path.write_text(text, encoding="utf-8")
           print("MainActivity, permission and themes prepared for the app lock")
           PY
+      - name: Add the home screen widget
+        run: python3 tool/add-android-widget.py
       - name: Use Gradle direct download host
         run: |
           python3 - <<'PY'
