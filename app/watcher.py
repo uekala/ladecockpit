@@ -14,7 +14,7 @@ import json
 import logging
 from datetime import UTC, datetime, timedelta
 
-from . import carstate, drain
+from . import carstate, curve, drain
 from .config import Settings
 from .db import DB
 from .homeassistant import INVALID_STATES, HAClient
@@ -106,6 +106,7 @@ class Watcher:
             log.exception("Reading the car states failed")
 
         self._check_charging(live.get("raw", {}).get("charging"))
+        self._track_charge_power(live, now)
         self._track_home(values, live.get("units", {}), now)
 
         if self._last_prune is None or now - self._last_prune > timedelta(days=1):
@@ -164,6 +165,18 @@ class Watcher:
         power = new.get("power")
         if power is not None and shift != 0.0:      # nur im Stand
             self._store_state("st_power", float(power), now)
+
+    def _track_charge_power(self, live: dict, now: datetime) -> None:
+        """Ladekurve: die Ladeleistung beim Laden speichern, am Ende einmal 0 kW."""
+        state = (live.get("raw", {}).get("charging") or "").strip().lower()
+        power = live.get("values", {}).get("charge_power")
+        last = self.db.last_reading(curve.KEY)
+        if state == self.s.charging_value.strip().lower() and power is not None:
+            kw = curve.to_kw(float(power), live.get("units", {}).get("charge_power"))
+            if last is None or abs(last[1] - kw) >= curve.MIN_DELTA_KW or now - last[0] >= curve.MAX_AGE:
+                self.db.add_reading(curve.KEY, kw, now)
+        elif state and state not in INVALID_STATES and last is not None and last[1] > 0:
+            self.db.add_reading(curve.KEY, 0.0, now)
 
     def _store_state(self, name: str, value: float, now: datetime) -> None:
         last = self.db.last_reading(name)

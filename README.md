@@ -29,6 +29,7 @@ Ladecockpit holt deine echten Laderechnungen direkt über die Tesla Fleet API (a
 - **Datensicherung.** Ladehistorie, Messwerte und Rechnungen in einer Datei herunterladen und auf einem anderen Gerät wieder einspielen. Die Tesla-Anmeldung ist bewusst nicht enthalten.
 - **Geführte Einrichtung.** Fehlt der Tesla-Zugang, führt die Web-App in fünf Schritten durch die Tesla-Developer-App, mit der Weiterleitungs-Adresse zum Kopieren.
 - **Ladeleistung und Verbrauch.** Ø kW pro Ladung und pro Supercharger, kWh pro 100 km/mi inklusive Ladeverlusten.
+- **Ladekurve.** Zu jeder Ladung die Leistung über die Minuten und der Akkustand – in der Web-App unter *Letzte Ladung*, in der Handy-App in den Details. Die Werte speichert Ladecockpit beim Laden aus `HA_ENT_CHARGE_POWER`; für ältere Ladungen nimmt es den Verlauf von Home Assistant.
 - **Langsame Ladungen erkannt.** Hat eine Ladung deutlich weniger Leistung bekommen als sonst an diesem Supercharger, wird sie markiert, mit dem üblichen Wert und den häufigen Gründen (kalter Akku, geteilte oder gedrosselte Säule).
 - **Abgleich.** Vergleicht deine Summen in Home Assistant mit den Rechnungen.
 - **Export.** Alle Ladungen als CSV, alle Rechnungen eines Monats als ein ZIP.
@@ -39,6 +40,7 @@ Ladecockpit holt deine echten Laderechnungen direkt über die Tesla Fleet API (a
 - **Sprungleiste.** Auf der langen Seite springt eine Leiste oben zu Auto, Monat, Tipps, Preisen, Standorten, Kosten, Akku, Fahren, Ladungen und System. Seltene Bereiche (Akku-Gesundheit, Jahreszeiten, Rekorde, Fahrten, Vorjahr, Abgleich) sind zugeklappt, bis du sie öffnest; der Browser merkt sich die Wahl.
 - **Zwei Designs.** *Klassisch*, ruhig und nah an der App des Autos, oder *Dynamisch*, ein Cockpit bei Nacht: der Akku als leuchtender Ring, durch den beim Laden Energie fließt, Licht, das dem Akku und der Tageszeit folgt, Zahlen, die hochzählen, und ein Preis-Radar, das das aktuelle Zeitfenster markiert.
 - **Dein Auto, wie es aussieht.** Ein Bild deines Teslas aus Teslas eigenem Konfigurator, für jedes Model S, 3, X, Y und den Cybertruck: Generation, Ausstattung, Farbe, Felgen und Ansicht in der Web-App wählen (das Modell wird aus der FIN erkannt). Das Bild geht als `sensor.ladecockpit_car` auch an Home Assistant.
+- **Standverlust-Alarm.** Verliert das Auto beim Parken auffällig viel Akku (Standard: ab 3 % am Tag) oder wacht es ständig auf, gibt es einen Tipp, eine Benachrichtigung in Home Assistant und das Event `ladecockpit_standby_alert` mit dem Hauptverursacher. Einstellbar mit `STANDBY_ALERT_PCT`, 0 schaltet ab.
 - **Wofür der Akku im Stand Strom braucht.** Der Verlust beim Parken aufgeteilt auf Wächter-Modus, Klima, Kabinenschutz, Akkuheizung, Schlaf und „wach ohne erkennbaren Grund“ (meist Apps, die das Auto wecken) – geschätzt aus den Zuständen in Home Assistant, siehe [Standverlust](#standverlust).
 - **Ladelimit, Navigation und Reifendruck aus dem Auto.** Ladelimit live statt fester Einstellung, Ladestrom und Phasen beim Laden, „Ankunft mit x %“ bei aktivem Navigationsziel und ein Tipp, wenn der Reifendruck zu niedrig ist – siehe [Weitere Werte](#weitere-werte-aus-der-tesla-integration).
 - **Funktioniert auch offline.** Speichert einen eigenen Verlauf von Akkustand und Kilometerstand, z. B. für ein Auto in der Tiefgarage ohne Empfang.
@@ -138,6 +140,7 @@ cp .env.example .env
 | `HA_ENT_HOME_ENERGY`, `HA_ENT_HOME_PRICE` / `HOME_PRICE` | `sensor.wall_connector_energy`, `0.32` | Laden zu Hause |
 | `HA_ENT_OUTSIDE_TEMP` | `weather.home` | Verbrauch nach Temperatur |
 | `HA_ENT_DRAIN` | `sentry=switch.mein_waechter` | nur nötig, wenn die automatische Suche eine Entität für den [Standverlust](#standverlust) nicht findet |
+| `STANDBY_ALERT_PCT` | `3` | Standverlust-Alarm ab so viel Prozent am Tag (bei der letzten Standzeit); `0` schaltet ab |
 | `SOC_TARGET`, `SOC_FLOOR` | `80`, `10` | Ladelimit und Untergrenze für die Prognose; das Ladelimit aus dem Auto hat Vorrang, wenn die Integration es liefert |
 
 Bei `HA_URL` die IP von Home Assistant eintragen, denn `.local`-Namen werden im Container oft nicht aufgelöst. Ohne `HA_URL` und `HA_TOKEN` bleiben die eigenständigen Tesla-Funktionen verfügbar; HA-spezifische Anzeigen und Live-Messwerte stehen dann nicht zur Verfügung. Alle Einstellungen stehen in [.env.example](.env.example).
@@ -339,6 +342,7 @@ Wird eine MultiPass-Ladung als Supercharger angezeigt (oder umgekehrt), bitte ei
 | `GET /api/ha` | Flache Werte für REST-Sensoren |
 | `POST /api/sync` | In kurzen Abständen nach einer neuen Rechnung suchen |
 | `POST /api/sync/now` | Jetzt synchronisieren |
+| `GET /api/session/<id>/curve` | Ladekurve einer Ladung: Leistung und Akkustand über die Zeit |
 | `GET /api/invoice/<id>` | Rechnungs-PDF (lokal zwischengespeichert) |
 | `GET /api/invoices/<JJJJ-MM>.zip` | Alle Rechnungen eines Monats |
 | `GET /api/report/<JJJJ-MM>.pdf` | Deckblatt und alle Rechnungen eines Monats in einem PDF |

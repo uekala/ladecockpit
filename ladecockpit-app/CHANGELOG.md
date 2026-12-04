@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.34.0 – 2026-12-04
+
+- Ladekurve je Ladung (Leistung und Akkustand über die Zeit) in Web-App und Handy-App. Neue Option *Standverlust-Alarm ab (% pro Tag)*: Tipp, Benachrichtigung und Event `ladecockpit_standby_alert` mit dem Hauptverursacher, wenn das Auto beim Parken viel Akku verloren hat.
+
 ## 0.33.0 – 2026-12-04
 
 - Seltene Bereiche der Web-App (Akku-Gesundheit, Temperatur, Jahreszeiten, Rekorde, Fahrten, Vorjahr, Abgleich) sind zugeklappt, bis du sie öffnest; die Wahl bleibt gespeichert. Handy-App: Wischen wechselt die Tabs, und der Monat steht im Auto-Block auf dem ersten Bildschirm.

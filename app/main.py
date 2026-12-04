@@ -30,6 +30,7 @@ from . import (
     carimage,
     carstate,
     checks,
+    curve,
     demo,
     drain,
     invoices,
@@ -41,6 +42,7 @@ from . import (
     web,
     yearpdf,
 )
+from .alerts import StandbyAlerter
 from .analytics import build_dashboard
 from .config import settings
 from .db import DB
@@ -98,6 +100,7 @@ async def lifespan(_app: FastAPI):
             tasks.append(asyncio.create_task(EntityPublisher(settings, ha, dashboard).run_forever()))
         if ha.configured:
             tasks.append(asyncio.create_task(MonthReporter(settings, db, ha, dashboard).run_forever()))
+            tasks.append(asyncio.create_task(StandbyAlerter(settings, db, ha, dashboard).run_forever()))
     log.info("Ladecockpit %s started (%s, language %s)", __version__,
              "demo mode" if settings.demo else "live", settings.lang)
     yield
@@ -517,6 +520,30 @@ def _pdf_name(s: dict) -> str:
     kind = "multipass" if s.get("network") == networks.MULTIPASS else "supercharger"
     site = re.sub(r"[^A-Za-z0-9]+", "-", (s.get("site") or kind)).strip("-")[:40]
     return f"{kind}-{(s.get('start_ts') or '')[:10]}-{site}-{s['session_id']}.pdf"
+
+
+@app.get("/api/session/{session_id}/curve")
+async def session_curve(session_id: str):
+    """Ladekurve einer Ladung: Leistung und Akkustand über die Zeit (aus eigenen Messwerten oder HA)."""
+    if settings.demo:
+        for s in demo.demo_sessions(settings, datetime.now(UTC)):
+            if s["session_id"] == session_id:
+                return curve.demo(s)
+        raise HTTPException(404, "No such session.")
+    s = db.session(session_id)
+    if not s:
+        raise HTTPException(404, "No such session.")
+    span = curve.window(s)
+    if span is None:
+        return curve.build(s, [], [])
+    lo, hi = span
+    soc = db.readings_since("soc", lo - timedelta(minutes=20))
+    result = curve.build(s, db.readings_since(curve.KEY, lo), soc)
+    if not result["points"] and settings.ent_charge_power and ha.configured \
+            and datetime.now(UTC) - lo < timedelta(days=12):
+        history = curve.guess_kw(await ha.history(settings.ent_charge_power, lo, hi))
+        result = curve.build(s, history, soc, source="ha")
+    return result
 
 
 async def _invoice_source(session_id: str) -> tuple[Path, str]:

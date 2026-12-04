@@ -1,6 +1,18 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'LADEKURVE':
+      'CHARGING CURVE',
+  'Ladekurve':
+      'Charging curve',
+  'Spitze {0} kW':
+      'Peak {0} kW',
+  'Ø {0} kW':
+      'Avg {0} kW',
+  '- - Akku':
+      '- - Battery',
+  'Wo die Linie früh abfällt oder flach bleibt, war der Akku kalt oder die Säule geteilt oder gedrosselt. Ab etwa 50–60 % sinkt die Leistung immer.':
+      'Where the line drops early or stays flat, the battery was cold or the charger was shared or throttled. From about 50–60 % the power always drops.',
   'Diesen Monat':
       'This month',
   'Ladungen':

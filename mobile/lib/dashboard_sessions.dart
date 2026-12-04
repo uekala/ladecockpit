@@ -505,6 +505,8 @@ extension _DashboardSessions on _DashboardPageState {
         _detailRow(tr('Adresse'), textValue('address')!),
     ];
 
+    final curveFuture = sessionId != null && !_fromCache
+        ? _client.chargeCurve(sessionId) : Future<Map<String, dynamic>?>.value(null);
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog.fullscreen(
@@ -584,6 +586,11 @@ extension _DashboardSessions on _DashboardPageState {
                 ),
               _detailGroup(tr('ZEITRAUM'), timingRows),
               _detailGroup(tr('ENERGIE UND KOSTEN'), costRows),
+              if (sessionId != null && !_fromCache)
+                FutureBuilder<Map<String, dynamic>?>(
+                  future: curveFuture,
+                  builder: (context, snapshot) => ChargeCurve(curve: snapshot.data),
+                ),
               _detailGroup(tr('STANDORT'), locationRows),
               // Nur Fremdstationen: Tesla sagt nicht, wer sie betreibt, also kann der Nutzer es tun.
               if (networkValue == 'multipass' && !_fromCache && session['site'] != null)

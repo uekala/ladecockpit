@@ -127,17 +127,18 @@ class HAClient:
         return {"available": reachable, "error": self.last_error,
                 "missing": missing if reachable else [], "values": values, "raw": raw, "units": units}
 
-    async def history(self, entity_id: str, start: datetime) -> list[tuple[datetime, float]]:
-        """Zahlenverlauf einer Entität seit start (HA hält standardmäßig etwa 10 Tage)."""
+    async def history(self, entity_id: str, start: datetime,
+                      end: datetime | None = None) -> list[tuple[datetime, float]]:
+        """Zahlenverlauf einer Entität seit start, bis end oder jetzt (HA hält standardmäßig etwa 10 Tage)."""
         if not self._http or not entity_id:
             return []
         ts = quote(start.astimezone(UTC).isoformat(timespec="seconds"), safe="")
         # Ohne end_time liefert Home Assistant nur den ersten Tag nach start.
-        end = datetime.now(UTC).isoformat(timespec="seconds")
+        until = (end or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
         try:
             r = await self._http.get(
                 f"/api/history/period/{ts}",
-                params={"filter_entity_id": entity_id, "end_time": end,
+                params={"filter_entity_id": entity_id, "end_time": until,
                         "minimal_response": "", "no_attributes": ""},
             )
         except httpx.HTTPError:
@@ -223,11 +224,11 @@ class HAClient:
         if not self._http or not entity_id:
             return []
         ts = quote(start.astimezone(UTC).isoformat(timespec="seconds"), safe="")
-        end = datetime.now(UTC).isoformat(timespec="seconds")
+        until = datetime.now(UTC).isoformat(timespec="seconds")
         try:
             r = await self._http.get(
                 f"/api/history/period/{ts}",
-                params={"filter_entity_id": entity_id, "end_time": end,
+                params={"filter_entity_id": entity_id, "end_time": until,
                         "minimal_response": "", "no_attributes": ""},
             )
         except httpx.HTTPError:
