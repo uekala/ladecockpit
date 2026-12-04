@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
-from . import i18n, networks, stations, stats, vehicle
+from . import alerts, i18n, networks, stations, stats, vehicle
 from .config import Settings
 from .networks import MULTIPASS, SUPERCHARGER
 
@@ -974,6 +974,9 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
                 lang, f"in_drain_{top['key']}", pct=i18n.num(lang, standby["pct_day"], 1),
                 share=round(top["share"] * 100), h=i18n.num(lang, top["hours_day"], 1),
                 wakes=i18n.num(lang, standby["drain"].get("wakes_day") or 0, 1))
+    alert = alerts.insight(alerts.standby_alert(standby, settings.standby_alert_pct, lang, now_utc))
+    if alert:
+        insights.insert(0, alert)
     tires = car_now.get("tires") or {}
     if tires.get("warn"):
         unit_p = tires.get("unit") or "bar"

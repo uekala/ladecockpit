@@ -57,6 +57,7 @@ ADDON_OPTION_MAP = {
     "entity_fuel_litres_total": "HA_ENT_FUEL_LITRES_TOTAL",
     "fuel_price_daily": "FUEL_PRICE_DAILY",
     "month_report": "MONTH_REPORT",
+    "standby_alert": "STANDBY_ALERT_PCT",
     "multipass_min_price": "MULTIPASS_MIN_PRICE",
     "operator_lookup": "OPERATOR_LOOKUP",
     "map_lookup": "MAP_LOOKUP",
@@ -194,6 +195,7 @@ class Settings:
     notify_problems: bool
     publish_entities: bool
     month_report: bool
+    standby_alert_pct: float
     # MultiPass price rule (EUR/kWh; 0 = off), see networks.classify
     multipass_min_price: float = 0.50
     # Betreiber deutscher MultiPass-Stationen im Register der Bundesnetzagentur nachschlagen
@@ -307,6 +309,7 @@ def load() -> Settings:
         notify_problems=_bool("NOTIFY_PROBLEMS", True),
         publish_entities=_bool("PUBLISH_ENTITIES", True),
         month_report=_bool("MONTH_REPORT", True),
+        standby_alert_pct=max(0.0, _float("STANDBY_ALERT_PCT", 3.0) or 0.0),
         multipass_min_price=max(0.0, _float("MULTIPASS_MIN_PRICE", 0.50) or 0.0),
         operator_lookup=_bool("OPERATOR_LOOKUP", True),
         map_lookup=_bool("MAP_LOOKUP", True),

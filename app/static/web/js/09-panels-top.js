@@ -156,6 +156,7 @@
         ${line(T("idleFee"), money(c.idle), c.idle ? "" : "zero")}
         ${line(T("total"), money(c.cost), "total")}
       </div>
+      ${curveBox(c)}
       <div class="receipt-actions">
         ${canPdf ? `<a class="btn" href="api/invoice/${encodeURIComponent(c.id)}" data-view="api/invoice/${encodeURIComponent(c.id)}" data-title="${esc(c.site + " · " + dShort(c.start))}" target="_blank" rel="noopener">${T("invoicePdf")}</a>` : `<span class="btn is-disabled" aria-disabled="true" title="${T("notInPreview")}">${T("invoicePdf")}</span>`}
         ${d.setup?.ha_configured ? pushChip(c.push_state) : ""}
