@@ -662,3 +662,6 @@ footer .look-pick button[aria-pressed="true"] { background: var(--accent-fill); 
   body::before, .ring-flow, .now-pill, .col.cur .bar, :root[data-batt="charging"] .ring-fill,
   :root[data-batt="charging"] .ring-state svg, :root[data-batt="charging"] .brand h1::before { animation: none; }
 }
+
+/* Vorkonditionierung läuft */
+.car-cond b { color: var(--warn); }

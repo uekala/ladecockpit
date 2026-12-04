@@ -54,9 +54,19 @@ void main() {
     expect(find.text('16 A · 3 Phasen'), findsOneWidget);
   });
 
+  testWidgets('the cockpit says when the car is preconditioning', (tester) async {
+    await _openCockpit(tester, (data) {
+      data['vehicle'] = {
+        'conditioning': {'battery': true, 'cabin': true, 'inside_temp': 14.8, 'target_temp': 21},
+      };
+    });
+    expect(find.text('Akku und Innenraum werden vorkonditioniert · innen 15 → 21 °C'), findsOneWidget);
+  });
+
   testWidgets('without values from the car the cockpit stays as before', (tester) async {
     await _openCockpit(tester, (data) => data.remove('vehicle'));
     expect(find.byKey(const ValueKey('car-route')), findsNothing);
     expect(find.byKey(const ValueKey('charge-amps')), findsNothing);
+    expect(find.byKey(const ValueKey('car-conditioning')), findsNothing);
   });
 }

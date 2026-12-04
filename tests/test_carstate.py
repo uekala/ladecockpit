@@ -109,3 +109,51 @@ def test_dashboard_takes_the_charge_limit_from_the_car_and_warns_about_tyres(set
                         settings=settings, meta={}, now=T0)
     assert d["status"]["target"] == 80 and d["status"]["target_source"] == "setting"
     assert d["vehicle"] is None
+
+
+COND = [
+    *CAR,
+    {"entity_id": "binary_sensor.vorkonditionierung", "platform": "tesla_fleet", "device_id": "car",
+     "translation_key": "climate_state_is_preconditioning"},
+    {"entity_id": "binary_sensor.vorkonditionierung_aktiviert", "platform": "tesla_fleet", "device_id": "car",
+     "translation_key": "charge_state_preconditioning_enabled"},
+    {"entity_id": "climate.kabinenschutz", "platform": "tesla_fleet", "device_id": "car",
+     "translation_key": "climate_state_cabin_overheat_protection"},
+    {"entity_id": "sensor.innen", "platform": "tesla_fleet", "device_id": "car",
+     "translation_key": "climate_state_inside_temp"},
+]
+
+
+def test_watcher_shows_preconditioning(settings, db):
+    s = dataclasses.replace(settings, ent_soc="sensor.akku")
+    ha = StateHA(COND, {"binary_sensor.tesla_status": "on", "binary_sensor.vorkonditionierung": "on",
+                        "binary_sensor.vorkonditionierung_aktiviert": "on", "binary_sensor.heizung": "on",
+                        "climate.klima": "heat_cool", "climate.kabinenschutz": "cool", "sensor.innen": "14.8",
+                        "sensor.fahrmodus": "p"})
+    ha.attrs = {"climate.klima": {"temperature": 21}}
+    w = Watcher(s, db, ha, sync=None)
+    asyncio.run(w.discover_drain(T0))
+    car = json.loads(db.kv_get("car_entities"))
+    assert car["climate"]["entity"] == "climate.klima" and car["precondition"]["entity"] == "binary_sensor.vorkonditionierung"
+    asyncio.run(w._track_car(T0))
+    v = carstate.view(carstate.load(db.kv_get("vehicle_state")), T0 + timedelta(minutes=2))
+    assert v["conditioning"] == {"battery": True, "cabin": True, "inside_temp": 14.8, "target_temp": 21.0}
+    # Auto schläft: HA zeigt noch „an“, aber es läuft nichts mehr
+    ha.states["binary_sensor.tesla_status"] = "off"
+    asyncio.run(w._track_car(T0 + timedelta(minutes=5)))
+    assert "conditioning" not in carstate.view(carstate.load(db.kv_get("vehicle_state")), T0 + timedelta(minutes=6))
+
+
+def test_conditioning_only_when_parked_and_something_runs():
+    base = {"awake": True, "shift": "P", "heater": False, "precondition": False, "climate": False}
+    assert carstate.conditioning(base) is None
+    assert carstate.conditioning({**base, "heater": True, "climate_target": 21.0}) == {
+        "battery": True, "cabin": False, "inside_temp": None, "target_temp": None}
+    # Klima per App eingeschaltet: Tesla meldet kein „preconditioning“, trotzdem Vorklimatisieren
+    app = carstate.conditioning({**base, "climate": True, "inside_temp": 21.0, "climate_target": 21.0})
+    assert app == {"battery": False, "cabin": True, "inside_temp": 21.0, "target_temp": None}   # Ziel erreicht
+    assert carstate.conditioning({**base, "climate": True, "present": True}) is None   # jemand sitzt drin
+    assert carstate.conditioning({**base, "climate": True, "shift": "D"}) is None     # beim Fahren normal
+    assert carstate.conditioning({**base, "precondition": True, "awake": False}) is None
+    assert carstate.value("climate", "heat_cool") is True and carstate.value("climate", "off") is False
+    assert carstate.value("awake", "asleep") is False and carstate.value("awake", "on") is True

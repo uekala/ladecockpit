@@ -17,7 +17,7 @@ from datetime import UTC, datetime, timedelta
 from . import carstate, curve, drain
 from .config import Settings
 from .db import DB
-from .homeassistant import INVALID_STATES, HAClient
+from .homeassistant import INVALID_STATES, HAClient, as_float
 from .sync import SyncService
 
 log = logging.getLogger("ladecockpit.watcher")
@@ -153,6 +153,8 @@ class Watcher:
                 continue
             attrs = item.get("attributes") or {}
             new[key] = carstate.value(key, item.get("state"), attrs)
+            if key == "climate":
+                new["climate_target"] = as_float(attrs.get("temperature"))
             if key == "tpms_fl" and attrs.get("unit_of_measurement"):
                 new["unit_tpms"] = attrs["unit_of_measurement"]
         old = carstate.load(self.db.kv_get("vehicle_state"))

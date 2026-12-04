@@ -4,6 +4,7 @@
 * Ladelimit, Ladestrom und Phasen – Ladelimit live statt fester Einstellung, Laden zu Hause
 * aktives Navigationsziel mit Akkustand bei Ankunft
 * Reifendruck und Reifendruck-Warnungen
+* ob das Auto gerade vorkonditioniert (Akkuheizung, Vorklimatisieren, Klima) und wie warm es innen ist
 
 Die Entitäten werden wie die Zustände des Standverlusts im Entitätsregister gefunden (drain.discover).
 Gespeichert wird nur der letzte Stand (kv "vehicle_state"), Leistung und Fahrstufe zusätzlich als
@@ -29,15 +30,25 @@ KEYS: dict[str, tuple[str, ...]] = {
     "arrival_min": ("drive_state_active_route_minutes_to_arrival",),
     **{f"tpms_warn_{w}": (f"vehicle_state_tpms_soft_warning_{w}",) for w in WHEELS},
     **{f"tpms_{w}": (f"vehicle_state_tpms_pressure_{w}",) for w in WHEELS},
+    "awake": ("state",),
+    "precondition": ("climate_state_is_preconditioning",),
+    "heater": ("charge_state_battery_heater_on",),
+    "climate": ("climate_state_is_climate_on", "driver_temp", "primary"),
+    "inside_temp": ("climate_state_inside_temp",),
+    "present": ("vehicle_state_is_user_present",),
 }
 DOMAINS: dict[str, tuple[str, ...]] = {
     k: ("number",) if k in ("charge_limit", "charge_current")
-    else ("binary_sensor",) if k == "phases" or k.startswith("tpms_warn_")
+    else ("binary_sensor",) if k in ("phases", "precondition", "heater", "present") or k.startswith("tpms_warn_")
+    else ("binary_sensor", "sensor") if k == "awake"
+    else ("binary_sensor", "climate") if k == "climate"
     else ("sensor",)
     for k in KEYS
 }
 TEXT = ("shift", "destination")
-BINARY = ("phases", *(f"tpms_warn_{w}" for w in WHEELS))
+BINARY = ("phases", "precondition", "heater", "present", *(f"tpms_warn_{w}" for w in WHEELS))
+# Zustände, die nicht nur on/off kennen: Klima (off/heat_cool/…), Auto (online/asleep/…)
+OFF = ("off", "false", "asleep", "sleeping", "offline", "0")
 # Fahrt und Laden ändern sich schnell: ältere Werte zeigt Ladecockpit nicht mehr.
 FRESH = timedelta(minutes=15)
 KEEP = ("charge_limit",)       # bleibt auch offline gültig
@@ -52,6 +63,8 @@ def value(key: str, state: str | None, attrs: dict | None = None):
         return None
     if key in BINARY:
         return s.lower() == "on"
+    if key in ("awake", "climate"):
+        return s.lower() not in OFF
     if key in TEXT:
         return s
     return as_float(s)
@@ -97,11 +110,32 @@ def view(state: dict, now: datetime, lang: str = "de") -> dict | None:
         out["charging"] = {"current_request": state.get("charge_current"),
                            "current": state.get("charger_current"),
                            "phases": 3 if state.get("phases") else 1 if state.get("phases") is False else None}
+    cond = conditioning(state) if fresh else None
+    if cond:
+        out["conditioning"] = cond
     tires = {w: state.get(f"tpms_{w}") for w in WHEELS if state.get(f"tpms_{w}") is not None}
     warn = [w for w in WHEELS if state.get(f"tpms_warn_{w}")]
     if tires or warn:
         out["tires"] = {"pressure": tires, "warn": warn, "unit": state.get("unit_tpms") or "bar"}
     return out
+
+
+def conditioning(state: dict) -> dict | None:
+    """Heizt der Akku vor oder wird der Innenraum vorklimatisiert? Nur im Stand und solange das Auto wach ist.
+
+    Schläft das Auto, zeigt HA oft noch den letzten Wert – dann läuft aber nichts mehr. Beim Fahren oder
+    wenn jemand im Auto sitzt, läuft die Klimaanlage ganz normal, das ist keine Vorkonditionierung. Per App
+    eingeschaltetes Klima meldet Tesla oft nicht als „preconditioning“, deshalb zählt es auch."""
+    if state.get("awake") is False or shift_value(state.get("shift")) == 0.0:
+        return None
+    battery = state.get("heater") is True
+    cabin = state.get("precondition") is True or (state.get("climate") is True and state.get("present") is not True)
+    if not battery and not cabin:
+        return None
+    inside, target = state.get("inside_temp"), state.get("climate_target")
+    if not cabin or target is None or (inside is not None and abs(inside - target) < 1):
+        target = None           # Ziel erreicht oder nur der Akku: nur die Innentemperatur zeigen
+    return {"battery": battery, "cabin": cabin, "inside_temp": inside, "target_temp": target}
 
 
 def shift_value(state) -> float | None:
