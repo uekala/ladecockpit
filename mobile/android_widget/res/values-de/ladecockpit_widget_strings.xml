@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ladecockpit_widget_description">Akku, Ladelimit, Kosten des Monats und der nächste Ladestopp</string>
+    <string name="ladecockpit_widget_open">Tippen, um Ladecockpit zu öffnen</string>
+</resources>

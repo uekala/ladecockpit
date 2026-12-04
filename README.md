@@ -88,6 +88,8 @@ Eine eigene App für Android und iOS zeigt dasselbe Dashboard wie die Web-App in
 
 **Zwei Adressen, zu Hause und unterwegs.** In den Verbindungseinstellungen stehen *Externe Adresse (unterwegs)*, etwa die Tailscale-Adresse `https://ladecockpit.<tailnet>.ts.net`, und optional *Interne Adresse (Heimnetz)*, etwa `http://192.168.1.10:8077` oder `http://ladecockpit.fritz.box:8077`. Im WLAN versucht die App zuerst die interne, über mobile Daten zuerst die externe Adresse. Antwortet die erste nicht innerhalb von 6 Sekunden, nimmt sie die andere und bleibt dabei. Ein falsches Passwort löst keinen Wechsel aus. Erreicht die App den Server gar nicht, sagt sie, was wahrscheinlich fehlt: unterwegs mit einer Heimnetz-Adresse oder Tailscale auf dem Handy aus.
 
+**Widget (Android).** Akku, Ladezustand, Kosten des Monats und bis wann du laden solltest, auf dem Startbildschirm; lange auf den Startbildschirm drücken → *Widgets* → *Ladecockpit*. Es zeigt den Stand, den die App zuletzt geladen hat.
+
 Die App lädt das Cockpit im selben Takt wie die Web-App neu (beim Laden alle 10 Sekunden, sonst alle 30) und pausiert im Hintergrund. Die App folgt der Sprache deines Ladecockpits (`APP_LANG`, Deutsch oder Englisch). Ist der Server nicht erreichbar, etwa weil Tailscale aus ist, zeigt sie den letzten Stand, den das Handy gespeichert hat, mit Datum und Uhrzeit. Die Ladevorgänge lassen sich nach Ort oder Betreiber durchsuchen. Eine optionale Sperre in den Verbindungseinstellungen fragt nach Fingerabdruck, Gesicht oder der Geräte-PIN, bevor die App etwas zeigt.
 
 Auf dem Handy funktioniert auch die Web-App selbst gut: im Browser öffnen und zum Startbildschirm hinzufügen.
