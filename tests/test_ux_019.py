@@ -1,8 +1,8 @@
 import dataclasses
-from pathlib import Path
 
 from app import checks
 from app.analytics import build_dashboard
+from app.web import build as build_page
 from tests.test_v04 import NOW, _readings, _sessions
 
 
@@ -97,7 +97,7 @@ def test_the_tesla_line_adds_up_to_the_invoices(settings):
 
 def test_error_messages_look_like_errors_and_stay_readable():
     """Fehler sind rot und werden sofort angesagt; lange Texte bleiben länger stehen."""
-    page = (Path(__file__).resolve().parent.parent / "app" / "static" / "index.html").read_text(encoding="utf-8")
+    page = build_page()
     assert "function toast(msg, bad)" in page
     assert 'bad ? "assertive" : "polite"' in page
     assert "String(msg || \"\").length * 60" in page
