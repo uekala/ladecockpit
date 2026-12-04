@@ -10,6 +10,10 @@ Flutter-App für den bestehenden FastAPI-Dienst von Ladecockpit.
 - Gedacht für privaten Zugriff über eine bestehende Tailscale-Verbindung; eine öffentliche Portweiterleitung ist nicht nötig.
 - Dunkles Fahrzeug-Design: zentrale Theme-Werte in `lib/theme/app_theme.dart`, Regeln und Farbtabelle in [`docs/mobile-automotive-design-system.md`](../docs/mobile-automotive-design-system.md). Das Dashboard ist in drei Tabs aufgeteilt (Cockpit, Ladevorgänge, Auswertung) mit einer Navigationsleiste unten.
 
+## Widget (Android)
+
+`lib/home_widget_bridge.dart` schickt nach jedem Laden die Werte über den Kanal `ladecockpit/widget` an Android. Den nativen Teil (MainActivity mit dem Kanal, `LadecockpitWidget`, Layout, Texte) liegt in `android_widget/`; die CI baut ihn mit `tool/add-android-widget.py` in das von `flutter create` erzeugte Projekt ein. Lokal nach `flutter create` und dem Schritt für die App-Sperre ebenfalls `python3 tool/add-android-widget.py` ausführen.
+
 ## Lokale Entwicklung
 
 Flutter (stable) installieren, dann:
