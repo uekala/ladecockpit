@@ -18,6 +18,7 @@ import 'dashboard_cache.dart';
 import 'format.dart';
 import 'home_widget_bridge.dart';
 import 'l10n.dart';
+import 'tesla_direct_page.dart';
 import 'theme/app_theme.dart';
 import 'update_check.dart';
 

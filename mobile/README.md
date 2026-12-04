@@ -14,6 +14,10 @@ Flutter-App für den bestehenden FastAPI-Dienst von Ladecockpit.
 
 `lib/home_widget_bridge.dart` schickt nach jedem Laden die Werte über den Kanal `ladecockpit/widget` an Android. Den nativen Teil (MainActivity mit dem Kanal, `LadecockpitWidget`, Layout, Texte) liegt in `android_widget/`; die CI baut ihn mit `tool/add-android-widget.py` in das von `flutter create` erzeugte Projekt ein. Lokal nach `flutter create` und dem Schritt für die App-Sperre ebenfalls `python3 tool/add-android-widget.py` ausführen.
 
+## Testmodus „Tesla direkt, ohne Server“
+
+Ein Prototyp für eine App ohne Server: `lib/tesla_direct.dart` (Anmeldung per PKCE, Abruf von `/api/1/dx/charging/history`) und `lib/tesla_direct_page.dart` (Seite, erreichbar über die Verbindungseinstellungen). Ist die Weiterleitungs-Adresse `http://localhost:<Port>/…`, lauscht die App während der Anmeldung kurz auf diesem Port und nimmt den Code selbst an; sonst fügt man die Adresse aus dem Browser ein. Die Tokens liegen unter eigenen Schlüsseln (`tesla_direct_*`) im sicheren Speicher und sind von der Serververbindung getrennt. Es wird nur gelesen.
+
 ## Lokale Entwicklung
 
 Flutter (stable) installieren, dann:

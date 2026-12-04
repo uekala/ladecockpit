@@ -863,4 +863,68 @@ const Map<String, String> english = {
       '1 phase',
   'Ladelimit {0} % (Auto)':
       'Charge limit {0} % (car)',
+  'Test: Tesla direkt, ohne Server':
+      'Test: Tesla directly, without a server',
+  'Tesla direkt (Test)':
+      'Tesla directly (test)',
+  'Testmodus: Die App meldet sich ohne Ladecockpit-Server direkt bei Tesla an und ruft die Ladehistorie ab. Es wird nur gelesen. Die Anmeldung liegt geschützt auf diesem Handy und hat nichts mit deinem Server zu tun.':
+      'Test mode: the app signs in to Tesla directly, without a Ladecockpit server, and fetches the charging history. It only reads. The sign-in is stored securely on this phone and is separate from your server.',
+  'TESLA-DEVELOPER-APP':
+      'TESLA DEVELOPER APP',
+  'Client ID':
+      'Client ID',
+  'Client Secret (optional)':
+      'Client secret (optional)',
+  'Leer lassen für eine Tesla-„Open Source App“ (Anmeldung per PKCE).':
+      'Leave empty for a Tesla "Open Source App" (sign-in with PKCE).',
+  'Weiterleitungs-Adresse':
+      'Redirect URI',
+  'Muss in der Developer-App unter „Zulässige Weiterleitungs-URI(s)“ stehen. Mit http://localhost:… nimmt die App die Anmeldung selbst an.':
+      'Must be listed under "Allowed Redirect URI(s)" in the developer app. With http://localhost:… the app receives the sign-in itself.',
+  'Region':
+      'Region',
+  'Europa, Naher Osten, Afrika':
+      'Europe, Middle East, Africa',
+  'Nordamerika, Asien-Pazifik':
+      'North America, Asia-Pacific',
+  'Bei Tesla angemeldet':
+      'Signed in to Tesla',
+  'Nicht angemeldet':
+      'Not signed in',
+  'Abmelden':
+      'Sign out',
+  'Neu bei Tesla anmelden':
+      'Sign in to Tesla again',
+  'Bei Tesla anmelden':
+      'Sign in to Tesla',
+  'Warte auf die Weiterleitung von Tesla …':
+      'Waiting for Tesla to redirect …',
+  'Landet der Browser nach der Anmeldung auf einer Fehlerseite, kopiere dessen Adresse (sie enthält „code=“) und füge sie hier ein:':
+      'If the browser ends up on an error page after signing in, copy its address (it contains "code=") and paste it here:',
+  'Adresse nach der Anmeldung':
+      'Address after sign-in',
+  'Anmeldung abschließen':
+      'Finish sign-in',
+  'LADEHISTORIE':
+      'CHARGING HISTORY',
+  'Ladehistorie abrufen':
+      'Fetch charging history',
+  'Ein Abruf ist eine bezahlte Tesla-Anfrage (Bruchteil eines Cents, vom Monatsguthaben gedeckt).':
+      'Each fetch is a paid Tesla request (a fraction of a cent, covered by the monthly credit).',
+  '{0} Ladungen bei Tesla, die neuesten {1} abgerufen.':
+      '{0} charges at Tesla, fetched the newest {1}.',
+  '{0} Ladungen abgerufen.':
+      'Fetched {0} charges.',
+  'Bitte zuerst die Client ID deiner Tesla-Developer-App eintragen.':
+      'Please enter the client ID of your Tesla developer app first.',
+  'Die App kann die Weiterleitung nicht selbst annehmen ({0}). Füge die Adresse danach unten ein.':
+      'The app cannot receive the redirect itself ({0}). Paste the address below afterwards.',
+  'Der Browser ließ sich nicht öffnen.':
+      'Could not open the browser.',
+  'Keine Weiterleitung angekommen. Füge die Adresse aus dem Browser unten ein.':
+      'No redirect arrived. Paste the address from the browser below.',
+  'Bitte zuerst auf „Bei Tesla anmelden“ tippen.':
+      'Please tap "Sign in to Tesla" first.',
+  'Angemeldet. Jetzt die Ladehistorie abrufen.':
+      'Signed in. Now fetch the charging history.',
 };

@@ -172,6 +172,19 @@ extension _DashboardSettings on _DashboardPageState {
                     ),
                   ],
                 ),
+                SizedBox(height: 6),
+                // Prototyp für eine Handy-App ohne Server: bewusst unscheinbar, bis klar ist, ob es geht.
+                TextButton.icon(
+                  key: ValueKey('tesla-direct-test'),
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+                  onPressed: () {
+                    Navigator.pop(context, false);
+                    Navigator.of(this.context).push(MaterialPageRoute<void>(
+                      builder: (_) => TeslaDirectPage()));
+                  },
+                  icon: Icon(Icons.science_outlined, size: 16),
+                  label: Text(tr('Test: Tesla direkt, ohne Server'), style: TextStyle(fontSize: 12)),
+                ),
               ],
             ),
           ),
