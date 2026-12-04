@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.33.0 – 2026-12-04
+
+- **Seltene Bereiche zugeklappt.** Die Web-App ist lang. Akku-Gesundheit, Verbrauch nach Temperatur, Jahreszeiten, Rekorde, *So fährst du*, Vorjahresvergleich und Abgleich sind jetzt zu, bis du sie öffnest; ein Tipp auf die Überschrift klappt auf und zu. Standverlust, MultiPass, Export und System lassen sich ebenso zuklappen. Der Browser merkt sich deine Wahl. Die Sprungleiste und die Knöpfe an den Tipps öffnen ihr Ziel. Beim Drucken ist alles offen.
+- **Handy-App: Wischen zwischen den Tabs.** Nach links oder rechts wischen wechselt zwischen *Cockpit*, *Ladevorgänge* und *Auswertung*. Diagramme und Tabellen, die selbst waagrecht scrollen, gehen vor.
+- **Handy-App: Cockpit auf einen Blick.** Unten im Auto-Block stehen jetzt Kosten, Ladungen und Ø-Preis des Monats, so passen Akku, Ladeende und Kosten auf den ersten Bildschirm. Der Verbindungsstand steht nur noch oben, wenn etwas nicht stimmt (keine Verbindung, letzter gespeicherter Stand, Tesla- oder Home-Assistant-Fehler), sonst unten im Cockpit.
+- Intern: Die Web-App liegt in `app/static/web` (Gerüst, drei CSS-Dateien und das Skript in Abschnitten) statt in einer 3.400-Zeilen-Datei; ausgeliefert wird weiter eine einzige Seite. Die Handy-App ist von einer 4.000-Zeilen-`main.dart` auf eine Datei je Tab aufgeteilt. In der Bedienung ändert das nichts.
+- `.env.example`: `HA_POLL_SECONDS=30` (der Standard seit 0.26.0).
+
 ## 0.32.0 – 2026-12-04
 
 - **Jahresübersicht mit Kilometern.** Ist eine Entität für den Kilometerstand eingetragen, zeigt die Jahresübersicht je Monat die gefahrene Strecke und was 100 km gekostet haben – auch für Monate, in denen nur gefahren oder zu Hause geladen wurde. Unter der Tabelle steht die Strecke des Jahres: „Gefahrene Strecke: 13.272 km · 7,87 EUR pro 100 km · 21,7 kWh pro 100 km“, darunter, was dafür gezählt hat (alles Laden des Jahres, Rechnungen und Laden zu Hause). Ladecockpit hebt Kilometerstände gut ein Jahr auf; beginnen sie erst im Laufe des Jahres, heißt es „Gefahrene Strecke seit 15.03.2026“, und es zählt nur das Laden ab diesem Tag. Ohne Kilometerstand bleibt die Jahresübersicht, wie sie war.
