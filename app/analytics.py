@@ -200,6 +200,12 @@ def _seasons(odo: list[tuple[datetime, float]], priced: list[dict], home: list, 
     return result
 
 
+def distance_unit(units: dict) -> str:
+    """km oder mi, je nachdem, was die Entitäten von Kilometerstand bzw. Reichweite melden."""
+    unit = units.get("odometer") or units.get("range") or "km"
+    return "mi" if unit.lower().startswith("mi") else "km"
+
+
 def _month_bounds(key: str, tz) -> tuple[datetime, datetime]:
     y, m = (int(v) for v in key.split("-"))
     start = datetime(y, m, 1, tzinfo=tz)
@@ -611,8 +617,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     stations.describe(sessions)
     currency = Counter(x.get("currency") or "EUR" for x in priced).most_common(1)[0][0] if priced else "EUR"
     money = lambda v: i18n.money(lang, v, currency)  # noqa: E731
-    unit = units.get("odometer") or units.get("range") or "km"
-    unit = "mi" if unit.lower().startswith("mi") else "km"
+    unit = distance_unit(units)
 
     # --- battery / status ------------------------------------------------------
     soc = range_dist = as_of = source = None
@@ -1021,6 +1026,18 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     totals = dict(overall)
     totals["by_network"] = nets
     totals["since"] = _iso(priced[-1]["_local"]) if priced else None
+    # Gefahrene Strecke seit der ersten Ladung und was 100 km gekostet haben (alles Laden, auch zu Hause).
+    # Fehlen Kilometerstände aus der Anfangszeit, steht in distance_since, ab wann gemessen wurde.
+    totals.update(distance=None, distance_since=None, per_100=None, kwh_per_100=None)
+    if priced:
+        first = priced[-1]["_local"]
+        # Mit dem letzten Stand vor der ersten Ladung beginnen, damit sie bei den Kosten pro 100 km mitzählt.
+        before = [p for p in odo_all if p[0] < first][-1:]
+        d = _distance(before + [p for p in odo_all if p[0] >= first], priced, home)
+        if d["distance"] and d["distance"] > 0:
+            totals.update(distance=d["distance"], per_100=d["per_100"], kwh_per_100=d["kwh_per_100"])
+            if d["distance_since"] - first > timedelta(days=1):
+                totals["distance_since"] = _iso(d["distance_since"].astimezone(tz))
 
     return {
         "mode": meta.get("mode", "live"),

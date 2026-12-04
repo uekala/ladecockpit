@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.0 – 2026-12-04
+
+- **Jahresübersicht mit Kilometern.** Ist eine Entität für den Kilometerstand eingetragen, zeigt die Jahresübersicht je Monat die gefahrene Strecke und was 100 km gekostet haben – auch für Monate, in denen nur gefahren oder zu Hause geladen wurde. Unter der Tabelle steht die Strecke des Jahres: „Gefahrene Strecke: 13.272 km · 7,87 EUR pro 100 km · 21,7 kWh pro 100 km“, darunter, was dafür gezählt hat (alles Laden des Jahres, Rechnungen und Laden zu Hause). Ladecockpit hebt Kilometerstände gut ein Jahr auf; beginnen sie erst im Laufe des Jahres, heißt es „Gefahrene Strecke seit 15.03.2026“, und es zählt nur das Laden ab diesem Tag. Ohne Kilometerstand bleibt die Jahresübersicht, wie sie war.
+- Das Monats-PDF nennt neben der gefahrenen Strecke jetzt auch die Kosten und kWh pro 100 km.
+- **Strecke in den Gesamtwerten.** Die Karte *Gesamt* der Handy-App zeigt die gefahrene Strecke seit der ersten Ladung, die Kosten und den Verbrauch pro 100 km; in der Web-App stehen Strecke und Kosten pro 100 km über *Alle Ladungen*. Gezählt wird ab dem letzten Kilometerstand vor der ersten Ladung. Beginnen die Kilometerstände erst später, steht „Strecke gemessen seit …“ bzw. „ab …“ dabei. Neu im Dashboard unter `totals`: `distance`, `distance_since`, `per_100`, `kwh_per_100`.
+
 ## 0.31.0 – 2026-12-03
 
 - **Ladelimit aus dem Auto.** Kennt Home Assistant das Ladelimit (Entität *Ladelimit* der Tesla-Integration), nimmt Ladecockpit es statt der Einstellung `SOC_TARGET`: Akkuanzeige, Ladefenster („Ladelimit aus dem Auto“), Countdown und Ladeprognose. Ist das Auto offline, gilt der letzte Wert.

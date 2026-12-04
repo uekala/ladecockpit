@@ -20,7 +20,7 @@ Ladecockpit holt deine echten Laderechnungen direkt über die Tesla Fleet API (a
 - **Akku-Gesundheit.** Reichweite bei 100 % im Zeitverlauf, aus den Messwerten, die Ladecockpit ohnehin speichert, dazu der Supercharger-Anteil.
 - **Verbrauch nach Außentemperatur.** Wie viel mehr Akku das Auto bei Kälte braucht.
 - **Monats-PDF.** Deckblatt mit allen Ladungen (netto, MwSt., brutto, Gutschriften) plus alle Rechnungen eines Monats in einer PDF – für Steuer oder Arbeitgeber.
-- **Jahresübersicht.** Eine Seite je Jahr mit einer Zeile pro Monat: Ladungen, kWh, netto, MwSt., brutto und Gutschriften – für die Steuererklärung oder die Abrechnung mit dem Arbeitgeber.
+- **Jahresübersicht.** Eine Seite je Jahr mit einer Zeile pro Monat: Ladungen, kWh, netto, MwSt., brutto und Gutschriften – für die Steuererklärung oder die Abrechnung mit dem Arbeitgeber. Mit Kilometerstand auch die gefahrene Strecke und was 100 km gekostet haben.
 - **Datensicherung.** Ladehistorie, Messwerte und Rechnungen in einer Datei herunterladen und auf einem anderen Gerät wieder einspielen. Die Tesla-Anmeldung ist bewusst nicht enthalten.
 - **Geführte Einrichtung.** Fehlt der Tesla-Zugang, führt die Web-App in fünf Schritten durch die Tesla-Developer-App, mit der Weiterleitungs-Adresse zum Kopieren.
 - **Ladeleistung und Verbrauch.** Ø kW pro Ladung und pro Supercharger, kWh pro 100 km/mi inklusive Ladeverlusten.
@@ -246,7 +246,7 @@ In der Web-App unter **Verbindungen & API-Kosten** gibt es **Sicherung herunterl
 
 ### Jahresübersicht
 
-Unter **Export** steht je Jahr mit Ladungen eine **Jahresübersicht** als PDF (`/api/year/2026.pdf`): eine Zeile pro Monat mit Ladungen, kWh, netto, MwSt., brutto und Gutschriften, darunter die Summe, der MultiPass-Anteil und das Laden zu Hause. Die Rechnungen selbst hängen an den Monatsberichten.
+Unter **Export** steht je Jahr mit Ladungen eine **Jahresübersicht** als PDF (`/api/year/2026.pdf`): eine Zeile pro Monat mit Ladungen, kWh, netto, MwSt., brutto und Gutschriften, darunter die Summe, der MultiPass-Anteil und das Laden zu Hause. Die Rechnungen selbst hängen an den Monatsberichten. Ist eine Entität für den Kilometerstand eingetragen, stehen je Monat auch die gefahrene Strecke und die Kosten pro 100 km in der Tabelle, darunter die Strecke des Jahres mit Kosten und kWh pro 100 km. Dafür zählt alles Laden des Jahres – die Rechnungen und das Laden zu Hause – geteilt durch die Strecke. Ladecockpit hebt Kilometerstände gut ein Jahr auf; beginnen sie erst im Laufe des Jahres, steht das dabei („seit 15.03.2026“), und es zählt nur das Laden ab diesem Tag. Das Monats-PDF nennt neben der Strecke ebenfalls die Kosten und kWh pro 100 km.
 
 ### Monatsbericht
 
