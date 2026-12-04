@@ -65,7 +65,7 @@
     </div>`;
   }
 
-  // Navigation und Ladestrom aus der Tesla-Integration in HA (nur solange der Stand frisch ist)
+  // Navigation, Vorkonditionierung und Ladestrom aus der Tesla-Integration in HA (nur solange der Stand frisch ist)
   function carExtras(d) {
     const v = d.vehicle || {}, s = d.status || {};
     const out = [];
@@ -75,6 +75,15 @@
       if (r.arrival_soc != null) bits.push(`<b>${esc(T("routeArrive", { p: num(r.arrival_soc, 0) }))}</b>`);
       if (r.minutes != null) bits.push(esc(T("routeMin", { m: num(r.minutes, 0) })));
       out.push(`<div class="stamp car-route"><span>${bits.join(" · ")}</span></div>`);
+    }
+    const k = v.conditioning;
+    if (k && (k.battery || k.cabin)) {
+      const head = k.battery && k.cabin ? T("condBoth") : k.battery ? T("condBattery")
+        : k.precondition ? T("condCabin") : T("condClimate");
+      const bits = [`<b>${esc(head)}</b>`];
+      if (k.inside_temp != null) bits.push(esc(k.target_temp != null && k.cabin
+        ? T("condTempTo", { t: num(k.inside_temp, 0), g: num(k.target_temp, 0) }) : T("condTemp", { t: num(k.inside_temp, 0) })));
+      out.push(`<div class="stamp car-cond"><span>${bits.join(" · ")}</span></div>`);
     }
     const c = v.charging;
     if (s.charging && c && (c.current != null || c.phases != null)) {

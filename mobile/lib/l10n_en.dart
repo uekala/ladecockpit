@@ -839,6 +839,18 @@ const Map<String, String> english = {
       'Woken {0}× a day while parked',
   'Für die Aufteilung diese Entitäten in Home Assistant einschalten: {0}':
       'For the split, switch these entities on in Home Assistant: {0}',
+  'Akku und Innenraum werden vorkonditioniert':
+      'Preconditioning battery and cabin',
+  'Akku wird vorgeheizt':
+      'Battery is warming up',
+  'Innenraum wird vorklimatisiert':
+      'Preconditioning the cabin',
+  'Klima läuft':
+      'Climate is on',
+  'innen {0} → {1} °C':
+      'inside {0} → {1} °C',
+  'innen {0} °C':
+      'inside {0} °C',
   'Unterwegs nach {0}':
       'On the way to {0}',
   'Ankunft mit {0} %':
