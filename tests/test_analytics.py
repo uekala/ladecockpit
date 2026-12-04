@@ -52,6 +52,60 @@ def test_cost_per_100_only_counts_sessions_after_first_odometer_reading(settings
     assert d["reconcile"] is None                  # no HA totals configured
 
 
+def _odometer(first, last, km_per_day, start_km=1000.0):
+    out, km, t = [], start_km, first
+    while t <= last:
+        out.append((t, km))
+        km += km_per_day
+        t += timedelta(days=1)
+    return out
+
+
+def test_totals_distance_since_the_first_session(settings):
+    now = datetime(2026, 11, 24, 6, tzinfo=UTC)
+    sessions = [
+        _session("a", datetime(2026, 9, 29, 19, tzinfo=UTC), 50, 20.0),
+        _session("b", datetime(2026, 11, 23, 18, tzinfo=UTC), 30, 12.0),
+    ]
+    # Kilometerstände schon vor der ersten Ladung: gezählt wird ab der ersten Ladung.
+    odo = _odometer(datetime(2026, 9, 1, tzinfo=UTC), now, 40.0)
+    home = [(datetime(2026, 10, 10, 20, tzinfo=UTC), 20.0, 6.0)]
+    d = build_dashboard(sessions=sessions, live={"values": {}, "units": {"odometer": "km"}},
+                        readings={"soc": [], "soc_last": None, "range_last": None, "odometer": odo, "home": home},
+                        settings=settings, meta={}, now=now)
+    t = d["totals"]
+    # Ab dem letzten Stand vor der ersten Ladung (29.9. 0 Uhr), damit diese Ladung mitzählt.
+    first = [p for p in odo if p[0] < datetime(2026, 9, 29, 19, tzinfo=UTC)][-1]
+    assert t["distance"] == round(odo[-1][1] - first[1]) == 56 * 40
+    assert t["distance_since"] is None
+    assert t["per_100"] == round((32.0 + 6.0) / 2240 * 100, 2)        # Rechnungen und Laden zu Hause
+    assert t["kwh_per_100"] == round((80 + 20) / 2240 * 100, 1)
+    assert t["cost"] == 32.0                                           # Ladekosten bleiben die Rechnungen
+
+
+def test_totals_distance_starts_with_the_odometer_readings(settings):
+    now = datetime(2026, 11, 24, 6, tzinfo=UTC)
+    sessions = [
+        _session("a", datetime(2026, 9, 29, 19, tzinfo=UTC), 50, 20.0),   # vor dem ersten Stand
+        _session("b", datetime(2026, 11, 23, 18, tzinfo=UTC), 30, 12.0),
+    ]
+    odo = _odometer(datetime(2026, 10, 20, tzinfo=UTC), now, 40.0)
+    d = build_dashboard(sessions=sessions, live={"values": {}, "units": {"odometer": "km"}},
+                        readings={"soc": [], "soc_last": None, "range_last": None, "odometer": odo},
+                        settings=settings, meta={}, now=now)
+    t = d["totals"]
+    assert t["distance"] == 35 * 40
+    assert t["distance_since"].startswith("2026-10-20")
+    assert t["per_100"] == round(12.0 / 1400 * 100, 2)
+
+
+def test_totals_without_odometer(settings):
+    now = datetime(2026, 11, 24, 6, tzinfo=UTC)
+    d = build_dashboard(sessions=[_session("a", now - timedelta(days=3), 30, 12.0)],
+                        live={"values": {}, "units": {}}, readings={}, settings=settings, meta={}, now=now)
+    assert d["totals"]["distance"] is None and d["totals"]["per_100"] is None
+
+
 def test_same_tesla_site_label_keeps_different_invoice_addresses_separate(settings):
     now = datetime(2026, 11, 7, 12, tzinfo=UTC)
     sessions = [

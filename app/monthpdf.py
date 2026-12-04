@@ -20,6 +20,7 @@ TEXT = {
         "home": "Laden zu Hause (Wallbox-Zähler, kein Beleg): {kwh} kWh, {cost}",
         "home_kwh": "Laden zu Hause (Wallbox-Zähler, kein Beleg): {kwh} kWh",
         "distance": "Gefahrene Strecke laut Kilometerstand: {dist} {unit}",
+        "per_100": " - {cost} und {kwh} kWh pro 100 {unit}",
         "invoices": "Anhang: {n} Rechnungen", "no_invoice": "Für {n} Ladungen liegt noch keine Rechnung vor.",
         "invoices_one": "Anhang: 1 Rechnung", "no_invoice_one": "Für 1 Ladung liegt noch keine Rechnung vor.",
         "multipass": "MultiPass",
@@ -33,6 +34,7 @@ TEXT = {
         "home": "Charging at home (wallbox meter, no receipt): {kwh} kWh, {cost}",
         "home_kwh": "Charging at home (wallbox meter, no receipt): {kwh} kWh",
         "distance": "Distance driven per odometer: {dist} {unit}",
+        "per_100": " - {cost} and {kwh} kWh per 100 {unit}",
         "invoices": "Attached: {n} invoices", "no_invoice": "{n} sessions have no invoice yet.",
         "invoices_one": "Attached: 1 invoice", "no_invoice_one": "1 session has no invoice yet.",
         "multipass": "MultiPass",
@@ -52,7 +54,7 @@ def _latin(text: str) -> str:
 
 def cover(month_key: str, sessions: list[dict], *, lang: str, tz, currency: str,
           home: dict | None = None, distance: float | None = None, unit: str = "km",
-          now: datetime | None = None) -> bytes:
+          per_100: float | None = None, kwh_per_100: float | None = None, now: datetime | None = None) -> bytes:
     money = lambda v: "" if v is None else i18n.money(lang, v, currency)  # noqa: E731
     num = lambda v, d=1: "" if v is None else i18n.num(lang, v, d)  # noqa: E731
     pdf = FPDF(orientation="P", unit="mm", format="A4")
@@ -114,7 +116,10 @@ def cover(month_key: str, sessions: list[dict], *, lang: str, tz, currency: str,
         pdf.multi_cell(0, 5, _latin(_t(lang, key, kwh=num(home["kwh"]), cost=money(home.get("cost")))),
                        new_x="LMARGIN", new_y="NEXT")
     if distance:
-        pdf.multi_cell(0, 5, _latin(_t(lang, "distance", dist=num(distance, 0), unit=unit)), new_x="LMARGIN", new_y="NEXT")
+        line = _t(lang, "distance", dist=num(distance, 0), unit=unit)
+        if per_100 is not None and kwh_per_100 is not None:
+            line += _t(lang, "per_100", cost=money(per_100), kwh=num(kwh_per_100), unit=unit)
+        pdf.multi_cell(0, 5, _latin(line), new_x="LMARGIN", new_y="NEXT")
     with_invoice = sum(1 for s in sessions if s.get("invoices"))
     pdf.multi_cell(0, 5, _latin(_t(lang, "invoices_one" if with_invoice == 1 else "invoices", n=with_invoice)),
                    new_x="LMARGIN", new_y="NEXT")

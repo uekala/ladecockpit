@@ -639,7 +639,8 @@ async def _month_report(month: str) -> tuple[bytes, str]:
         raise HTTPException(404, "No sessions in this month.")
     home = {"kwh": entry.get("home_kwh"), "cost": entry.get("home_cost")} if entry.get("home_kwh") else None
     cover = monthpdf.cover(month, chosen, lang=settings.lang, tz=settings.tz, currency=d.get("currency") or "EUR",
-                           home=home, distance=entry.get("distance"), unit=d.get("distance_unit") or "km", now=now)
+                           home=home, distance=entry.get("distance"), unit=d.get("distance_unit") or "km",
+                           per_100=entry.get("per_100"), kwh_per_100=entry.get("kwh_per_100"), now=now)
     pdfs = []
     if not settings.demo:
         for s in chosen:
@@ -653,7 +654,7 @@ async def _month_report(month: str) -> tuple[bytes, str]:
 
 
 # --- Jahresübersicht: eine Seite mit einer Zeile je Monat ------------------------------------------
-def _year_report(year: int) -> tuple[bytes, str]:
+async def _year_report(year: int) -> tuple[bytes, str]:
     if not 2000 <= year <= 2100:
         raise HTTPException(400, "Use a four-digit year.")
     now = datetime.now(UTC)
@@ -662,29 +663,40 @@ def _year_report(year: int) -> tuple[bytes, str]:
         raise HTTPException(404, "No sessions in this year.")
     start = datetime(year, 1, 1, tzinfo=settings.tz)
     end = datetime(year + 1, 1, 1, tzinfo=settings.tz)
-    home = None if settings.demo else analytics._home_sum(_home(start), start, end)
+    if settings.demo:
+        readings = demo.demo_readings(settings, sessions, now)
+        odometer, home_steps, unit = readings["odometer"], readings["home"], "km"
+    else:
+        # Etwas vor dem Jahr mitnehmen: Gibt es Stände davor, war der Kilometerstand das ganze Jahr da.
+        odometer = db.readings_since("odometer", start - timedelta(days=30))
+        home_steps = _home(start)
+        live = await _live() if ha.configured else {}
+        unit = analytics.distance_unit(live.get("units") or {})
+    home = analytics._home_sum(home_steps, start, end)
     currency = next((s["currency"] for s in sessions if s.get("currency")), "EUR")
     data = yearpdf.cover(year, sessions, lang=settings.lang, tz=settings.tz, currency=currency,
-                         home=home if home and home.get("kwh") else None, now=now)
+                         home=home if home.get("kwh") else None, odometer=odometer, home_steps=home_steps,
+                         unit=unit, now=now)
     return data, (f"ladekosten-{year}.pdf" if settings.lang == "de" else f"charging-{year}.pdf")
 
 
 @app.get("/api/year/{year}.pdf")
 async def year_report_pdf(year: int):
-    """Ladekosten eines Jahres: Ladungen, kWh, netto, MwSt., brutto und Gutschriften je Monat."""
-    data, name = _year_report(year)
+    """Ladekosten eines Jahres: Ladungen, kWh, netto, MwSt., brutto und Gutschriften je Monat, mit
+    Kilometerstand auch die Strecke und die Kosten pro 100 km."""
+    data, name = await _year_report(year)
     return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @app.get("/api/year/{year}/pages")
 async def year_report_pages(year: int):
-    data, name = _year_report(year)
+    data, name = await _year_report(year)
     return {"pages": pdfview.page_count(data), "name": name}
 
 
 @app.get("/api/year/{year}/page/{page}.png")
 async def year_report_page(year: int, page: int):
-    data, _ = _year_report(year)
+    data, _ = await _year_report(year)
     return _page_response(data, page)
 
 
