@@ -428,3 +428,6 @@ details[open] summary { margin-bottom: 10px; }
 .tone-legend { display: none; }
 footer { color: var(--mute); font-size: .8rem; display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: space-between; }
 
+
+/* Vorkonditionierung läuft */
+.car-cond b { color: var(--warn); }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.37.0 – 2026-12-04
+
+- Cockpit zeigt, wenn das Auto gerade den Akku vorheizt oder den Innenraum vorklimatisiert (aus der Tesla-Integration in Home Assistant).
+
 ## 0.36.0 – 2026-12-04
 
 - Handy-App (Android): Widget für den Startbildschirm mit Akku, Ladezustand, Monatskosten und nächstem Ladestopp. Die Home-Assistant-App ist unverändert.
