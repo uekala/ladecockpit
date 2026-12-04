@@ -122,3 +122,15 @@ footer { align-items: center; }
 section.folded { align-self: start; }
 section.folded > :not(.fold-head) { display: none !important; }
 @media print { section.folded > :not(.fold-head) { display: revert !important; } .fold-chev { display: none; } }
+
+/* --- Ladekurve ------------------------------------------------------------------------------------------ */
+.curve:empty { display: none; }
+.curve-fig { margin: 4px 0 0; }
+.curve-fig figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: .8rem; color: var(--mute); margin-bottom: 6px; }
+.curve-fig figcaption span:first-child { color: var(--ink); font-weight: 600; }
+.curve-fig svg { display: block; overflow: visible; }
+.curve-area { fill: var(--accent); opacity: .12; }
+.curve-kw { stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.curve-soc { stroke: var(--mute); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.curve-axis { display: flex; justify-content: space-between; font-size: .72rem; color: var(--mute); margin-top: 3px; }
+.curve-key::before { content: ""; display: inline-block; width: 14px; margin-right: 5px; vertical-align: middle; border-top: 1.5px dashed var(--mute); }

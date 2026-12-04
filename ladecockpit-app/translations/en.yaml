@@ -110,6 +110,9 @@ configuration:
   month_report:
     name: Monthly report
     description: On the first of the month a notification in Home Assistant with cost, distance and savings of the previous month. The event ladecockpit_month_report is always fired.
+  standby_alert:
+    name: Standby loss alert from (% a day)
+    description: If the car lost at least this much battery a day the last time it was parked (or woke up at least 8 times), there is a tip, a notification in Home Assistant and the event ladecockpit_standby_alert, with the main cause. 0 turns it off.
   multipass_min_price:
     name: MultiPass above price (€/kWh)
     description: A session whose site name does not look like a Supercharger ("Place, Country") and that cost more than this per kWh counts as MultiPass. Default 0.50. 0 turns the rule off.

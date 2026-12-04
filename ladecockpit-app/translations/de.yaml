@@ -110,6 +110,9 @@ configuration:
   month_report:
     name: Monatsbericht
     description: Am Monatsersten eine Benachrichtigung in Home Assistant mit Kosten, Strecke und Ersparnis des Vormonats. Das Event ladecockpit_month_report kommt immer.
+  standby_alert:
+    name: Standverlust-Alarm ab (% pro Tag)
+    description: Hat das Auto beim letzten Parken mindestens so viel Akku pro Tag verloren (oder ist es mindestens 8-mal aufgewacht), gibt es einen Tipp, eine Benachrichtigung in Home Assistant und das Event ladecockpit_standby_alert, mit dem Hauptverursacher. 0 schaltet ab.
   multipass_min_price:
     name: MultiPass ab Preis (€/kWh)
     description: Eine Ladung, deren Standortname nicht wie ein Supercharger aussieht („Ort, Land“) und die mehr als diesen Preis pro kWh gekostet hat, zählt als MultiPass. Standard 0,50. 0 schaltet die Regel ab.
