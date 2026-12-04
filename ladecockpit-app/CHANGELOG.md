@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.38.1 – 2026-12-04
+
+- Fehlerbehebung: 0.38.0 beantwortete jede Anfrage mit „500 Internal Server Error“, weil eine Bibliothek im Image nicht zu FastAPI passte. Behoben.
+
 ## 0.38.0 – 2026-12-04
 
 - Nur die Handy-App ändert sich (Testmodus „Tesla direkt, ohne Server“); die App in Home Assistant ist unverändert.
