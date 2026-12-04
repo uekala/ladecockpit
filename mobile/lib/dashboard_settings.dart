@@ -1,0 +1,365 @@
+// Die Texte werden zur Laufzeit nachgeschlagen (tr), Widgets mit ihnen können also nicht const sein.
+// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables, prefer_const_declarations, unnecessary_brace_in_string_interps
+part of 'main.dart';
+
+// Verbindungseinstellungen und die Zeile zum Verbindungsstand.
+
+extension _DashboardSettings on _DashboardPageState {
+  Future<void> _settings() async {
+    final urlController = TextEditingController(text: await _client.serverUrl ?? '');
+    final secondUrlController = TextEditingController(text: await _client.secondServerUrl ?? '');
+    final passwordController = TextEditingController(text: await _client.password ?? '');
+    if (!mounted) {
+      urlController.dispose();
+      secondUrlController.dispose();
+      passwordController.dispose();
+      return;
+    }
+    final hasSavedServer = urlController.text.trim().isNotEmpty;
+    final previousUrl = urlController.text.trim();
+    final showUpdateSwitch = _updates.supported;
+    var updateCheck = showUpdateSwitch && await _updates.enabled;
+    final showLockSwitch = await _lock.supported;
+    final lockBefore = showLockSwitch && await _lock.enabled;
+    var appLock = lockBefore;
+    if (!mounted) {
+      urlController.dispose();
+      secondUrlController.dispose();
+      passwordController.dispose();
+      return;
+    }
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (context) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+          title: Row(
+            children: [
+              Icon(Icons.dns_outlined, color: AppTheme.accentGreen, size: 22),
+              SizedBox(width: 10),
+              Expanded(child: Text(tr('Serververbindung'))),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: (hasSavedServer ? AppTheme.accentGreen : AppTheme.accentTeal)
+                        .withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppTheme.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        hasSavedServer ? Icons.check_circle_outline : Icons.info_outline,
+                        color: hasSavedServer ? AppTheme.accentGreen : AppTheme.accentTeal,
+                        size: 19,
+                      ),
+                      SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          hasSavedServer
+                              ? tr('Eine Serveradresse ist auf diesem Gerät hinterlegt.')
+                              : tr('Hinterlege die Adresse deines Ladecockpit-Servers.'),
+                          style: TextStyle(fontSize: 12, height: 1.35),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 18),
+                Text(tr('SERVERZUGRIFF'),
+                  style: TextStyle(
+                    color: AppTheme.accentGreen,
+                    fontSize: 10,
+                    letterSpacing: 1.1,
+                    fontWeight: FontWeight.w800,
+                  )),
+                SizedBox(height: 8),
+                TextField(
+                  controller: urlController,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.next,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    prefixIcon: Icon(Icons.link_rounded),
+                    labelText: tr('Externe Adresse (unterwegs)'),
+                    hintText: 'https://ladecockpit.example:8077',
+                    helperText: tr('Adresse mit Port, z. B. über Tailscale. Ohne interne Adresse genügt auch die im Heimnetz.'),
+                    helperMaxLines: 2,
+                  ),
+                ),
+                SizedBox(height: 12),
+                TextField(
+                  key: ValueKey('second-url-field'),
+                  controller: secondUrlController,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.next,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    prefixIcon: Icon(Icons.alt_route_rounded),
+                    labelText: tr('Interne Adresse (Heimnetz, optional)'),
+                    hintText: 'http://192.168.178.30:8077',
+                    helperText: tr('Die Adresse im Heimnetz, z. B. http://192.168.178.30:8077. Die App erkennt selbst, wo du bist: im WLAN nimmt sie die interne, über mobile Daten die externe und wechselt, wenn eine nicht antwortet.'),
+                    helperMaxLines: 4,
+                  ),
+                ),
+                SizedBox(height: 16),
+                Text(tr('ANMELDUNG'),
+                  style: TextStyle(
+                    color: AppTheme.accentGreen,
+                    fontSize: 10,
+                    letterSpacing: 1.1,
+                    fontWeight: FontWeight.w800,
+                  )),
+                SizedBox(height: 8),
+                TextField(
+                  controller: passwordController,
+                  obscureText: true,
+                  textInputAction: TextInputAction.done,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    prefixIcon: Icon(Icons.lock_outline_rounded),
+                    labelText: tr('App-Passwort'),
+                    helperText: tr('Optional – nur wenn dein Server ein Passwort verlangt'),
+                    helperMaxLines: 2,
+                  ),
+                ),
+                if (showUpdateSwitch) ...[
+                  SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: updateCheck,
+                    onChanged: (value) => setDialogState(() => updateCheck = value),
+                    title: Text(tr('Nach Updates suchen')),
+                    subtitle: Text(
+                      tr('Fragt beim Start bei GitHub nach der neuesten Version. Es werden keine Ladedaten übertragen.'),
+                      style: TextStyle(fontSize: 11, height: 1.35),
+                    ),
+                  ),
+                ],
+                if (showLockSwitch)
+                  SwitchListTile(
+                    key: ValueKey('app-lock-switch'),
+                    contentPadding: EdgeInsets.zero,
+                    value: appLock,
+                    onChanged: (value) => setDialogState(() => appLock = value),
+                    title: Text(tr('App sperren')),
+                    subtitle: Text(
+                      tr('Fragt beim Öffnen nach Fingerabdruck, Gesicht oder der Geräte-PIN.'),
+                      style: TextStyle(fontSize: 11, height: 1.35),
+                    ),
+                  ),
+                SizedBox(height: 10),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.shield_outlined, size: 16, color: AppTheme.textSecondary),
+                    SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        tr('Die Zugangsdaten werden geschützt auf diesem Gerät gespeichert. Die Verbindung erfolgt direkt zu deinem Server.'),
+                        style: TextStyle(color: AppTheme.textSecondary, fontSize: 11, height: 1.35),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(tr('Abbrechen')),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(context, true),
+              icon: Icon(Icons.save_outlined, size: 18),
+              label: Text(tr('Speichern & verbinden')),
+            ),
+          ],
+        )),
+      );
+      if (saved == true) {
+        if (showUpdateSwitch) await _updates.setEnabled(updateCheck);
+        if (showLockSwitch && appLock != lockBefore) {
+          // Beide Richtungen fragen zuerst das Handy: Die Sperre wird nur eingeschaltet,
+          // wenn sie funktioniert, und nur ihr Besitzer kann sie abschalten.
+          if (await _lock.unlock(tr('Ladecockpit entsperren'))) await _lock.setEnabled(appLock);
+        }
+        await _client.saveConnection(urlController.text, passwordController.text,
+            secondUrl: secondUrlController.text);
+        if (urlController.text.trim() != previousUrl) {
+          // Ein anderer Server: Seine Zahlen dürfen sich nicht mit den alten mischen.
+          await _cache.clear();
+          if (mounted) _update(() => _data = null);
+        }
+        await _load();
+      }
+    } finally {
+      urlController.dispose();
+      secondUrlController.dispose();
+      passwordController.dispose();
+    }
+  }
+
+  Widget _connectionStatus() {
+    final setup = _map(_data?['setup']) ?? {};
+    final sync = _map(_data?['sync']) ?? {};
+    final teslaConfigured = setup['tesla_configured'] == true;
+    final teslaConnected = setup['tesla_connected'] == true;
+    final teslaError = setup['tesla_auth_error']?.toString();
+    final haConfigured = setup['ha_configured'] == true;
+    final haOk = setup['ha_ok'] == true;
+    final haError = setup['ha_error']?.toString();
+    final syncError = sync['error']?.toString();
+    final problem = sync['problem']?.toString();
+    final vehicleStatus = _map(_data?['status']) ?? {};
+    final socSource = vehicleStatus['soc_source']?.toString();
+    final hasVehicleReading = vehicleStatus['soc'] is num;
+    final vehicleDataLabel = !hasVehicleReading
+        ? tr('Keine Fahrzeugdaten')
+        : socSource == 'live' ? tr('Fahrzeugdaten live') : tr('Letzter Stand');
+    final vehicleDataColor = !hasVehicleReading
+        ? AppTheme.textSecondary
+        : socSource == 'live' ? AppTheme.accentGreen : AppTheme.warning;
+    final hasTeslaError = teslaError != null && teslaError.isNotEmpty;
+    final hasSyncError = syncError != null && syncError.isNotEmpty;
+
+    final teslaLabel = !teslaConfigured
+        ? tr('Einrichtung fehlt')
+        : teslaConnected ? tr('Verbunden') : tr('Nicht verbunden');
+    final teslaColor = teslaConnected ? AppTheme.accentGreen : AppTheme.warning;
+    final teslaHint = !teslaConfigured
+        ? tr('Tesla-Zugang muss zuerst auf dem Ladecockpit-Server eingerichtet werden.')
+        : !teslaConnected && !hasTeslaError
+            ? tr('Der Tesla-Zugang ist eingerichtet, aktuell besteht aber keine Verbindung.')
+            : null;
+    final haLabel = !haConfigured
+        ? tr('Nicht eingerichtet · optional')
+        : haOk ? tr('Verbunden') : tr('Nicht erreichbar');
+    final haHint = haConfigured && !haOk && (haError == null || haError.isEmpty)
+        ? tr('Home Assistant ist eingerichtet, antwortet aktuell aber nicht.')
+        : null;
+    final haColor = !haConfigured || haOk ? AppTheme.accentGreen : AppTheme.warning;
+    final hasProblem = !teslaConnected || (haConfigured && !haOk) ||
+        hasTeslaError || hasSyncError;
+    final summaryColor = hasProblem ? AppTheme.warning : AppTheme.accentGreen;
+    final summaryLabel = hasProblem ? tr('Verbindung prüfen') : tr('Alles verbunden');
+
+    return Card(
+      margin: EdgeInsets.only(bottom: 14),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          key: PageStorageKey<String>('connections'),
+          initiallyExpanded: false,
+          tilePadding: EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          childrenPadding: EdgeInsets.fromLTRB(16, 0, 16, 14),
+          leading: Icon(
+            hasProblem ? Icons.cloud_off_outlined : Icons.cloud_done_outlined,
+            color: summaryColor,
+          ),
+          title: Text(tr('Verbindungen'),
+            style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Row(
+            children: [
+              Container(width: 7, height: 7, decoration: BoxDecoration(
+                color: summaryColor, shape: BoxShape.circle)),
+              SizedBox(width: 7),
+              Expanded(child: Text(summaryLabel,
+                style: TextStyle(color: summaryColor, fontSize: 12))),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: vehicleDataColor.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(vehicleDataLabel,
+                  style: TextStyle(color: vehicleDataColor, fontSize: 10,
+                    fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+          children: [
+            Row(
+              children: [
+                Expanded(child: _statusLine(
+                  teslaConnected ? Icons.check_circle : Icons.cloud_off,
+                  tr('Tesla'), teslaLabel, color: teslaColor)),
+                IconButton(
+                  tooltip: tr('Status aktualisieren'),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _loading ? null : _load,
+                  icon: Icon(Icons.refresh, size: 19),
+                ),
+              ],
+            ),
+            // Fahrzeugdaten-Frische steht bereits kompakt in der Zusammenfassung
+            // und im Fahrzeug-Header; hier bleiben nur Verbindungsdetails.
+            if (teslaHint != null)
+              Padding(
+                padding: EdgeInsets.only(left: 28, bottom: 5),
+                child: Text(teslaHint,
+                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 11, height: 1.35)),
+              ),
+            if (hasTeslaError)
+              Padding(
+                padding: EdgeInsets.only(left: 28, bottom: 5),
+                child: Text(trf('Tesla-Fehler: {0}', [teslaError]),
+                  style: TextStyle(color: AppTheme.warning, fontSize: 12, height: 1.35)),
+              ),
+            _statusLine(
+              !haConfigured || haOk ? Icons.home_outlined : Icons.warning_amber_rounded,
+              tr('Home Assistant'), haLabel, color: haColor),
+            if (haHint != null)
+              Padding(
+                padding: EdgeInsets.only(left: 28, bottom: 5),
+                child: Text(haHint,
+                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 11, height: 1.35)),
+              ),
+            if (haConfigured && !haOk && haError != null && haError.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.only(left: 28, bottom: 5),
+                child: Text(trf('Home-Assistant-Fehler: {0}', [haError]),
+                  style: TextStyle(color: AppTheme.warning, fontSize: 12, height: 1.35)),
+              ),
+            Divider(height: 18),
+            _statusLine(Icons.history, tr('Letzte Synchronisation'), _dateTimeLabel(sync['last'])),
+            _statusLine(Icons.download_done,
+              tr('Letzter erfolgreicher App-Abruf'), _fetchTimeLabel(_lastSuccessfulFetch)),
+            if (sync['next'] != null)
+              _statusLine(Icons.schedule, tr('Nächste Synchronisation'), _dateTimeLabel(sync['next'])),
+            if (hasSyncError)
+              Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.error_outline, color: AppTheme.warning, size: 18),
+                    SizedBox(width: 8),
+                    Expanded(child: Text(syncError,
+                      style: TextStyle(color: AppTheme.warning, fontSize: 12))),
+                  ],
+                ),
+              ),
+            if (!hasSyncError && problem != null && problem.isNotEmpty && problem != 'None')
+              Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text(trf('Hinweis: {0}', [problem]),
+                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

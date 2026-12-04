@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.33.0 – 2026-12-04
+
+- Seltene Bereiche der Web-App (Akku-Gesundheit, Temperatur, Jahreszeiten, Rekorde, Fahrten, Vorjahr, Abgleich) sind zugeklappt, bis du sie öffnest; die Wahl bleibt gespeichert. Handy-App: Wischen wechselt die Tabs, und der Monat steht im Auto-Block auf dem ersten Bildschirm.
+
 ## 0.32.0 – 2026-12-04
 
 - Jahresübersicht mit gefahrener Strecke und Kosten pro 100 km je Monat und fürs Jahr; Monats-PDF mit Kosten und kWh pro 100 km. Die Gesamtwerte (Handy-App *Gesamt*, Web-App *Alle Ladungen*) zeigen die Strecke seit der ersten Ladung und was 100 km gekostet haben.

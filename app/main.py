@@ -38,6 +38,7 @@ from . import (
     pdfview,
     stations,
     stats,
+    web,
     yearpdf,
 )
 from .analytics import build_dashboard
@@ -175,9 +176,9 @@ _SHELL = (
 
 @app.get("/", include_in_schema=False)
 async def index():
-    # index.html enthält nur den Seiteninhalt (dieselbe Datei dient auch als eigenständige Vorschau),
-    # deshalb werden Doctype und Viewport hier ergänzt.
-    body = (STATIC / "index.html").read_text(encoding="utf-8")
+    # Die Seite (app/static/web) enthält nur den Seiteninhalt (dieselbe Seite dient auch als
+    # eigenständige Vorschau), deshalb werden Doctype und Viewport hier ergänzt.
+    body = web.page()
     return Response(_SHELL.format(lang=settings.lang) + body, media_type="text/html; charset=utf-8",
                     headers={"Cache-Control": "no-cache"})
 

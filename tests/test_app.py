@@ -7,6 +7,7 @@ import yaml
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.web import build as build_page
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -97,7 +98,7 @@ def test_book_invoice_text_fits_the_input_text():
 
 
 def test_map_link_is_big_enough_to_tap_on_a_phone():
-    html = (ROOT / "app/static/index.html").read_text(encoding="utf-8")
+    html = build_page()
     phone = re.findall(r"@media \(max-width: 560px\) \{[^\n]*\.map-link \{([^}]*)\}", html)
     assert len(phone) == 2                                   # both looks
     for rule in phone:
@@ -107,7 +108,7 @@ def test_map_link_is_big_enough_to_tap_on_a_phone():
 def test_name_stays_without_tesla_and_subtitle_names_the_models():
     # Fleet-API-Vereinbarung § 7: „Tesla“ nie im Namen der App. § 14.4: als
     # Kompatibilitätshinweis zusammen mit den Modellnamen ist es erlaubt.
-    html = (ROOT / "app/static/index.html").read_text(encoding="utf-8")
+    html = build_page()
     assert "<title>Ladecockpit</title>" in html
     assert 'tagline: "Ladekosten und Rechnungen für Tesla Model S, 3, X und Y"' in html
     assert 'tagline: "Charging costs and invoices for Tesla Model S, 3, X and Y"' in html
@@ -116,3 +117,22 @@ def test_name_stays_without_tesla_and_subtitle_names_the_models():
     assert "for Tesla Model S, 3, X and Y" in addon["description"]
     manifest = json.loads((ROOT / "custom_components/ladecockpit/manifest.json").read_text())
     assert "tesla" not in manifest["name"].lower()
+
+
+def test_rare_sections_fold_and_remember_the_choice():
+    """0.33.0: seltene Bereiche zu, bis man sie öffnet; Sprungleiste und Tipps öffnen ihr Ziel."""
+    page = build_page()
+    for heading in ("h-health", "h-climate", "h-season", "h-records", "h-driving", "h-yoy", "h-rec"):
+        assert f'"{heading}"' in page.split("const FOLDED_FIRST = [", 1)[1].split("]", 1)[0]
+    assert "localStorage.setItem(FOLD_KEY" in page
+    assert "applyFolds();\n    renderJump();" in page
+    assert page.count("unfold(el);") == 2                       # Sprungleiste und Tipps
+    assert "section.folded > :not(.fold-head) { display: none !important; }" in page
+
+
+def test_page_is_assembled_from_its_parts():
+    from app import web
+    page = web.page()
+    assert "@include" not in page
+    assert page.count('<script type="application/json" id="preview-data"></script>') == 1
+    assert page.rstrip().endswith("})();\n</script>")

@@ -1,0 +1,456 @@
+  // --- Alle Exporte und die Sicherung an einem Ort ---------------------------------------------
+  function exportsPanel(d) {
+    if (offline() || !(d.sessions || []).length) return "";
+    const months = (d.monthly || []).filter((m) => m.sessions).reverse();
+    const monthName = (key) => fmtDate(key + "-15T12:00:00Z", { month: "long", year: "numeric" });
+    const live = d.mode === "live" && !state.preview;
+    return `<section class="panel" aria-labelledby="h-ex">
+      <div><span class="eyebrow">${T("exEyebrow")}</span><h2 id="h-ex">${T("exTitle")}</h2></div>
+      <div class="ex-grid">
+        <div><h3>${T("exAll")}</h3><div class="exports">
+          <a href="api/export.csv" data-download target="_blank" rel="noopener">${T("csvAll")}</a>
+          ${live ? `<a href="api/backup.zip" data-download target="_blank" rel="noopener">${T("backupDownload")}</a>
+          <button class="link-btn" id="btn-restore" type="button">${T("backupRestore")}</button>
+          <input type="file" id="restore-file" accept=".zip,application/zip" hidden>` : ""}
+        </div>${live ? `<p class="sub" style="margin:6px 0 0">${T("backupHint")}</p>` : ""}</div>
+        ${(d.years || []).length ? `<div><h3>${T("exYears")}</h3><div class="exports">${d.years.map((y) => `<a href="api/year/${y}.pdf" data-view="api/year/${y}" target="_blank" rel="noopener">${esc(T("exYear", { year: y }))}</a>`).join("")}</div></div>` : ""}
+        ${months.length ? `<div><h3>${T("exMonths")}</h3><div class="ex-months">${months.map((m) => `<div><span>${esc(monthName(m.key))}</span><span class="links">
+          <a href="api/report/${m.key}.pdf" data-view="api/report/${m.key}" target="_blank" rel="noopener">${T("exReport")}</a>
+          <a href="api/invoices/${m.key}.zip" data-download target="_blank" rel="noopener">${T("exInvoices")}</a></span></div>`).join("")}</div></div>` : ""}
+      </div>
+    </section>`;
+  }
+
+  function bandLabel(b) {
+    if (b.from == null) return T("bandBelow", { hi: num(b.to, 0) });
+    if (b.to == null) return T("bandAbove", { lo: num(b.from, 0) });
+    return T("bandRange", { lo: num(b.from, 0), hi: num(b.to, 0) });
+  }
+
+  function sparkline(values) {
+    if (values.length < 2) return "";
+    const w = 260, h = 46, lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+    const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - 4 - ((v - lo) / span) * (h - 8)}`).join(" ");
+    const area = dynamic() ? `<defs><linearGradient id="spark-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs><polygon class="spark-area" points="0,${h} ${pts} ${w},${h}"/>` : "";
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" aria-hidden="true" style="margin-top:10px">${area}<polyline class="spark-line" points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+  }
+
+  function healthPanel(d) {
+    const h = d.battery_health;
+    if (!h) return "";
+    let delta = T("healthWait");
+    if (h.change_pct != null) {
+      delta = T("healthSince", { d: fmtDate(h.since + "T12:00:00Z", { day: "2-digit", month: "2-digit", year: "numeric" }), sign: h.change_pct > 0 ? "+" : h.change_pct < 0 ? "−" : "±", p: num(Math.abs(h.change_pct), 1) });
+    }
+    const line = (lbl, val) => `<div class="line"><span class="lbl">${lbl}</span><span class="dots"></span><span class="val">${val}</span></div>`;
+    return `<section class="panel" aria-labelledby="h-health">
+      <div><span class="eyebrow">${T("health")}</span><h2 id="h-health">${T("healthTitle")}</h2></div>
+      <div class="month-total"><div class="big">${num(h.range_at_100, 0)} ${unit()}</div><span class="delta">${esc(delta)}</span></div>
+      ${sparkline((h.weeks || []).map((w) => w.value))}
+      <p class="sub">${esc(T("healthSub", { n: h.samples }))}</p>
+      ${h.dc_share != null ? `<div class="compare">${line(esc(T("dcShare")), num(h.dc_share, 0) + " %")}</div>` : ""}
+    </section>`;
+  }
+
+  function climatePanel(d) {
+    const c = d.climate;
+    if (!c) return "";
+    const tip = (d.insights || []).find((i) => i.kind === "climate");
+    return `<section class="panel" aria-labelledby="h-climate">
+      <div><span class="eyebrow">${T("climate")}</span><h2 id="h-climate">${T("climateTitle")}</h2></div>
+      <div class="scroll"><table>
+        <thead><tr><th>${T("thTemp")}</th><th class="n">${T("thDays")}</th><th class="n">${unit()}</th><th class="n">${T("thPct", { unit: unit() })}</th><th class="n">${T("thKwh100", { unit: unit() })}</th></tr></thead>
+        <tbody>${c.bands.map((b) => `<tr><td>${esc(bandLabel(b))}</td><td class="n">${b.days}</td><td class="n">${num(b.distance, 0)}</td><td class="n">${num(b.pct_per_100, 1)}</td><td class="n">${b.kwh_per_100 == null ? "–" : num(b.kwh_per_100, 1)}</td></tr>`).join("")}</tbody>
+      </table></div>
+      ${tip ? `<div class="tip">${ico.bolt}<span>${esc(tip.text)}</span></div>` : ""}
+      <p class="sub">${T("climateSub")}</p>
+    </section>`;
+  }
+
+  function standbyPanel(d) {
+    const s = d.standby;
+    if (!s) return "";
+    const tip = (d.insights || []).find((i) => i.kind === "standby");
+    const line = (lbl, val) => `<div class="line"><span class="lbl">${lbl}</span><span class="dots"></span><span class="val">${val}</span></div>`;
+    const period = (p) => p ? `${esc(dShort(p.end))} · ${esc(T("standbyPeriod", { h: num(p.hours, 0), p: num(p.pct, 1) }))}` : "–";
+    return `<section class="panel" aria-labelledby="h-standby">
+      <div><span class="eyebrow">${T("standby")}</span><h2 id="h-standby">${T("standbyTitle")}</h2></div>
+      <div class="month-total"><div class="big">${num(s.pct_day, 1)} %</div><span class="delta">${T("standbyPerDay")}</span></div>
+      <div class="compare">
+        ${s.kwh_day != null ? line(T("standbyKwhDay"), num(s.kwh_day, 2) + " kWh") : ""}
+        ${s.cost_month != null ? line(T("standbyCostMonth"), money(s.cost_month)) : ""}
+        ${line(T("standbyWorst"), period(s.worst))}
+        ${line(T("standbyLast"), period(s.last))}
+      </div>
+      ${drainBlock(s.drain)}
+      ${tip ? `<div class="tip">${ico.bolt}<span>${esc(tip.text)}</span></div>` : ""}
+      <p class="sub">${esc(T("standbySub", { days: s.days, n: s.periods, h: num(s.hours, 0), corr: T(s.corrected ? "standbyCorr" : "standbyNoCorr", { unit: unit() }) }))}</p>
+    </section>`;
+  }
+
+  function drainBlock(dr) {
+    if (!dr) return "";
+    const miss = (dr.missing || []).filter((k) => k !== "precondition" || !(dr.missing || []).includes("climate"));
+    const src = dr.sources || {};
+    const missText = miss.length ? `<p class="sub">${esc(T("drainMissing", { list: miss.map((k) => T("drainState_" + k) + (src[k] ? ` (${src[k].entity})` : "")).join(", ") }))}</p>` : "";
+    if (dr.source === "none") return `<h3>${T("drainTitle")}</h3><p class="sub">${esc(T(Object.keys(src).length ? "drainTooLittle" : "drainNone", { need: 3, n: 0 }))}</p>${missText}`;
+    if (dr.source === "too_little") return `<h3>${T("drainTitle")}</h3><p class="sub">${esc(T("drainTooLittle", { need: dr.need, n: dr.periods }))}</p>${missText}`;
+    const parts = (dr.parts || []).filter((x) => x.share >= 0.01);
+    const max = Math.max(...parts.map((x) => x.share), 0.01);
+    const rows = parts.map((x) => {
+      const val = x.kwh_day != null ? T("drainKwh", { kwh: num(x.kwh_day, 2) }) : T("drainPct", { p: num(x.pct_day, 1) });
+      return `<div class="drain-row" style="margin:.45rem 0">
+        <div style="display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap"><span>${esc(T("drain_" + x.key))}</span><span style="font-family:var(--f-num);margin-left:auto">${num(x.share * 100, 0)} % · ${esc(val)}</span></div>
+        <div role="presentation" style="height:8px;border-radius:4px;background:var(--sunk);overflow:hidden"><div style="height:100%;width:${(x.share / max * 100).toFixed(1)}%;background:${x.key === "sleep" ? "var(--mute)" : x.key === "unknown" ? "var(--line)" : "var(--accent)"}"></div></div>
+        <div class="sub" style="margin:.15rem 0 0;font-size:.85em">${esc(T("drainHours", { h: num(x.hours_day, 1) }))}${x.measured_kw != null ? " · " + esc(T("drainMeasured", { kw: num(x.measured_kw, 1) })) : ""}${x.cost_month != null ? " · " + esc(T("drainCost", { c: money(x.cost_month) })) : ""}</div>
+      </div>`;
+    }).join("");
+    const recent = (dr.recent || []).map((p) => `<tr><td>${esc(dShort(p.end))}</td><td class="n">${num(p.hours, 0)} h</td><td class="n">−${num(p.pct, 1)} %</td><td class="n">${num(p.awake, 1)} h</td><td class="n">${num(p.sentry, 1)} h</td><td class="n">${num(p.climate + p.heater, 1)} h</td><td class="n">${p.wakes}×</td></tr>`).join("");
+    return `<h3>${T("drainTitle")}</h3>
+      <div class="drain">${rows}</div>
+      <p class="sub">${esc(T("drainWakes", { n: num(dr.wakes_day, 1) }))}</p>
+      ${recent ? `<details><summary>${T("drainRecent")}</summary><div class="scroll"><table>
+        <thead><tr><th>${T("thParked")}</th><th class="n">h</th><th class="n">${T("thLoss")}</th><th class="n">${T("thAwake")}</th><th class="n">${T("thSentry")}</th><th class="n">${T("thClimate")}</th><th class="n">${T("thWakes")}</th></tr></thead>
+        <tbody>${recent}</tbody></table></div></details>` : ""}
+      <p class="sub">${esc(T(dr.source === "learned" ? "drainLearned" : "drainEstimate", { n: dr.source === "learned" ? dr.periods : 10 }))}</p>
+      ${missText}`;
+  }
+
+  function yoyPanel(d) {
+    const y = d.yoy;
+    if (!y) return "";
+    const chg = (v, lowerIsBetter) => {
+      if (v == null) return "–";
+      const color = v === 0 ? "" : (v < 0) === lowerIsBetter ? "color:var(--good)" : "color:var(--bad)";
+      return `<span style="${color}">${v > 0 ? "+" : v < 0 ? "−" : "±"}${num(Math.abs(v), 0)} %</span>`;
+    };
+    const rows = [["cost", "yoyCost", money, true], ["kwh", "yoyKwh", (v) => num(v, 0) + " kWh", null],
+      ["sessions", "yoySessions", (v) => num(v, 0), null], ["avg_price", "yoyPrice", ppk, true],
+      ["distance", "yoyDist", (v) => num(v, 0) + " " + unit(), null], ["kwh_per_100", "yoyKwh100", (v) => num(v, 1), true],
+      ["per_100", "yoyCost100", money, true]];
+    const table = (key, title) => {
+      const p = y[key];
+      if (!p) return "";
+      const body = rows.filter(([f]) => p.now[f] != null || p.before[f] != null).map(([f, lbl, fmt, low]) =>
+        `<tr><td>${esc(T(lbl, { unit: unit() }))}</td><td class="n">${p.before[f] == null ? "–" : fmt(p.before[f])}</td><td class="n">${p.now[f] == null ? "–" : fmt(p.now[f])}</td><td class="n">${low == null ? (p.change[f] == null ? "–" : `${p.change[f] > 0 ? "+" : p.change[f] < 0 ? "−" : "±"}${num(Math.abs(p.change[f]), 0)} %`) : chg(p.change[f], low)}</td></tr>`).join("");
+      return `<h3>${T(title)}</h3><div class="scroll"><table>
+        <thead><tr><th>${T("thMetric")}</th><th class="n">${p.prev_year}</th><th class="n">${p.year}</th><th class="n">${T("thChange")}</th></tr></thead>
+        <tbody>${body}</tbody></table></div>`;
+    };
+    return `<section class="panel" aria-labelledby="h-yoy">
+      <div><span class="eyebrow">${T("yoy")}</span><h2 id="h-yoy">${T("yoyTitle")}</h2></div>
+      ${table("month", "yoyMonth")}${table("year", "yoyYear")}
+      <p class="sub">${T("yoySub")}</p>
+    </section>`;
+  }
+
+  function recordsPanel(d) {
+    const r = d.records;
+    if (!r) return "";
+    const isNew = (id) => (r.new || []).includes(id) ? ` <span class="chip info">${T("recNew")}</span>` : "";
+    const monthName = (k) => fmtDate(k + "-15T12:00:00Z", { month: "long", year: "numeric" });
+    const day = (iso) => fmtDate(iso, { day: "2-digit", month: "2-digit", year: "numeric" });
+    const place = (x) => x.site ? ` · ${esc(x.site)}` : "";
+    const items = [
+      ["cheapest", "recCheapest", (x) => ppk(x.value), (x) => day(x.date) + place(x)],
+      ["fastest", "recFastest", (x) => "Ø " + num(x.value, 0) + " kW", (x) => day(x.date) + place(x)],
+      ["biggest", "recBiggest", (x) => num(x.value, 1) + " kWh", (x) => day(x.date) + place(x)],
+      ["priciest", "recPriciest", (x) => ppk(x.value), (x) => day(x.date) + place(x)],
+      ["longest_day", "recLongestDay", (x) => num(x.value, 0) + " " + unit(), (x) => day(x.date + "T12:00:00Z")],
+      ["most_km_month", "recMostKm", (x) => num(x.value, 0) + " " + unit(), (x) => monthName(x.month)],
+      ["efficient_month", "recEfficient", (x) => num(x.value, 1) + " kWh / 100 " + unit(), (x) => monthName(x.month)],
+      ["cheapest_month", "recCheapestMonth", (x) => money(x.value) + " / 100 " + unit(), (x) => monthName(x.month)],
+    ].filter(([id]) => r[id]);
+    if (!items.length) return "";
+    const tip = (d.insights || []).find((i) => i.kind === "record");
+    return `<section class="panel" aria-labelledby="h-records">
+      <div><span class="eyebrow">${T("records")}</span><h2 id="h-records">${T("recordsTitle")}</h2></div>
+      <div class="scroll"><table><tbody>${items.map(([id, lbl, val, when]) =>
+        `<tr><td>${esc(T(lbl, { unit: unit() }))}${isNew(id)}<div class="sub">${when(r[id])}</div></td><td class="n">${val(r[id])}</td></tr>`).join("")}</tbody></table></div>
+      ${tip ? `<div class="tip">${ico.bolt}<span>${esc(tip.text)}</span></div>` : ""}
+      <p class="sub">${T("recordsSub", { unit: unit() })}</p>
+    </section>`;
+  }
+
+  function drivingPanel(d) {
+    const g = d.driving;
+    if (!g) return "";
+    const line = (lbl, val) => `<div class="line"><span class="lbl">${lbl}</span><span class="dots"></span><span class="val">${val}</span></div>`;
+    const bar = (share) => `<div class="meter" style="min-width:60px"><i style="width:${Math.round((share || 0) * 100)}%"></i></div>`;
+    const wd = (i) => new Intl.DateTimeFormat(locale(), { weekday: "short" }).format(new Date(Date.UTC(2024, 0, 1 + i, 12)));
+    const maxDay = Math.max(...g.by_weekday.map((w) => w.share || 0), 0.0001);
+    const maxSlot = Math.max(...g.by_slot.map((w) => w.share || 0), 0.0001);
+    const slotName = Object.fromEntries((d.slots || []).map((s) => [s.id, `${s.label} (${s.range})`]));
+    const lenName = { short: "drShort", city: "drCity", regional: "drRegional", long: "drLong" };
+    return `<section class="panel" aria-labelledby="h-driving">
+      <div><span class="eyebrow">${T("driving")}</span><h2 id="h-driving">${T("drivingTitle")}</h2></div>
+      <div class="compare">
+        ${line(T("drPerDay"), num(g.per_day, 0) + " " + unit())}
+        ${line(T("drDrivingDays"), num(g.driving_days_share * 100, 0) + " %")}
+        ${line(T("drTrips"), num(g.trips_per_week, 1))}
+        ${g.trip_median != null ? line(T("drTripMedian"), num(g.trip_median, 0) + " " + unit()) : ""}
+        ${g.longest_trip ? line(T("drLongest"), `${num(g.longest_trip.km, 0)} ${unit()} · ${esc(fmtDate(g.longest_trip.date, { day: "2-digit", month: "2-digit" }))}`) : ""}
+      </div>
+      <h3>${T("drByDay")}</h3>
+      <div class="scroll"><table>
+        <thead><tr><th></th><th class="n">${T("thAvgDay")}</th><th>${T("thShare")}</th></tr></thead>
+        <tbody>${g.by_weekday.map((w) => `<tr><td>${esc(wd(w.day))}</td><td class="n">${w.km == null ? "–" : num(w.km, 0) + " " + unit()}</td><td>${bar((w.share || 0) / maxDay)}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <h3>${T("drBySlot")}</h3>
+      <div class="scroll"><table>
+        <tbody>${g.by_slot.map((s) => `<tr><td>${esc(slotName[s.id] || s.id)}</td><td class="n">${num(s.share * 100, 0)} %</td><td>${bar(s.share / maxSlot)}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <h3>${T("drByLength")}</h3>
+      <div class="scroll"><table>
+        <thead><tr><th></th><th class="n">${T("thTrips")}</th><th class="n">${unit()}</th><th class="n">${T("thShare")}</th></tr></thead>
+        <tbody>${g.buckets.map((b) => `<tr><td>${esc(T(lenName[b.id], { unit: unit() }))}</td><td class="n">${b.trips}</td><td class="n">${num(b.km, 0)}</td><td class="n">${b.share_km == null ? "–" : num(b.share_km * 100, 0) + " %"}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <p class="sub">${T("drivingSub", { days: g.days })}</p>
+    </section>`;
+  }
+
+  function seasonPanel(d) {
+    const c = d.seasons;
+    if (!c) return "";
+    const tip = (d.insights || []).find((i) => i.kind === "season");
+    const name = { winter: T("seasonWinter"), summer: T("seasonSummer") };
+    const dash = (v, f) => (v == null ? "–" : f(v));
+    const row = (s) => `<tr><td>${esc(name[s.id])}${s.id === c.current ? ` <span class="chip info">${T("seasonNow")}</span>` : ""}</td>
+      <td class="n">${num(s.distance, 0)}</td>
+      ${s.kwh_per_100 == null ? `<td colspan="2" class="sub" style="text-align:right">${T("seasonWait")}</td>` : `<td class="n">${num(s.kwh_per_100, 1)}</td><td class="n">${dash(s.per_100, money)}</td>`}</tr>`;
+    const qName = { winter: T("quarterWinter"), spring: T("quarterSpring"), summer: T("quarterSummer"), autumn: T("quarterAutumn") };
+    const qRow = (s) => `<tr><td>${esc(qName[s.id])}${s.id === c.current_quarter ? ` <span class="chip info">${T("seasonNow")}</span>` : ""}</td>
+      <td class="n">${num(s.distance, 0)}</td>
+      ${s.kwh_per_100 == null ? `<td colspan="2" class="sub" style="text-align:right">${T("seasonWait")}</td>` : `<td class="n">${num(s.kwh_per_100, 1)}</td><td class="n">${dash(s.per_100, money)}</td>`}</tr>`;
+    const quarters = (c.quarters || []).length ? `<h3>${T("quarterTitle")}</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>${T("thQuarter")}</th><th class="n">${unit()}</th><th class="n">${T("thKwh100", { unit: unit() })}</th><th class="n">${T("thCost100")}</th></tr></thead>
+        <tbody>${c.quarters.map(qRow).join("")}</tbody>
+      </table></div>
+      <p class="sub">${T("quarterSub")}</p>` : "";
+    let delta = "";
+    if (c.kwh_diff_pct != null && c.cost_diff_pct != null) {
+      delta = T(c.kwh_diff_pct >= 0 ? "seasonMore" : "seasonLess", { kwh: num(Math.abs(c.kwh_diff_pct), 0), cost: num(Math.abs(c.cost_diff_pct), 0), unit: unit() });
+    }
+    return `<section class="panel" aria-labelledby="h-season">
+      <div><span class="eyebrow">${T("season")}</span><h2 id="h-season">${T("seasonTitle")}</h2></div>
+      <div class="scroll"><table>
+        <thead><tr><th>${T("thSeason")}</th><th class="n">${unit()}</th><th class="n">${T("thKwh100", { unit: unit() })}</th><th class="n">${T("thCost100")}</th></tr></thead>
+        <tbody>${c.seasons.map(row).join("")}</tbody>
+      </table></div>
+      ${tip ? `<div class="tip">${ico.bolt}<span>${esc(tip.text)}</span></div>` : delta ? `<p class="sub">${esc(delta)}</p>` : ""}
+      <p class="sub">${T("seasonSub", { unit: unit() })}</p>
+      ${quarters}
+    </section>`;
+  }
+
+  // Den Betreiber einer Station von Hand zuordnen: für Fremdstationen, nur im Live-Betrieb.
+  const opButton = (d, s) => (d.mode === "live" && !state.preview && s.site_name && (isMp(s) || s.operator_assigned)
+    ? `<span class="when-sub"><button class="link-btn" type="button" data-op-site="${esc(s.site_name)}" data-op-now="${esc(s.operator_assigned ? s.operator : "")}" data-op-n="${s.sessions}">${T(s.operator_assigned ? "opChange" : (s.operator ? "opCorrect" : "opAssign"))}</button></span>` : "");
+
+  async function openOperatorDialog(btn) {
+    let dlg = document.getElementById("op-dialog");
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.id = "op-dialog";
+      dlg.className = "op-dialog";
+      document.body.appendChild(dlg);
+    }
+    const site = btn.dataset.opSite, now = btn.dataset.opNow, n = Number(btn.dataset.opN) || 0;
+    let known = [];
+    try { known = (await (await fetch("api/operators", { cache: "no-store" })).json()).known || []; } catch (err) { /* the list is a convenience */ }
+    dlg.innerHTML = `<form method="dialog">
+      <h3>${T("opTitle")}</h3>
+      <p class="sub">${esc(T("opHint", { site, n: sessionsText(n) }))}</p>
+      <input id="op-name" list="op-known" maxlength="60" autocomplete="off" placeholder="${esc(T("opPlaceholder"))}" value="${esc(now)}">
+      <datalist id="op-known">${known.map((k) => `<option value="${esc(k)}"></option>`).join("")}</datalist>
+      <div class="op-actions">
+        ${now ? `<button class="link-btn" value="remove">${T("opRemove")}</button>` : ""}
+        <span style="flex:1"></span>
+        <button class="btn" value="cancel">${T("opCancel")}</button>
+        <button class="btn primary" value="save">${T("opSave")}</button>
+      </div></form>`;
+    dlg.onclose = async () => {
+      const action = dlg.returnValue;
+      const name = action === "remove" ? "" : dlg.querySelector("#op-name").value.trim();
+      if (action !== "save" && action !== "remove") return;
+      if (action === "save" && !name) return;
+      try {
+        const r = await fetch("api/operator", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, operator: name }) });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        toast(name ? T("opSaved", { name }) : T("opRemoved"));
+        await load();
+        render();
+      } catch (err) {
+        toast(T("opFailed", { e: err.message }), true);
+      }
+    };
+    dlg.returnValue = "";
+    dlg.showModal();
+    dlg.querySelector("#op-name").focus();
+  }
+
+  function sitesPanel(d) {
+    const sites = d.sites || [];
+    if (!sites.length) return `<section class="panel"><span class="eyebrow">${T("sites")}</span><p class="sub">${T("noSessions")}</p></section>`;
+    const maxP = Math.max(...sites.map((s) => s.avg_price || 0)) || 1;
+    return `<section class="panel" aria-labelledby="h-sites">
+      <div><span class="eyebrow">${T("sites")}</span><h2 id="h-sites">${T("sitesTitle")}</h2></div>
+      <div class="scroll"><table>
+        <thead><tr><th>${siteHead(d)}</th><th class="n">${T("thSessions")}</th><th class="n">${T("thKwh")}</th><th class="n">${T("thAvg")}</th><th class="n">Ø ${T("thKw")}</th></tr></thead>
+        <tbody>${sites.map((s) => `<tr>
+          <td class="site">${esc(siteName(s))}${mpChip(s)}${whereSub(s)}${opButton(d, s)}</td>
+          <td class="n">${s.sessions}</td>
+          <td class="n">${num(s.kwh, 1)}</td>
+          <td class="n"><span class="minibar" aria-hidden="true"><i data-tone="${tone(s.avg_price, avgPrice(d))}" style="width:${((s.avg_price || 0) / maxP) * 100}%"></i></span>${s.avg_price == null ? "–" : money(s.avg_price)}${s.price_now != null ? `<div class="sub" tabindex="0" data-tip="${esc(T("priceNowTip"))}">${esc(T("priceNow", { p: money(s.price_now), d: fmtDate(s.price_since, { day: "2-digit", month: "2-digit" }) }))}</div>` : ""}</td>
+          <td class="n">${s.avg_kw == null ? "–" : num(s.avg_kw, 0)}</td>
+        </tr>`).join("")}</tbody>
+      </table></div>
+    </section>`;
+  }
+
+  function multipassPanel(d) {
+    const mp = d.multipass;
+    const list = mp?.stations || [];
+    if (!list.length) return "";
+    const day = (iso) => fmtDate(iso, { day: "2-digit", month: "2-digit", year: "numeric" });
+    const ops = (mp.operators || []).map((o) => `<span class="chip info" tabindex="0" data-tip="${esc(T("mpOpTip", { name: o.name, stations: stationsText(o.stations), sessions: sessionsText(o.sessions), d: day(o.last) }))}">${esc(o.name)} · ${esc(stationsText(o.stations))}</span>`);
+    return `<section class="panel" aria-labelledby="h-mp">
+      <div><span class="eyebrow">${T("mpChip")}</span><h2 id="h-mp">${T("mpTitle")}</h2>
+        <p class="sub">${esc(T("mpSub"))} · ${esc(sessionsText(mp.sessions))}${mp.avg_price ? " · Ø " + ppk(mp.avg_price) : ""}</p></div>
+      ${ops.length ? `<div class="op-chips">${ops.join("")}</div>` : ""}
+      <ul class="mp-list">${list.map((s) => `<li>
+        <div class="who"><b>${esc(s.operator || s.site)}</b><span>${esc([s.address || (s.operator ? s.site : ""), sessionsText(s.sessions)].filter(Boolean).join(" · "))}</span></div>
+        <div class="mp-val">${s.avg_price == null ? "–" : ppk(s.avg_price)}<small>${esc(T("mpLast"))} ${day(s.last)}</small></div>
+        <a class="map-link" href="${esc(s.map_url)}" target="_blank" rel="noopener noreferrer" title="${esc(T("mpMapTitle", { site: s.address || s.site }))}">${ico.pin}<span>${T("mpMap")}</span><span class="sr-only"> – ${esc(s.address || s.site)}</span></a>
+      </li>`).join("")}</ul>
+      <p class="sub">${T("mpNote")}</p>
+    </section>`;
+  }
+
+  function projectionLine(d) {
+    const p = d.projection;
+    if (!p) return "";
+    let s = T("projection", { cost: money(p.cost, 0), dist: num(p.distance, 0), unit: unit() });
+    if (p.savings != null) s += T("projectionFuel", { fuel: money(p.fuel_cost, 0), saved: money(p.savings, 0) });
+    s += T("projectionBasis", { n: p.basis_days });
+    return `<p class="sub" style="margin-top:6px">${esc(s)}</p>`;
+  }
+
+  function historyPanel(d) {
+    const months = d.monthly || [];
+    // Was die Balken zeigen: Kosten (Standard), Energie oder Kosten pro 100 km neben dem Verbrenner.
+    const has100 = months.some((m) => m.per_100 != null);
+    const hasFuel = months.some((m) => m.fuel_per_100 != null);
+    const mode = state.histMode === "per100" && !has100 ? "cost" : state.histMode;
+    const mc = (m) => mode === "kwh" ? (m.kwh || 0) + (m.home_kwh || 0)
+      : mode === "per100" ? Math.max(m.per_100 || 0, m.fuel_per_100 || 0) : (m.cost || 0) + (m.home_cost || 0);
+    const max = Math.max(mode === "kwh" ? 1 : 0.01, ...months.map(mc));
+    const curKey = d.month?.key;
+    const info = (m) => mode === "per100"
+      ? T("histInfo100", { m: m.label, t: m.per_100 == null ? "–" : money(m.per_100), f: m.fuel_per_100 == null ? "–" : money(m.fuel_per_100), unit: unit() })
+      : `${m.label}: ${money(m.cost)} · ${num(m.kwh, 1)} kWh · ${sessionsText(m.sessions)}${m.avg_price ? " · " + ppk(m.avg_price) : ""}${m.kwh_per_100 ? " · " + num(m.kwh_per_100, 1) + " kWh/100 " + unit() : ""}`;
+    const sel = dynamic() ? months.find((m) => m.key === dyn.month) || months.find((m) => m.key === curKey) || months[months.length - 1] : null;
+    const val = (m) => mode === "kwh" ? (mc(m) ? num(mc(m), 0) + " kWh" : "") : mode === "per100" ? (m.per_100 != null ? money(m.per_100) : "") : (mc(m) ? money(mc(m), 0) : "");
+    const h = (v) => `${(v / max) * 100 * 0.82}%`;
+    const bars = (m) => mode === "per100"
+      ? `<div class="bars2"><div class="bar" style="height:${h(m.per_100 || 0)}"></div>${hasFuel ? `<div class="bar fuel" style="height:${h(m.fuel_per_100 || 0)}"></div>` : ""}</div>`
+      : `<div class="bar" style="height:${h(mc(m))}"></div>`;
+    const modes = [["cost", T("histCost")], ["kwh", T("histKwh")], ...(has100 ? [["per100", T("histPer100", { unit: unit() })]] : [])];
+    return `<section class="panel" aria-labelledby="h-hist">
+      <div><span class="eyebrow">${T("history")}</span><h2 id="h-hist">${T("historyTitle")}</h2>${projectionLine(d)}</div>
+      <div class="pick" role="group" aria-label="${T("histShow")}">${modes.map(([k, l]) => `<button type="button" data-hist="${k}" aria-pressed="${mode === k}">${esc(l)}</button>`).join("")}</div>
+      ${sel && mode === "cost" ? `<div class="readout" id="readout" aria-live="polite">${readoutHtml(sel)}</div>` : ""}
+      ${mode === "per100" ? `<div class="hist-legend"><span><i></i>${T("histTesla")}</span>${hasFuel ? `<span><i class="fuel"></i>${T("histFuel")}</span>` : ""}</div>` : ""}
+      <div class="cols" role="img" aria-label="${esc(T("perMonthAria") + ": " + months.map(info).join("; "))}">
+        ${months.map((m) => `<div class="col ${m.key === curKey ? "cur" : ""} ${sel && mode === "cost" && sel.key === m.key ? "sel" : ""}" tabindex="0" data-month="${esc(m.key)}" ${sel && mode === "cost" ? "" : `data-tip="${esc(info(m))}"`}>
+          <span class="v">${val(m)}</span>
+          ${bars(m)}
+        </div>`).join("")}
+      </div>
+      <div class="col-labels">${months.map((m) => `<span>${esc(m.label)}${m.key === curKey ? " " + T("current") : ""}</span>`).join("")}</div>
+    </section>`;
+  }
+
+  // Gefahrene Strecke seit der ersten Ladung und was 100 km gekostet haben; „ab …“, wenn Kilometerstände erst später beginnen.
+  function totalDistance(t) {
+    if (!t.distance) return "";
+    const since = t.distance_since ? " " + T("distFrom", { d: fmtDate(t.distance_since, { day: "2-digit", month: "2-digit", year: "numeric" }) }) : "";
+    return ` · ${num(t.distance, 0)} ${unit()}${since}${t.per_100 != null ? " · " + money(t.per_100) + "/100 " + unit() : ""}`;
+  }
+
+  function sessionsPanel(d) {
+    const list = d.sessions || [];
+    const t = d.totals || {};
+    const fold = dynamic() && list.length > SESSIONS_FOLDED + 1;
+    return `<section class="panel ${fold && dyn.allSessions ? "show-all" : ""}" aria-labelledby="h-list" id="sessions-panel">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
+        <div><span class="eyebrow">${T("allSessions")}</span><h2 id="h-list">${esc(sessionsText(t.sessions || 0))} · ${money(t.cost || 0)}</h2></div>
+        <span class="sub">${t.since ? esc(T("sinceDate", { d: fmtDate(t.since, { day: "2-digit", month: "2-digit", year: "numeric" }) })) : ""}${t.avg_price ? " · " + ppk(t.avg_price) : ""}${totalDistance(t)}</span>
+      </div>
+      ${list.length ? `<div class="scroll"><table>
+        <thead><tr><th>${T("thDate")}</th><th>${siteHead(d)}</th><th class="n">kWh</th><th class="n">/kWh</th><th class="n">${T("thKw")}</th><th class="n">${T("thAmount")}</th>${d.setup?.ha_configured ? `<th>${T("thHa")}</th>` : ""}<th>${T("thInvoice")}</th></tr></thead>
+        <tbody>${list.map((s, i) => `<tr${fold && i >= SESSIONS_FOLDED ? ' class="more"' : ""}>
+          <td>${esc(dShort(s.start))}<span class="when-sub">${esc(tShort(s.start))}${s.duration_min != null ? " · " + s.duration_min + " min" : ""}</span></td>
+          <td class="site">${esc(siteName(s))}${mpChip(s)}${whereSub(s)}${s.idle ? `<span class="when-sub" style="color:var(--warn)">${esc(T("plusIdle", { p: money(s.idle) }))}</span>` : ""}${s.credit ? `<span class="when-sub" style="color:var(--good)">${esc(T("plusCredit", { p: money(s.credit) }))}</span>` : ""}</td>
+          <td class="n">${s.kwh == null ? `<span class="muted">${T("open")}</span>` : num(s.kwh, 1)}</td>
+          <td class="n" data-tone="${tone(s.price, avgPrice(d))}">${s.price == null ? "–" : money(s.price)}</td>
+          <td class="n">${s.avg_kw == null ? "–" : s.slow ? `<span class="kw-slow">${num(s.avg_kw, 0)}</span><span class="when-sub kw-slow">${esc(T("slowSub", { typical: num(s.typical_kw, 0) }))}</span>` : num(s.avg_kw, 0)}</td>
+          <td class="n">${money(s.cost)}</td>
+          ${d.setup?.ha_configured ? `<td>${pushChipShort(s.push_state)}</td>` : ""}
+          <td>${s.has_invoice ? (!offline() ? `<a href="api/invoice/${encodeURIComponent(s.id)}" data-view="api/invoice/${encodeURIComponent(s.id)}" data-title="${esc(s.site + " · " + dShort(s.start))}" target="_blank" rel="noopener">PDF</a>` : `<span class="muted" title="${T("notInPreview")}">PDF</span>`) : '<span class="muted">–</span>'}</td>
+        </tr>`).join("")}</tbody>
+      </table></div>` : `<p class="sub">${T("noneYet")}</p>`}
+      ${fold ? `<button class="btn more-btn" id="more-sessions" type="button" aria-expanded="${dyn.allSessions}">${dyn.allSessions ? T("showFewer") : esc(T("showAll", { n: list.length }))}</button>` : ""}
+    </section>`;
+  }
+
+  function reconcilePanel(d) {
+    const r = d.reconcile || {};
+    const line = (lbl, val) => `<div class="line"><span class="lbl">${lbl}</span><span class="dots"></span><span class="val">${val}</span></div>`;
+    let verdict = "";
+    if (r.diff != null) {
+      const abs = Math.abs(r.diff);
+      verdict = abs < 0.5 ? `<span class="chip good">${T("matches")}</span>`
+        : `<span class="chip warn">${esc(T(r.diff > 0 ? "haAbove" : "haBelow", { p: money(abs) }))}</span>`;
+    }
+    return `<section class="panel" aria-labelledby="h-rec">
+      <div><span class="eyebrow">${T("reconcile")}</span><h2 id="h-rec">${T("reconcileTitle")}</h2></div>
+      <div class="compare">
+        ${line(T("haCost"), money(r.ha_cost))}
+        ${line(esc(T("perNInvoices", { n: r.inv_sessions || 0 })), money(r.inv_cost))}
+        ${line(T("haKwh"), r.ha_kwh == null ? "–" : num(r.ha_kwh, 1) + " kWh")}
+        ${line(T("billedKwh"), r.inv_kwh == null ? "–" : num(r.inv_kwh, 1) + " kWh")}
+      </div>
+      <div>${verdict}</div>
+      <p class="sub">${T("reconcileText")}</p>
+    </section>`;
+  }
+
+  function opsPanel(d) {
+    const a = d.api || {};
+    const st = d.setup || {};
+    const s = d.sync || {};
+    const usedPct = a.budget ? Math.min(100, (a.calls / a.budget) * 100) : 0;
+    const connected = st.tesla_connected && !st.tesla_auth_error;
+    const ents = (st.entities || []).join(", ");
+    const haChip = st.ha_ok ? `<span class="chip good">${T("connected")}</span>`
+      : st.ha_configured ? `<span class="chip bad">${T("unreachable")}</span>` : `<span class="chip warn">${T("notSetUp")}</span>`;
+    return `<section class="panel" aria-labelledby="h-ops">
+      <div><span class="eyebrow">${T("ops")}</span><h2 id="h-ops">${T("opsTitle")}</h2></div>
+      <div class="status-list">
+        <div><span>${T("tesla")}</span>${connected ? `<span class="chip good">${T("connected")}</span>` : `<span class="chip bad">${T("notConnected")}</span>`}</div>
+        <div><span>${st.ha_configured ? T("ha") : T("haOptional")}</span>${st.ha_configured ? haChip : `<span class="chip plain">${T("optional")}</span>`}</div>
+        ${ents ? `<div><span>${T("entities")}</span><span class="mono">${esc(ents)}</span></div>` : ""}
+        <div><span>${T("lastSync")}</span><span>${esc(relTime(s.last))}</span></div>
+        <div><span>${T("nextSync")}</span><span>${s.next ? esc(relTime(s.next)) : "–"}</span></div>
+      </div>
+      <div style="display:grid;gap:6px">
+        <div style="display:flex;justify-content:space-between;gap:8px;font-size:.88rem"><span>${T("requests")}</span><span>${a.calls ?? 0} / ${a.budget ?? "–"}</span></div>
+        <div class="meter" role="img" aria-label="${a.calls ?? 0} / ${a.budget}"><i style="width:${usedPct}%"></i></div>
+        <span class="sub">${esc(T("apiCost", { usd: num(a.cost_usd, 2), credit: num(a.credit_usd, 0) }))}</span>
+      </div>
+      ${connected && !offline() ? `<div><button class="link-btn" id="btn-logout" type="button">${T("disconnect")}</button></div>` : ""}
+    </section>`;
+  }
+

@@ -14,15 +14,16 @@ os.environ.setdefault("APP_MODE", "demo")
 
 from app.config import load
 from app.demo import build_demo
+from app.web import build
 
 PLACEHOLDER = '<script type="application/json" id="preview-data"></script>'
 
 
 def main(out: str) -> None:
-    page = (Path(__file__).resolve().parent.parent / "app" / "static" / "index.html").read_text(encoding="utf-8")
+    page = build()
     data = json.dumps(build_demo(load()), ensure_ascii=False, default=str).replace("</", "<\\/")
     if PLACEHOLDER not in page:
-        raise SystemExit("Placeholder for preview data not found in index.html.")
+        raise SystemExit("Placeholder for preview data not found in app/static/web/page.html.")
     page = page.replace(PLACEHOLDER, f'<script type="application/json" id="preview-data">{data}</script>')
     Path(out).write_text(page, encoding="utf-8")
     print(f"Preview written: {out}")
