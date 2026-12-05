@@ -79,7 +79,9 @@ extension _DashboardCommon on _DashboardPageState {
       return number;
     }
     if (value is bool) return value ? tr('Ja') : tr('Nein');
-    if (key == 'network') return value == 'multipass' ? tr('MultiPass') : tr('Supercharger');
+    if (key == 'network') {
+      return value == 'multipass' ? tr('MultiPass') : value == 'direct' ? tr('Andere Ladekarte') : tr('Supercharger');
+    }
     if (value is String && RegExp(r'^\d{4}-\d{2}-\d{2}T').hasMatch(value)) {
       return _dateTimeLabel(value);
     }

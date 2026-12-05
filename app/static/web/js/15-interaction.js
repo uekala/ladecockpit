@@ -117,6 +117,30 @@
         }
       };
     }
+    const importBtn = $("#btn-import");
+    const importFile = $("#import-file");
+    if (importBtn && importFile) {
+      importBtn.onclick = () => importFile.click();
+      importFile.onchange = async () => {
+        const file = importFile.files[0];
+        if (!file) return;
+        importBtn.disabled = true;
+        importBtn.textContent = T("importRunning");
+        try {
+          const r = await fetch("api/import/invoice", { method: "POST", headers: { "Content-Type": "application/pdf" }, body: file });
+          if (!r.ok) throw new Error(await errorText(r));
+          const res = await r.json();
+          toast(T(res.new ? "importDone" : "importAgain", { provider: res.provider, site: res.site, kwh: num(res.kwh, 1), cost: money(res.total) }));
+          await load();
+        } catch (e) {
+          toast(T("importFailed", { e: e.message }), true);
+        } finally {
+          importFile.value = "";
+          importBtn.disabled = false;
+          importBtn.textContent = T("importInvoice");
+        }
+      };
+    }
     const logout = $("#btn-logout");
     if (logout) logout.onclick = async () => {
       if (logout.dataset.armed !== "1") {

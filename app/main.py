@@ -38,6 +38,7 @@ from . import (
     monthpdf,
     networks,
     pdfview,
+    providers,
     stations,
     stats,
     web,
@@ -523,7 +524,7 @@ async def _invoice_pdf(s: dict) -> Path:
 
 
 def _pdf_name(s: dict) -> str:
-    kind = "multipass" if s.get("network") == networks.MULTIPASS else "supercharger"
+    kind = s.get("provider") or ("multipass" if s.get("network") == networks.MULTIPASS else "supercharger")
     site = re.sub(r"[^A-Za-z0-9]+", "-", (s.get("site") or kind)).strip("-")[:40]
     return f"{kind}-{(s.get('start_ts') or '')[:10]}-{site}-{s['session_id']}.pdf"
 
@@ -783,6 +784,37 @@ async def backup_restore(request: Request):
     _report_cache.clear()
     log.info("Backup restored: %s sessions, %s invoices", result["sessions"], result["invoices"])
     return {"ok": True, **result}
+
+
+@app.post("/api/import/invoice")
+async def import_invoice(request: Request):
+    """Eine Ladung aus der Rechnung eines anderen Anbieters (z. B. Electra) anlegen. Der Inhalt der
+    Anfrage ist das Rechnungs-PDF selbst."""
+    if settings.demo:
+        raise HTTPException(400, "The demo cannot import invoices.")
+    # Wie bei der Sicherung: Ein seitenübergreifendes Formular kann diesen Content-Type nicht senden.
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/pdf":
+        raise HTTPException(415, "Send the invoice as application/pdf.")
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > providers.MAX_UPLOAD:
+            raise HTTPException(413, "The file is too large for an invoice.")
+    try:
+        session, new = await asyncio.to_thread(providers.import_pdf, db, settings.data_dir, bytes(data),
+                                               settings.tz, db.kv_get("push_since"))
+    except providers.InvoiceError as e:
+        raise HTTPException(400, str(e)) from e
+    _report_cache.clear()
+    log.info("Invoice imported: %s session %s (%s)", providers.name(session["provider"]), session["session_id"],
+             "new" if new else "updated")
+    try:
+        await sync.push_pending()  # gleich an Home Assistant, nicht erst beim nächsten Abgleich
+    except Exception:  # Home Assistant holt es beim nächsten Abgleich nach
+        log.exception("Could not send the imported session to Home Assistant")
+    return {"ok": True, "new": new, "session_id": session["session_id"], "provider": providers.name(session["provider"]),
+            "site": session["site"], "start": session["start_ts"], "kwh": session["kwh"], "total": session["total"],
+            "currency": session["currency"]}
 
 
 @app.get("/api/export.csv")

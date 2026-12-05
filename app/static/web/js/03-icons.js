@@ -8,7 +8,10 @@
   };
   const insightIcon = { slot: ico.clock, site: ico.pin, idle: ico.plug, reference: ico.tag, price: ico.tag, network: ico.bolt, speed: ico.bolt };
   const isMp = (x) => x && x.network === "multipass";
-  const mpChip = (x) => (isMp(x) ? ` <span class="chip info" tabindex="0" data-tip="${esc(T("mpChipTip"))}">${T("mpChip")}</span>` : "");
+  // Nicht über Tesla bezahlt: aus der hochgeladenen Rechnung eines anderen Anbieters (z. B. Electra).
+  const isDirect = (x) => x && x.network === "direct";
+  const mpChip = (x) => (isMp(x) ? ` <span class="chip info" tabindex="0" data-tip="${esc(T("mpChipTip"))}">${T("mpChip")}</span>`
+    : isDirect(x) && x.operator ? ` <span class="chip info" tabindex="0" data-tip="${esc(T("directChipTip", { provider: x.operator }))}">${esc(x.operator)}</span>` : "");
   // Eine MultiPass-Station unter ihrem Betreiber (aus dem Register oder dem Standortnamen), mit der Adresse
   // darunter; Supercharger behalten ihren Standortnamen.
   const siteName = (x) => (isMp(x) && x.operator ? x.operator : x.site);
@@ -18,5 +21,5 @@
     return where && where !== siteName(x) ? where : "";
   }
   const whereSub = (x) => (siteWhere(x) ? `<span class="when-sub">${esc(siteWhere(x))}</span>` : "");
-  const siteHead = (d) => ((d.sites || []).some(isMp) ? T("thSiteAny") : T("thSite"));
+  const siteHead = (d) => ((d.sites || []).some((x) => isMp(x) || isDirect(x)) ? T("thSiteAny") : T("thSite"));
 

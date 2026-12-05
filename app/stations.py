@@ -184,10 +184,14 @@ def operator_label(station: dict | None, site: str | None, places: frozenset[str
 
 
 def describe(sessions: list[dict]) -> None:
-    """"_operator" und "_address" an den MultiPass-Ladungen einer Liste setzen (direkt in der Liste)."""
+    """"_operator" und "_address" an den MultiPass-Ladungen einer Liste setzen (direkt in der Liste).
+    Ladungen eines anderen Anbieters (Netz DIRECT) bekommen dessen Namen als Betreiber."""
     places = networks.place_names(x.get("site") for x in sessions)
     for x in sessions:
-        if (x.get("network") or networks.SUPERCHARGER) == networks.MULTIPASS:
+        if x.get("network") == networks.DIRECT:
+            x["_operator"] = networks.provider_name(x.get("provider"))
+            x["_address"] = None
+        elif (x.get("network") or networks.SUPERCHARGER) == networks.MULTIPASS:
             x["_operator"] = operator_label(x.get("station"), x.get("site"), places)
             x["_address"] = address(x.get("station"))
 

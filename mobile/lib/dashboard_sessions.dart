@@ -164,7 +164,8 @@ extension _DashboardSessions on _DashboardPageState {
           final filtersActive = selectedMonth != 'all' ||
               selectedNetwork != 'all' || selectedSite != 'all';
           String networkLabel(String value) => value == 'multipass' ? tr('MultiPass') :
-              value == 'supercharger' ? tr('Supercharger') : value;
+              value == 'supercharger' ? tr('Supercharger') :
+              value == 'direct' ? tr('Andere Ladekarte') : value;
           Widget chip(String keyName, String label, String current,
               Map<String, String> options, ValueChanged<String> onPicked) {
             final active = current != 'all';
@@ -253,7 +254,8 @@ extension _DashboardSessions on _DashboardPageState {
             tr('Unbekannter Standort');
           final networkValue = session['network']?.toString() ?? 'supercharger';
           final network = networkValue == 'multipass' ? tr('MultiPass') :
-            networkValue == 'supercharger' ? tr('Supercharger') : networkValue;
+            networkValue == 'supercharger' ? tr('Supercharger') :
+            networkValue == 'direct' ? session['operator']?.toString() ?? tr('Andere Ladekarte') : networkValue;
           final kwhValue = session['kwh'];
           final costValue = session['cost'];
           final kwh = kwhValue == null ? null : number(kwhValue);
@@ -451,7 +453,8 @@ extension _DashboardSessions on _DashboardPageState {
     final currencySymbol = currency == 'EUR' ? '€' : currency;
     final networkValue = session['network']?.toString() ?? 'supercharger';
     final network = networkValue == 'multipass' ? tr('MultiPass')
-        : networkValue == 'supercharger' ? tr('Supercharger') : networkValue;
+        : networkValue == 'supercharger' ? tr('Supercharger')
+        : networkValue == 'direct' ? session['operator']?.toString() ?? tr('Andere Ladekarte') : networkValue;
     final invoice = session['has_invoice'] == true;
     final sessionId = session['id']?.toString();
     final energyValue = session['kwh'] is num
@@ -582,6 +585,12 @@ extension _DashboardSessions on _DashboardPageState {
                 Padding(
                   padding: EdgeInsets.only(top: 6),
                   child: Text(tr('MultiPass: Laden bei einem anderen Anbieter, abgerechnet über Tesla.'),
+                    style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                ),
+              if (networkValue == 'direct')
+                Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Text(tr('Mit Karte oder App eines anderen Anbieters bezahlt, nicht über Tesla. Aus der hochgeladenen Rechnung.'),
                     style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
                 ),
               _detailGroup(tr('ZEITRAUM'), timingRows),

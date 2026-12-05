@@ -53,7 +53,7 @@ blueprint:
           name: Additional actions (optional)
           description: >-
             E.g. a notification. Available variables: site, kwh, total,
-            price_per_kwh, idle_fee, currency, network (supercharger or multipass), avg_power_kw,
+            price_per_kwh, idle_fee, currency, network (supercharger, multipass or direct = paid with another provider's card), operator, avg_power_kw,
             typical_power_kw, slow (true when much slower than usual at that site), text.
           default: []
           selector:
