@@ -14,6 +14,14 @@ import re
 
 SUPERCHARGER = "supercharger"
 MULTIPASS = "multipass"
+# Nicht über Tesla bezahlt: mit Karte oder App eines anderen Anbieters, aus dessen Rechnung (siehe providers.py).
+DIRECT = "direct"
+# Anbieter, deren Rechnungen Ladecockpit lesen kann: Kürzel (in der Datenbank) → Name für die Anzeige.
+PROVIDERS = {"electra": "Electra"}
+
+
+def provider_name(provider: str | None) -> str | None:
+    return PROVIDERS.get(provider, provider) if provider else None
 
 # Values a plain Supercharger record has (seen in real data).
 SUPERCHARGER_BILLING = {"IMMEDIATE"}

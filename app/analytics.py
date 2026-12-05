@@ -506,6 +506,7 @@ def _session_view(x: dict, tz, lang: str, home: str | None = None) -> dict:
         "push_state": x.get("push_state"),
         "currency": x.get("currency") or "EUR",
         "network": x.get("network") or SUPERCHARGER,
+        "provider": x.get("provider"),
         "operator": x.get("_operator"),
         "address": x.get("_address"),
     }

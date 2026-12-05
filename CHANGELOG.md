@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.40.0 – 2026-12-05
+
+- **Ladungen mit anderen Ladekarten: Electra.** Wer mit der Karte oder App eines anderen Anbieters lädt, bekommt die Rechnung von diesem Anbieter, und die Ladung fehlt in der Tesla-Ladehistorie. Unter *Export* → *Andere Anbieter* → *Rechnung hinzufügen (PDF)* lädst du jetzt das Rechnungs-PDF hoch. Ladecockpit liest daraus Standort, Beginn und Dauer, kWh, Preis pro kWh, Netto- und Bruttobetrag und legt eine eigene Ladung an. Sie steht mit dem Namen des Anbieters in Web-App und Handy-App („Electra · Willich - Ladepark Willich“), zählt in Monat, Statistik, Preis-Radar, Monats-PDF (mit der Rechnung im Anhang) und CSV, und geht wie eine Tesla-Ladung als Event an Home Assistant, mit `network: direct` und `operator: Electra`. Dieselbe Rechnung zweimal hochzuladen ersetzt die Ladung, statt sie doppelt anzulegen. Bisher kann Ladecockpit Rechnungen von Electra lesen; weitere Anbieter brauchen je einen kleinen Leser in `app/providers.py`. Neuer Endpunkt `POST /api/import/invoice` (Inhalt: das PDF, `Content-Type: application/pdf`).
+- Der Abgleich mit Tesla richtet sich weiter nur nach Tesla-Ladungen, eine hochgeladene Rechnung verschiebt also nicht, ab wann Tesla gefragt wird, und Tesla wird nie nach einer fremden Rechnung gefragt.
+- Monats-PDF: „aus den Rechnungen“ statt „aus den Tesla-Rechnungen“, weil auch fremde Rechnungen darin stehen können.
+
 ## 0.39.0 – 2026-12-05
 
 - **Hängt die Tesla-Integration, sagt Ladecockpit es.** Liefert Home Assistant zwei Stunden lang für Akku, Reichweite und Kilometerstand nur „unbekannt“, hängt meist die Tesla-Integration. Dann steht oben in Web-App und Handy-App ein Tipp, `binary_sensor.ladecockpit_problem` geht mit `kind: car_stale` an, und Home Assistant bekommt einmal eine Benachrichtigung mit dem Hinweis, die Integration neu zu laden. Kommen wieder Werte, verschwindet beides. Ein schlafendes Auto behält in HA seine letzten Werte und löst nichts aus. Neues Feld `sync.car_stale_since` im Dashboard-JSON.

@@ -14,6 +14,10 @@
           <button class="link-btn" id="btn-restore" type="button">${T("backupRestore")}</button>
           <input type="file" id="restore-file" accept=".zip,application/zip" hidden>` : ""}
         </div>${live ? `<p class="sub" style="margin:6px 0 0">${T("backupHint")}</p>` : ""}</div>
+        ${live ? `<div><h3>${T("exOther")}</h3><div class="exports">
+          <button class="link-btn" id="btn-import" type="button">${T("importInvoice")}</button>
+          <input type="file" id="import-file" accept=".pdf,application/pdf" hidden>
+        </div><p class="sub" style="margin:6px 0 0">${T("importHint")}</p></div>` : ""}
         ${(d.years || []).length ? `<div><h3>${T("exYears")}</h3><div class="exports">${d.years.map((y) => `<a href="api/year/${y}.pdf" data-view="api/year/${y}" target="_blank" rel="noopener">${esc(T("exYear", { year: y }))}</a>${logbook ? `<a href="api/logbook/${y}.csv" data-download target="_blank" rel="noopener">${esc(T("exLogbook", { period: y }))}</a>` : ""}`).join("")}</div>${logbook ? `<p class="sub" style="margin:6px 0 0">${T("logbookHint")}</p>` : ""}</div>` : ""}
         ${months.length ? `<div><h3>${T("exMonths")}</h3><div class="ex-months">${months.map((m) => `<div><span>${esc(monthName(m.key))}</span><span class="links">
           <a href="api/report/${m.key}.pdf" data-view="api/report/${m.key}" target="_blank" rel="noopener">${T("exReport")}</a>

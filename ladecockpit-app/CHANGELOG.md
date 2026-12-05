@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.0 – 2026-12-05
+
+- Ladungen mit anderen Ladekarten (bisher Electra): Rechnungs-PDF unter *Export* → *Andere Anbieter* hochladen, dann zählt die Ladung in Web-App, Handy-App, Monats-PDF, CSV und Home Assistant mit.
+
 ## 0.39.0 – 2026-12-05
 
 - Hängt die Tesla-Integration in Home Assistant (zwei Stunden lang nur „unbekannt“ für Akku, Reichweite und Kilometerstand), zeigt Ladecockpit einen Tipp und meldet ein Problem mit dem Hinweis, die Integration neu zu laden.
