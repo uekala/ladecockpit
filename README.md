@@ -144,6 +144,7 @@ cp .env.example .env
 | `HA_ENT_HOME_ENERGY`, `HA_ENT_HOME_PRICE` / `HOME_PRICE` | `sensor.wall_connector_energy`, `0.32` | Laden zu Hause |
 | `HA_ENT_OUTSIDE_TEMP` | `weather.home` | Verbrauch nach Temperatur |
 | `HA_ENT_DRAIN` | `sentry=switch.mein_waechter` | nur nötig, wenn die automatische Suche eine Entität für den [Standverlust](#standverlust) nicht findet |
+| `CHARGE_REFRESH_SECONDS` | `120` | beim Schnellladen (ab 25 kW) Home Assistant so oft um eine Abfrage des Autos bitten, damit das Ladeende nach Minuten statt nach bis zu 10 Minuten ankommt; kostet bei Tesla etwa 0,002 $ je Abfrage, höchstens 2 Stunden je Ladung; `0` schaltet ab |
 | `STANDBY_ALERT_PCT` | `3` | Standverlust-Alarm ab so viel Prozent am Tag (bei der letzten Standzeit); `0` schaltet ab |
 | `SOC_TARGET`, `SOC_FLOOR` | `80`, `10` | Ladelimit und Untergrenze für die Prognose; das Ladelimit aus dem Auto hat Vorrang, wenn die Integration es liefert |
 

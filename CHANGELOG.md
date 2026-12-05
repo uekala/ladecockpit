@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.1 – 2026-12-05
+
+- **Ladeende kommt schneller an.** Die Tesla-Integration in Home Assistant fragt das Auto nur alle 10 Minuten ab. Ladecockpit las deshalb nach dem Abstecken am Schnelllader noch bis zu 10 Minuten „lädt · 49 kW“, obwohl das Auto längst abgesteckt war. Jetzt bittet Ladecockpit Home Assistant beim Schnellladen (ab 25 kW oder 0 kW bei „lädt“) alle 2 Minuten um eine Abfrage (`homeassistant.update_entity` auf `HA_ENT_CHARGING`). Das Ladeende steht so nach höchstens etwa 2 Minuten im Cockpit, und die Rechnung wird entsprechend früher geholt. An der Wallbox bleibt es beim Takt der Integration. Jede Abfrage kostet bei Tesla etwa 0,002 $, eine halbe Stunde am Supercharger also rund 0,03 $; nach 2 Stunden Laden hört Ladecockpit auf. Einstellbar mit `CHARGE_REFRESH_SECONDS` (Option *Beim Schnellladen abfragen alle*), mindestens 60, `0` schaltet ab.
+
 ## 0.39.0 – 2026-12-05
 
 - **Hängt die Tesla-Integration, sagt Ladecockpit es.** Liefert Home Assistant zwei Stunden lang für Akku, Reichweite und Kilometerstand nur „unbekannt“, hängt meist die Tesla-Integration. Dann steht oben in Web-App und Handy-App ein Tipp, `binary_sensor.ladecockpit_problem` geht mit `kind: car_stale` an, und Home Assistant bekommt einmal eine Benachrichtigung mit dem Hinweis, die Integration neu zu laden. Kommen wieder Werte, verschwindet beides. Ein schlafendes Auto behält in HA seine letzten Werte und löst nichts aus. Neues Feld `sync.car_stale_since` im Dashboard-JSON.
