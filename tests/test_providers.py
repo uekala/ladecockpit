@@ -196,3 +196,117 @@ def test_upload_endpoint(monkeypatch, tmp_path):
         assert client.post("/api/import/invoice", content=_pdf(ELECTRA),
                            headers={"Content-Type": "application/pdf"}).json()["new"] is False
     assert datetime.fromisoformat(db.sessions()[0]["start_ts"]) == datetime(2026, 12, 5, 15, 40, tzinfo=UTC)
+
+
+# --- Postfach ----------------------------------------------------------------------------------
+def _mail(pdf: bytes | None, sender: str = "no-reply@go-electra.com") -> bytes:
+    from email.message import EmailMessage
+    msg = EmailMessage()
+    msg["From"], msg["To"], msg["Subject"] = sender, "me@example.org", "Ihre Electra-Rechnung"
+    msg.set_content("Hallo, Ihre Rechnung finden Sie im Anhang.")
+    if pdf:
+        msg.add_attachment(pdf, maintype="application", subtype="pdf", filename="UN20261205-016816.pdf")
+    return msg.as_bytes()
+
+
+class _FakeImap:
+    """Ein Postfach mit Mails je UID; merkt sich, ob etwas verändert würde."""
+
+    def __init__(self, mails: dict[int, tuple[str, bytes]], validity: str = "7"):
+        self.mails = mails
+        self.untagged_responses = {"UIDVALIDITY": [validity.encode()]}
+        self.readonly = None
+        self.searches = []
+        self.fetched = []
+
+    def select(self, folder, readonly=False):
+        self.readonly = readonly
+        return "OK", [b"3"]
+
+    def uid(self, command, *args):
+        if command == "SEARCH":
+            criteria = list(args[1:])
+            self.searches.append(criteria)
+            uids = sorted(self.mails)
+            if "FROM" in criteria:
+                sender = criteria[criteria.index("FROM") + 1].strip('"')
+                uids = [u for u in uids if sender in self.mails[u][0]]
+            if "UID" in criteria:
+                lo = int(criteria[criteria.index("UID") + 1].split(":")[0])
+                uids = [u for u in uids if u >= lo] or uids[-1:]  # wie IMAP: „n:*“ liefert mindestens die letzte
+            return "OK", [" ".join(map(str, uids)).encode()]
+        if command == "FETCH":
+            assert args[1] == "(BODY.PEEK[])"  # nie als gelesen markieren
+            self.fetched.append(int(args[0]))
+            return "OK", [(b"1 (UID x BODY[] {n}", self.mails[int(args[0])][1]), b")"]
+        raise AssertionError(command)
+
+    def logout(self):
+        pass
+
+
+def test_mailbox_imports_invoice_mails_once(tmp_path):
+    from app import mailbox
+    db = DB(tmp_path / "t.db")
+    settings = dataclasses.replace(load(), data_dir=tmp_path, tz=BERLIN, imap_host="imap.example.org",
+                                   imap_user="me", imap_password="pw")
+    imap = _FakeImap({3: ("news@shop.example", _mail(None, "news@shop.example")),
+                      5: ("no-reply@go-electra.com", _mail(None)),          # Bestellbestätigung ohne PDF
+                      8: ("no-reply@go-electra.com", _mail(_pdf(ELECTRA)))})
+    box = mailbox.Mailbox(settings, db, connect=lambda: imap)
+    assert box.configured
+    new = box.check(datetime(2026, 12, 5, 16, tzinfo=UTC))
+    assert [s["session_id"] for s in new] == ["electra-UN20261205-016816"]
+    assert imap.readonly is True and imap.fetched == [5, 8]
+    assert imap.searches[0][:2] == ["SINCE", "07-Aug-2026"]
+    assert db.session("electra-UN20261205-016816")["provider"] == "electra"
+    assert box.status()["imported"] == 1 and box.status()["last_check"]
+
+    # Nächster Blick: nur Mails nach der zuletzt gelesenen, die letzte nicht noch einmal.
+    assert box.check() == [] and imap.fetched == [5, 8]
+    assert imap.searches[-1][:2] == ["UID", "9:*"]
+    later = ELECTRA.replace("UN20261205-016816", "UN20261206-000002")
+    imap.mails[11] = ("no-reply@go-electra.com", _mail(_pdf(later)))
+    assert [s["session_id"] for s in box.check()] == ["electra-UN20261206-000002"]
+
+    # Neue UIDVALIDITY (Postfach neu aufgebaut): wieder nach Datum suchen, nichts doppelt anlegen.
+    imap.untagged_responses["UIDVALIDITY"] = [b"99"]
+    assert box.check() == [] and imap.searches[-1][0] == "SINCE"
+    assert len(db.sessions()) == 2
+
+
+def test_mailbox_without_invoice_mails_starts_at_the_newest(tmp_path):
+    from app import mailbox
+    db = DB(tmp_path / "t.db")
+    settings = dataclasses.replace(load(), data_dir=tmp_path, tz=BERLIN, imap_host="h", imap_user="u", imap_password="p")
+    imap = _FakeImap({41: ("news@shop.example", _mail(None, "news@shop.example"))})
+    box = mailbox.Mailbox(settings, db, connect=lambda: imap)
+    assert box.check() == []
+    assert db.kv_get("mailbox_uid_electra") == "7:41"
+
+
+def test_mailbox_errors_hide_the_password(tmp_path):
+    from app import mailbox
+    db = DB(tmp_path / "t.db")
+    settings = dataclasses.replace(load(), data_dir=tmp_path, imap_host="h", imap_user="u",
+                                   imap_password="geheim123", mailbox_interval_min=5)
+
+    def broken():
+        raise OSError("login geheim123 refused")
+
+    box = mailbox.Mailbox(settings, db, connect=broken)
+
+    async def once():
+        task = asyncio.create_task(box.run_forever(lambda new: None))
+        await asyncio.sleep(0.05)
+        task.cancel()
+
+    asyncio.run(once())
+    assert box.last_error == "login *** refused"
+
+
+def test_imported_charge_ends_the_tesla_burst():
+    from app import mailbox
+    now = datetime(2026, 12, 5, 17, tzinfo=UTC)
+    assert mailbox.ended_recently([{"stop_ts": "2026-12-05T15:42:13+00:00"}], now)
+    assert not mailbox.ended_recently([{"stop_ts": "2026-11-05T15:42:13+00:00"}], now)

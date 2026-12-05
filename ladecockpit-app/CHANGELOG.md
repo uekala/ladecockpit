@@ -3,6 +3,7 @@
 ## 0.40.0 – 2026-12-05
 
 - Ladungen mit anderen Ladekarten (bisher Electra): Rechnungs-PDF unter *Export* → *Andere Anbieter* hochladen, dann zählt die Ladung in Web-App, Handy-App, Monats-PDF, CSV und Home Assistant mit.
+- Optional holt Ladecockpit diese Rechnungen selbst aus dem Postfach (neue Optionen *Postfach für Rechnungen*, nur lesend).
 
 ## 0.39.0 – 2026-12-05
 

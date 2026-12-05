@@ -437,6 +437,7 @@
     const a = d.api || {};
     const st = d.setup || {};
     const s = d.sync || {};
+    const mb = d.mailbox || {};
     const usedPct = a.budget ? Math.min(100, (a.calls / a.budget) * 100) : 0;
     const connected = st.tesla_connected && !st.tesla_auth_error;
     const ents = (st.entities || []).join(", ");
@@ -450,6 +451,8 @@
         ${ents ? `<div><span>${T("entities")}</span><span class="mono">${esc(ents)}</span></div>` : ""}
         <div><span>${T("lastSync")}</span><span>${esc(relTime(s.last))}</span></div>
         <div><span>${T("nextSync")}</span><span>${s.next ? esc(relTime(s.next)) : "–"}</span></div>
+        ${mb.configured ? `<div><span>${T("mailbox")}</span>${mb.error ? `<span class="chip bad" tabindex="0" data-tip="${esc(T("mailboxFailed", { e: mb.error }))}">${T("unreachable")}</span>`
+          : `<span>${esc(mb.last_check ? T("mailboxChecked", { when: relTime(mb.last_check), n: mb.imported || 0 }) : "–")}</span>`}</div>` : ""}
       </div>
       <div style="display:grid;gap:6px">
         <div style="display:flex;justify-content:space-between;gap:8px;font-size:.88rem"><span>${T("requests")}</span><span>${a.calls ?? 0} / ${a.budget ?? "–"}</span></div>

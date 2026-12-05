@@ -84,3 +84,8 @@ schema:
   site_operators: str?
   sync_interval_hours: float(1,24)?
   api_budget_requests: int(100,10000)?
+  imap_host: str?
+  imap_port: int(1,65535)?
+  imap_user: str?
+  imap_password: password?
+  imap_folder: str?

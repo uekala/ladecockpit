@@ -35,6 +35,7 @@ from . import (
     drain,
     invoices,
     logbook,
+    mailbox,
     monthpdf,
     networks,
     pdfview,
@@ -81,6 +82,7 @@ tesla = TeslaClient(settings, db)
 ha = HAClient(settings)
 sync = SyncService(settings, db, tesla, ha)
 watcher = Watcher(settings, db, ha, sync)
+inbox = mailbox.Mailbox(settings, db)
 
 _live_cache: dict = {"at": 0.0, "data": None}
 
@@ -96,6 +98,8 @@ async def lifespan(_app: FastAPI):
     tasks = []
     if not settings.demo:
         tasks.append(asyncio.create_task(sync.run_forever()))
+        if inbox.configured:
+            tasks.append(asyncio.create_task(inbox.run_forever(_after_import)))
         if ha.configured and ha.entities():
             tasks.append(asyncio.create_task(watcher.run_forever()))
         if ha.configured and settings.publish_entities:
@@ -294,6 +298,7 @@ async def dashboard():
                  "problem": db.kv_get("problem_kind"),
                  "car_stale_since": _iso(car_stale_since(db, now))},
         "api_calls": db.calls_this_month(),
+        "mailbox": inbox.status(),
     }
     sessions = db.sessions()
     car_last = db.last_reading("soc") or db.last_reading("odometer") or db.last_reading("range")
@@ -786,6 +791,19 @@ async def backup_restore(request: Request):
     return {"ok": True, **result}
 
 
+async def _after_import(new: list[dict]) -> None:
+    """Nach dem Einlesen fremder Rechnungen: Berichte neu bauen, gleich an Home Assistant geben und einen
+    Tesla-Schnellabgleich beenden, den diese Ladung ausgelöst hat (Tesla hat keine Rechnung dafür)."""
+    _report_cache.clear()
+    if new and getattr(sync, "bursting", False) and mailbox.ended_recently(new):
+        sync.burst_until = 0.0
+        log.info("Charge was paid with another provider – no Tesla invoice to wait for")
+    try:
+        await sync.push_pending()  # gleich an Home Assistant, nicht erst beim nächsten Abgleich
+    except Exception:  # Home Assistant holt es beim nächsten Abgleich nach
+        log.exception("Could not send the imported session to Home Assistant")
+
+
 @app.post("/api/import/invoice")
 async def import_invoice(request: Request):
     """Eine Ladung aus der Rechnung eines anderen Anbieters (z. B. Electra) anlegen. Der Inhalt der
@@ -805,13 +823,9 @@ async def import_invoice(request: Request):
                                                settings.tz, db.kv_get("push_since"))
     except providers.InvoiceError as e:
         raise HTTPException(400, str(e)) from e
-    _report_cache.clear()
     log.info("Invoice imported: %s session %s (%s)", providers.name(session["provider"]), session["session_id"],
              "new" if new else "updated")
-    try:
-        await sync.push_pending()  # gleich an Home Assistant, nicht erst beim nächsten Abgleich
-    except Exception:  # Home Assistant holt es beim nächsten Abgleich nach
-        log.exception("Could not send the imported session to Home Assistant")
+    await _after_import([session] if new else [])
     return {"ok": True, "new": new, "session_id": session["session_id"], "provider": providers.name(session["provider"]),
             "site": session["site"], "start": session["start_ts"], "kwh": session["kwh"], "total": session["total"],
             "currency": session["currency"]}

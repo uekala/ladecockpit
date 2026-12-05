@@ -1076,6 +1076,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         "generated_at": _iso(now_local),
         "setup": meta.get("setup", {}),
         "sync": meta.get("sync", {}),
+        "mailbox": meta.get("mailbox", {}),
         "status": status,
         "forecast": forecast,
         "last_charge": _session_view(priced[0], tz, lang, home_country) if priced else None,
