@@ -53,7 +53,7 @@ from .homeassistant import HAClient
 from .reports import MonthReporter
 from .sync import SyncService
 from .tesla import TeslaClient, TeslaError
-from .watcher import Watcher
+from .watcher import Watcher, car_stale_since
 
 networks.configure(settings.multipass_min_price, settings.site_operators)
 
@@ -249,6 +249,10 @@ def _car(sessions: list[dict] | None = None) -> dict:
     return carimage.current(db, None if settings.demo else _vin(sessions), settings.lang)
 
 
+def _iso(ts: datetime | None) -> str | None:
+    return ts.isoformat(timespec="seconds") if ts else None
+
+
 def _when(iso: str | None) -> str:
     """Eine Abgleichzeit für die Einrichtungsschritte in Ortszeit: "21.11. 08:14" / "Nov 21, 08:14"."""
     if not iso:
@@ -286,7 +290,8 @@ async def dashboard():
         },
         "sync": {"last": sync.last_sync, "next": sync.next_sync,
                  "error": sync.last_error, "burst": sync.bursting,
-                 "problem": db.kv_get("problem_kind")},
+                 "problem": db.kv_get("problem_kind"),
+                 "car_stale_since": _iso(car_stale_since(db, now))},
         "api_calls": db.calls_this_month(),
     }
     sessions = db.sessions()

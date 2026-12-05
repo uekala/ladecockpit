@@ -14,7 +14,7 @@ import json
 import logging
 from datetime import UTC, datetime, timedelta
 
-from . import carstate, curve, drain
+from . import carstate, curve, drain, i18n
 from .config import Settings
 from .db import DB
 from .homeassistant import INVALID_STATES, HAClient, as_float
@@ -43,6 +43,27 @@ BACKFILL_MIN_DELTA = 1.0
 BACKFILL_MAX_GAPS = 30
 # Wie oft das Entitätsregister nach Wächter, Klima usw. durchsucht wird (neu aktivierte Entitäten).
 DRAIN_DISCOVER_EVERY = timedelta(hours=1)
+# Liefert HA so lange für Akku, Reichweite und Kilometerstand nur „unbekannt“, hängt meist die
+# Tesla-Integration. Ein schlafendes Auto behält seine letzten Werte.
+STALE_ROLES = ("soc", "range", "odometer")
+STALE_AFTER = timedelta(hours=2)
+STALE_KEY = "car_stale_since"
+STALE_NOTIFIED_KEY = "car_stale_notified"
+STALE_NOTIFICATION_ID = "ladecockpit_car_stale"
+
+
+def car_stale_since(db: DB, now: datetime) -> datetime | None:
+    """Seit wann HA keine Werte vom Auto liefert, sobald das mindestens STALE_AFTER her ist."""
+    since = db.kv_get(STALE_KEY)
+    if not since:
+        return None
+    start = datetime.fromisoformat(since)
+    return start if now - start >= STALE_AFTER else None
+
+
+def _local(ts: datetime, settings: Settings) -> str:
+    t = ts.astimezone(settings.tz)
+    return f"{t:%d.%m. %H:%M}" if settings.lang == "de" else f"{t:%b} {t.day}, {t:%H:%M}"
 
 
 class Watcher:
@@ -105,6 +126,8 @@ class Watcher:
         except Exception:  # Zustände sind nur eine Ergänzung
             log.exception("Reading the car states failed")
 
+        if live.get("available"):
+            await self._track_stale(live.get("raw", {}), now)
         self._check_charging(live.get("raw", {}).get("charging"))
         self._track_charge_power(live, now)
         self._track_home(values, live.get("units", {}), now)
@@ -134,6 +157,36 @@ class Watcher:
             if kept:
                 log.info("Took %d %s values from the Home Assistant history", len(kept), key)
         return added
+
+    async def _track_stale(self, raw: dict, now: datetime) -> None:
+        """Merken, seit wann HA vom Auto nur „unbekannt“ liefert; nach STALE_AFTER einmal benachrichtigen."""
+        present = [raw[r] for r in STALE_ROLES if r in raw]
+        if not present:
+            return
+        stale = all(str(v).strip().lower() in INVALID_STATES for v in present)
+        since = self.db.kv_get(STALE_KEY)
+        if not stale:
+            if since:
+                self.db.kv_del(STALE_KEY)
+                if self.db.kv_get(STALE_NOTIFIED_KEY):
+                    self.db.kv_del(STALE_NOTIFIED_KEY)
+                    if self.s.notify_problems:
+                        await self.ha.call_service("persistent_notification", "dismiss",
+                                                   {"notification_id": STALE_NOTIFICATION_ID})
+                    log.info("Home Assistant has values from the car again")
+            return
+        if not since:
+            self.db.kv_set(STALE_KEY, now.isoformat(timespec="seconds"))
+            return
+        start = datetime.fromisoformat(since)
+        if now - start < STALE_AFTER or self.db.kv_get(STALE_NOTIFIED_KEY):
+            return
+        self.db.kv_set(STALE_NOTIFIED_KEY, "1")
+        log.warning("Home Assistant has had no values from the car since %s", since)
+        if self.s.notify_problems:
+            await self.ha.call_service("persistent_notification", "create", {
+                "notification_id": STALE_NOTIFICATION_ID, "title": i18n.t(self.s.lang, "problem_title"),
+                "message": i18n.t(self.s.lang, "problem_car_stale", since=_local(start, self.s))})
 
     def drain_sources(self) -> dict[str, dict]:
         return drain.load_sources(self.db.kv_get("drain_entities"))

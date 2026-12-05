@@ -54,3 +54,46 @@ def test_readings_only_on_change(settings, db):
     run(settings, db, [(40, "disconnected"), (40, "disconnected"), (39.5, "disconnected"), (38, "disconnected")])
     values = [v for _, v in db.readings_since("soc", datetime(2026, 1, 1, tzinfo=UTC))]
     assert values == [40, 38]
+
+
+class NotifyHA:
+    def __init__(self):
+        self.calls = []
+
+    async def call_service(self, domain, service, data):
+        self.calls.append((service, data["notification_id"]))
+        return True
+
+
+def test_stuck_tesla_integration_is_reported_once_and_cleared(settings, db):
+    from app import watcher as w
+
+    ha = NotifyHA()
+    watcher = Watcher(dataclasses.replace(settings, notify_problems=True), db, ha, FakeSync())
+    t0 = datetime(2026, 12, 3, 20, tzinfo=UTC)
+    stuck = {"soc": "unknown", "range": "unavailable", "odometer": "unknown", "charging": "unknown"}
+
+    async def go():
+        await watcher._track_stale(stuck, t0)
+        assert w.car_stale_since(db, t0 + timedelta(hours=1)) is None
+        await watcher._track_stale(stuck, t0 + timedelta(hours=1))
+        assert ha.calls == []                                   # noch keine zwei Stunden
+        await watcher._track_stale(stuck, t0 + timedelta(hours=2, minutes=1))
+        await watcher._track_stale(stuck, t0 + timedelta(hours=3))
+        assert ha.calls == [("create", w.STALE_NOTIFICATION_ID)]  # nur einmal
+        assert w.car_stale_since(db, t0 + timedelta(hours=3)) == t0
+        await watcher._track_stale({"soc": "48", "range": "unknown"}, t0 + timedelta(hours=4))
+        assert ha.calls[-1] == ("dismiss", w.STALE_NOTIFICATION_ID)
+        assert w.car_stale_since(db, t0 + timedelta(hours=5)) is None
+
+    asyncio.run(go())
+
+
+def test_a_sleeping_car_keeps_its_values_and_is_not_stuck(settings, db):
+    from app import watcher as w
+
+    watcher = Watcher(settings, db, NotifyHA(), FakeSync())
+    t0 = datetime(2026, 12, 3, 20, tzinfo=UTC)
+    asyncio.run(watcher._track_stale({"soc": "48", "charging": "unknown"}, t0))
+    asyncio.run(watcher._track_stale({"soc": "48", "charging": "unknown"}, t0 + timedelta(hours=5)))
+    assert w.car_stale_since(db, t0 + timedelta(hours=5)) is None

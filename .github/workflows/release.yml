@@ -23,6 +23,18 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Erst das Image für amd64 bauen und starten: Ein Image, in dem jede Anfrage scheitert (0.38.0),
+      # wird so nicht veröffentlicht. Der Bau unten nimmt die Schichten aus dem Cache.
+      - name: Build the image for a smoke test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: ladecockpit:smoke
+      - name: Start the image and call it
+        run: scripts/image_smoke.sh ladecockpit:smoke
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:

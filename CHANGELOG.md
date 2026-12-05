@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.39.0 – 2026-12-05
+
+- **Hängt die Tesla-Integration, sagt Ladecockpit es.** Liefert Home Assistant zwei Stunden lang für Akku, Reichweite und Kilometerstand nur „unbekannt“, hängt meist die Tesla-Integration. Dann steht oben in Web-App und Handy-App ein Tipp, `binary_sensor.ladecockpit_problem` geht mit `kind: car_stale` an, und Home Assistant bekommt einmal eine Benachrichtigung mit dem Hinweis, die Integration neu zu laden. Kommen wieder Werte, verschwindet beides. Ein schlafendes Auto behält in HA seine letzten Werte und löst nichts aus. Neues Feld `sync.car_stale_since` im Dashboard-JSON.
+- **Standverlust ohne Lücken.** Standzeiten, in denen Home Assistant meist gar keinen Zustand vom Auto hatte, zählen nicht mehr zur Aufteilung nach Verbrauchern. Bisher landete so ein Ausfall als großer Anteil „ohne Empfang“ in der Aufteilung. Die Akku-Verluste selbst zählen weiter. Neues Feld `standby.drain.skipped`.
+- **Verbrauch in Home Assistant über 30 Tage.** `sensor.ladecockpit_consumption` zeigt jetzt die abgerechneten kWh pro 100 km der letzten 30 Tage. Bisher war es der laufende Monat, der in den ersten Tagen „unbekannt“ blieb (unter 50 km) und stark schwankte, weil eine Ladung kurz vor Monatsende nur für die Fahrten danach zählte. Der Monatswert steht weiter als Attribut `month_kwh_per_100` da, dazu `month_distance`, `distance_30_days` und `cost_per_100_30_days`. Neues Feld `month.last_30` im Dashboard-JSON.
+- Intern: Alle Python-Pakete, auch die indirekt genutzten, stehen jetzt mit fester Version in `requirements.txt` (erzeugt aus `requirements.in` mit `tools/lock-requirements.sh`). Tests und Image bauen so mit denselben Versionen; bei 0.38.0 hatte das Image ein neueres opentelemetry-api als die Tests. Außerdem startet die CI jedes gebaute Image und ruft Gesundheitscheck, Seite und Dashboard auf, und ein Release veröffentlicht das Image erst nach diesem Probestart.
+
 ## 0.38.1 – 2026-12-04
 
 - **Fehlerbehebung: Ladecockpit 0.38.0 lief nicht.** Im Image von 0.38.0 steckte opentelemetry-api 1.46.0, das FastAPI 0.165 nicht verträgt. Jede Anfrage endete mit „500 Internal Server Error“, auch die Web-App, die Handy-App und der Gesundheitscheck. opentelemetry-api ist jetzt auf 1.45.3 festgelegt.
