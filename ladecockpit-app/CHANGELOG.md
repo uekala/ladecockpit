@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.39.0 – 2026-12-05
+
+- Hängt die Tesla-Integration in Home Assistant (zwei Stunden lang nur „unbekannt“ für Akku, Reichweite und Kilometerstand), zeigt Ladecockpit einen Tipp und meldet ein Problem mit dem Hinweis, die Integration neu zu laden.
+- Solche Ausfälle verzerren die Aufteilung des Standverlusts nicht mehr.
+- `sensor.ladecockpit_consumption` zeigt den Verbrauch der letzten 30 Tage; der laufende Monat steht im Attribut `month_kwh_per_100`.
+- Neue Versionen werden vor dem Veröffentlichen einmal gestartet und geprüft.
+
 ## 0.38.1 – 2026-12-04
 
 - Fehlerbehebung: 0.38.0 beantwortete jede Anfrage mit „500 Internal Server Error“, weil eine Bibliothek im Image nicht zu FastAPI passte. Behoben.

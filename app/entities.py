@@ -111,6 +111,17 @@ def _when(lang: str, iso: str | None) -> str:
     return dt.strftime("%d.%m. %H:%M") if lang == "de" else f"{dt:%b} {dt.day}, {dt:%H:%M}"
 
 
+def _local_when(d: dict, lang: str, iso: str | None) -> str:
+    """Wie _when, aber in Ortszeit (die Zeit kommt in UTC)."""
+    if not iso:
+        return "–"
+    try:
+        tz = ZoneInfo(d.get("tz") or "UTC")
+    except (KeyError, ValueError):
+        tz = ZoneInfo("UTC")
+    return _when(lang, datetime.fromisoformat(iso).astimezone(tz).isoformat())
+
+
 def _month_start(d: dict) -> str | None:
     """Beginn des angezeigten Monats als `last_reset` – Home Assistant führt dann eine Langzeitstatistik
     der Monatssummen (state_class total) und beginnt jeden Monat eine neue Summe."""
@@ -249,10 +260,14 @@ def build_states(d: dict, lang: str) -> dict[str, tuple[str, dict]]:
     bands = [{"label": i18n.temp_band(lang, b["from"], b["to"]), "days": b["days"], "distance": b["distance"],
               "pct_per_100": b["pct_per_100"], "kwh_per_100": b["kwh_per_100"]} for b in climate.get("bands") or []]
     tip = next((i["text"] for i in insights if i.get("kind") == "climate"), None)
-    out["sensor.ladecockpit_consumption"] = (_state(m.get("kwh_per_100"), 1), {
+    last_30 = m.get("last_30") or {}
+    out["sensor.ladecockpit_consumption"] = (_state(last_30.get("kwh_per_100"), 1), {
         "friendly_name": name("consumption"), "unit_of_measurement": f"kWh/100 {unit}",
         "state_class": "measurement", "icon": "mdi:thermometer-lines",
-        "note": i18n.t(lang, "ent_consumption_note"), "by_temperature": bands, "temperature_tip": tip,
+        "note": i18n.t(lang, "ent_consumption_note"),
+        "distance_30_days": last_30.get("distance"), "cost_per_100_30_days": last_30.get("per_100"),
+        "month_kwh_per_100": m.get("kwh_per_100"), "month_distance": m.get("distance"),
+        "by_temperature": bands, "temperature_tip": tip,
         **_season_attrs(d.get("seasons"), lang, insights),
         **_extra_attrs(d),
     })
@@ -289,12 +304,15 @@ def build_states(d: dict, lang: str) -> dict[str, tuple[str, dict]]:
         kind = "not_connected"
     if not kind and setup.get("missing_entities"):
         kind = "entities"
+    if not kind and sync.get("car_stale_since"):
+        kind = "car_stale"
     detail = {
         "auth": i18n.t(lang, "problem_auth"),
         "budget": i18n.t(lang, "problem_budget"),
         "sync": i18n.t(lang, "problem_sync", detail=(sync.get("error") or "")[:200]),
         "not_connected": i18n.t(lang, "problem_not_connected"),
         "entities": i18n.t(lang, "problem_entities", entities=", ".join(setup.get("missing_entities") or [])),
+        "car_stale": i18n.t(lang, "problem_car_stale", since=_local_when(d, lang, sync.get("car_stale_since"))),
     }.get(kind)
     rec = d.get("reconcile") or {}
     api = d.get("api") or {}

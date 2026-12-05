@@ -172,3 +172,14 @@ def test_entity_registry_none_when_login_fails(settings):
 def test_overrides_from_the_environment(settings):
     s = dataclasses.replace(settings, drain_entities="sentry=switch.a; awake = binary_sensor.b,bad")
     assert s.drain_overrides == {"sentry": "switch.a", "awake": "binary_sensor.b"}
+
+
+def test_breakdown_leaves_out_stops_without_states():
+    """Hing die Tesla-Integration, ist eine Standzeit fast ganz „ohne Daten“: Sie zählt nicht mit."""
+    periods, states = _nights(4, 6, 2.0)
+    stuck = {"start": T0 + timedelta(days=5), "end": T0 + timedelta(days=6), "hours": 24.0, "drop": 3.0}
+    states["awake"] += [(stuck["start"], drain.UNKNOWN)]
+    dr = drain.breakdown([*periods, stuck], states, 0.75, None, {"awake": {"entity": "x", "disabled": False}})
+    assert dr["periods"] == 4 and dr["skipped"] == 1
+    assert "unknown" not in {p["key"] for p in dr["parts"]}
+    assert dr["coverage"] == 1.0
