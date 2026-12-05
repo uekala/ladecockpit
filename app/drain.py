@@ -220,10 +220,22 @@ def breakdown(periods: list[dict], states: dict[str, list[tuple[datetime, float]
                 "periods": len(periods), "need": MIN_PERIODS}
     per_kwh = kwh_pct or FALLBACK_KWH_PCT
     rows = []
+    used = []
+    skipped = 0
     for p in periods:
         h = hours(states, p["start"], p["end"])
+        # Lieferte HA in dieser Standzeit meist keinen Zustand (etwa weil die Tesla-Integration hing),
+        # sagt ihre Aufteilung nichts: Sie bliebe fast ganz „ohne Daten“ und verzerrte die übrigen.
+        if p["hours"] > 0 and h["unknown"] / p["hours"] > 1 - MIN_COVERAGE:
+            skipped += 1
+            continue
         p["split"] = h
         rows.append((h, p["drop"] * per_kwh))
+        used.append(p)
+    if len(used) < MIN_PERIODS:
+        return {"parts": [], "source": "too_little", "sources": sources, "missing": gaps,
+                "periods": len(used), "need": MIN_PERIODS, "skipped": skipped}
+    periods = used
     total_h = sum(p["hours"] for p in periods)
     unknown_h = sum(h["unknown"] for h, _ in rows)
     if total_h <= 0 or unknown_h / total_h > 1 - MIN_COVERAGE:
@@ -270,6 +282,7 @@ def breakdown(periods: list[dict], states: dict[str, list[tuple[datetime, float]
         "sources": sources,
         "missing": gaps,
         "periods": len(periods),
+        "skipped": skipped,
         "recent": [{
             "start": p["start"].isoformat(timespec="seconds"), "end": p["end"].isoformat(timespec="seconds"),
             "hours": round(p["hours"], 1), "pct": round(p["drop"], 1),

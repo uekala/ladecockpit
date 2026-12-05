@@ -197,10 +197,10 @@ Ladecockpit legt diese Entitäten in Home Assistant selbst an (abschaltbar mit d
 | `sensor.ladecockpit_last_charge` | Kosten der letzten Ladung | `network`, `site`, `energy_kwh`, `price_per_kwh`, `avg_power_kw`, `typical_power_kw`, `slow`, `start_soc`, `text` |
 | `sensor.ladecockpit_price_tip` | deine günstigste Uhrzeit als Satz | `best_time`, `best_site`, `insights` |
 | `sensor.ladecockpit_range_at_100` | Reichweite bei 100 % (Langzeitstatistik) | `change_pct`, `since`, `supercharger_share` |
-| `sensor.ladecockpit_consumption` | abgerechnete kWh pro 100 km/mi diesen Monat | `by_temperature`, `temperature_tip`, `by_season`, `winter_kwh_per_100`, `summer_kwh_per_100`, `standby_pct_per_day`, `standby_cost_per_month`, `standby_split_pct`, `month_vs_last_year_cost_pct`, `distance_per_day`, `trips_per_week` |
+| `sensor.ladecockpit_consumption` | abgerechnete kWh pro 100 km/mi in den letzten 30 Tagen | `month_kwh_per_100`, `distance_30_days`, `by_temperature`, `temperature_tip`, `by_season`, `winter_kwh_per_100`, `summer_kwh_per_100`, `standby_pct_per_day`, `standby_cost_per_month`, `standby_split_pct`, `month_vs_last_year_cost_pct`, `distance_per_day`, `trips_per_week` |
 | `sensor.ladecockpit_car` | Name des Autos, z. B. `Model 3 Performance`; sein Bild ist das Entitätsbild | `image`, `image_front`, `image_side`, `image_rear`, `model`, `trim`, `paint`, `wheels` |
 | `sensor.ladecockpit_multipass` | Anzahl der Drittanbieter-Stationen, an denen MultiPass funktioniert hat | `text`, `stations` (Standort, Anbieter, Ladungen, Ø-Preis, letzte Nutzung, `map_url`), `operators`, `sessions`, `price_per_kwh` |
-| `binary_sensor.ladecockpit_problem` | `on`, wenn die Tesla-Anmeldung abgelaufen ist, der Abgleich fehlschlägt oder eine Entität fehlt | `kind`, `message`, `last_sync` |
+| `binary_sensor.ladecockpit_problem` | `on`, wenn die Tesla-Anmeldung abgelaufen ist, der Abgleich fehlschlägt, eine Entität fehlt oder Home Assistant seit 2 Stunden keine Werte vom Auto hat (`car_stale`) | `kind`, `message`, `last_sync` |
 
 Ohne die Integration unten werden sie über die REST-API geschrieben und haben keine eindeutige ID. Sie lassen sich dann nicht in der Oberfläche umbenennen und fehlen nach einem Neustart von Home Assistant ein paar Minuten. Eine fertige Dashboard-Sektion steht in [`homeassistant/dashboard_card.yaml`](homeassistant/dashboard_card.yaml).
 

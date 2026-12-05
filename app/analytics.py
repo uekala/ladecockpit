@@ -718,9 +718,14 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         start, end = _month_bounds(key, tz)
         return _home_sum(home, start, end)
 
+    # Gleitende 30 Tage: Am Monatsanfang hat der Monat kaum Strecke, und eine Ladung kurz vor dem
+    # Monatswechsel zählt sonst nur für die Fahrten danach.
+    since_30 = now_utc - timedelta(days=30)
+    last_30 = _distance([p for p in odo_all if p[0] >= since_30], [x for x in priced if x["_local"] >= since_30], home)
     dist = month_distance(cur_key)
     month.update(dist, distance_since=_iso(dist["distance_since"].astimezone(tz)) if dist["distance_since"] else None)
     month["avg_kw"] = _avg_kw(by_month.get(cur_key, []))
+    month["last_30"] = {k: last_30[k] for k in ("distance", "per_100", "kwh_per_100")}
     month["by_network"] = _by_network(by_month.get(cur_key, []))
     month["home"] = month_home(cur_key)
     month["total_cost"] = round(month["cost"] + ((month["home"] or {}).get("cost") or 0.0), 2)
@@ -977,6 +982,11 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     alert = alerts.insight(alerts.standby_alert(standby, settings.standby_alert_pct, lang, now_utc))
     if alert:
         insights.insert(0, alert)
+    stale = (meta.get("sync") or {}).get("car_stale_since")
+    if stale:
+        t = datetime.fromisoformat(stale).astimezone(tz)
+        since = f"{t:%d.%m. %H:%M}" if lang == "de" else f"{t:%b} {t.day}, {t:%H:%M}"
+        insights.insert(0, {"kind": "car_stale", "text": i18n.t(lang, "in_car_stale", since=since)})
     route_charge = route.suggest(car_now.get("route"), sites, site_radar, settings.soc_floor)
     if route_charge:
         r = route_charge
