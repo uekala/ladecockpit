@@ -3,6 +3,9 @@
 * Speichert Messwerte, damit Ladecockpit eine eigene Historie hat – der zuletzt bekannte Akkustand
   bleibt, wenn das Auto offline ist (z. B. in einer Tiefgarage), und die Monatsstrecke
   funktioniert ohne Helfer in HA.
+* Stößt beim Schnellladen die Tesla-Integration in HA alle paar Minuten zu einer Abfrage an, denn von
+  selbst fragt sie das Auto nur alle 10 Minuten ab – so steht das Ladeende nach Minuten statt nach bis
+  zu 10 Minuten im Cockpit.
 * Erkennt das Ende einer Ladung und startet eine kurze Folge von Tesla-Abgleichen,
   damit die Rechnung innerhalb von Minuten da ist. Dafür ist keine Automation in HA nötig.
 """
@@ -32,6 +35,12 @@ MAX_AGE = timedelta(hours=1)
 MAX_AGE_FOR = {"fuel_cost": timedelta(days=1), "fuel_litres": timedelta(days=1)}
 # Während das Auto lädt, öfter abfragen, damit Web-App und Handy-App dem Akku eng folgen.
 FAST_POLL_SECONDS = 10
+# Die Tesla-Integration (Tesla Fleet) fragt das Auto nur alle 10 Minuten ab. Beim Schnellladen bittet
+# Ladecockpit HA alle CHARGE_REFRESH_SECONDS um eine Abfrage (homeassistant.update_entity), damit das
+# Ladeende schnell ankommt. Jede Abfrage kostet bei Tesla etwa 0,002 $; an der Wallbox (unter
+# REFRESH_MIN_KW) bleibt es beim Takt der Integration, und nach REFRESH_MAX hört Ladecockpit auf.
+REFRESH_MIN_KW = 25.0
+REFRESH_MAX = timedelta(hours=2)
 HOME_MIN_STEP_KWH = 0.05
 HOME_MAX_STEP_KWH = 100.0
 KEEP_DAYS = 400
@@ -75,6 +84,8 @@ class Watcher:
         self.latest: dict | None = None
         self._last_prune: datetime | None = None
         self._last_discover: datetime | None = None
+        self._refresh_started: datetime | None = None
+        self._last_refresh: datetime | None = None
 
     async def run_forever(self) -> None:
         try:
@@ -130,6 +141,10 @@ class Watcher:
             await self._track_stale(live.get("raw", {}), now)
         self._check_charging(live.get("raw", {}).get("charging"))
         self._track_charge_power(live, now)
+        try:
+            await self._refresh_while_charging(live, now)
+        except Exception:
+            log.exception("Asking Home Assistant to refresh the car failed")
         self._track_home(values, live.get("units", {}), now)
 
         if self._last_prune is None or now - self._last_prune > timedelta(days=1):
@@ -232,6 +247,28 @@ class Watcher:
                 self.db.add_reading(curve.KEY, kw, now)
         elif state and state not in INVALID_STATES and last is not None and last[1] > 0:
             self.db.add_reading(curve.KEY, 0.0, now)
+
+    async def _refresh_while_charging(self, live: dict, now: datetime) -> bool:
+        """Beim Schnellladen HA bitten, das Auto jetzt abzufragen. True, wenn angestoßen."""
+        seconds = self.s.charge_refresh_seconds
+        entity = self.s.ent_charging
+        if seconds <= 0 or not entity or not getattr(self.ha, "configured", False):
+            return False
+        state = (live.get("raw", {}).get("charging") or "").strip().lower()
+        if state != self.s.charging_value.strip().lower():
+            self._refresh_started = None
+            return False
+        power = live.get("values", {}).get("charge_power")
+        if power is not None and 0 < curve.to_kw(float(power), live.get("units", {}).get("charge_power")) < REFRESH_MIN_KW:
+            return False  # Wechselstrom: lange Ladung, 10 Minuten Verzug fallen kaum auf
+        if self._refresh_started is None:
+            self._refresh_started = now
+        if now - self._refresh_started >= REFRESH_MAX:
+            return False
+        if self._last_refresh is not None and now - self._last_refresh < timedelta(seconds=seconds):
+            return False
+        self._last_refresh = now
+        return await self.ha.call_service("homeassistant", "update_entity", {"entity_id": entity})
 
     def _store_state(self, name: str, value: float, now: datetime) -> None:
         last = self.db.last_reading(name)

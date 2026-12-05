@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.1 – 2026-12-05
+
+- Das Ladeende kommt beim Schnellladen nach etwa 2 Minuten statt nach bis zu 10 Minuten an: Ladecockpit bittet Home Assistant dann alle 2 Minuten, das Auto abzufragen (etwa 0,002 $ je Abfrage bei Tesla). Option *Beim Schnellladen abfragen alle*, 0 schaltet ab.
+
 ## 0.39.0 – 2026-12-05
 
 - Hängt die Tesla-Integration in Home Assistant (zwei Stunden lang nur „unbekannt“ für Akku, Reichweite und Kilometerstand), zeigt Ladecockpit einen Tipp und meldet ein Problem mit dem Hinweis, die Integration neu zu laden.

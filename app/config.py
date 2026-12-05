@@ -58,6 +58,7 @@ ADDON_OPTION_MAP = {
     "fuel_price_daily": "FUEL_PRICE_DAILY",
     "month_report": "MONTH_REPORT",
     "standby_alert": "STANDBY_ALERT_PCT",
+    "charge_refresh_seconds": "CHARGE_REFRESH_SECONDS",
     "multipass_min_price": "MULTIPASS_MIN_PRICE",
     "operator_lookup": "OPERATOR_LOOKUP",
     "map_lookup": "MAP_LOOKUP",
@@ -73,6 +74,11 @@ ADDON_OPTION_MAP = {
     "sync_interval_hours": "SYNC_INTERVAL_H",
     "api_budget_requests": "API_BUDGET_REQUESTS",
 }
+
+
+def _refresh_seconds(value: int) -> int:
+    """0 oder weniger schaltet ab, sonst mindestens jede Minute (jede Abfrage kostet bei Tesla)."""
+    return 0 if value <= 0 else max(60, value)
 
 
 def addon_overlay() -> dict[str, str]:
@@ -149,6 +155,8 @@ class Settings:
     ha_token: str
     ha_event: str
     ha_poll_seconds: int
+    # Beim Schnellladen die Tesla-Integration in HA so oft zum Abfragen anstoßen (0 = aus)
+    charge_refresh_seconds: int
     ent_soc: str
     ent_range: str
     ent_odometer: str
@@ -269,6 +277,7 @@ def load() -> Settings:
         ha_token=_env("HA_TOKEN"),
         ha_event=_env("HA_EVENT", "ladecockpit_invoice"),
         ha_poll_seconds=max(15, _int("HA_POLL_SECONDS", 30)),
+        charge_refresh_seconds=_refresh_seconds(_int("CHARGE_REFRESH_SECONDS", 120)),
         ent_soc=_env("HA_ENT_SOC"),
         ent_range=_env("HA_ENT_RANGE"),
         ent_odometer=_env("HA_ENT_ODOMETER"),
