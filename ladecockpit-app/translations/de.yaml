@@ -131,5 +131,20 @@ configuration:
   api_budget_requests:
     name: Monatslimit Tesla-Abfragen
     description: Feste Obergrenze der Tesla-Abfragen im Monat (Standard 1500). Ist sie erreicht, pausiert der Abgleich bis zum nächsten Monat.
+  imap_host:
+    name: Postfach für Rechnungen (IMAP-Server)
+    description: "Optional. Ladecockpit holt dort alle 30 Minuten die Rechnungen anderer Anbieter (bisher Electra) aus den Mails, nur lesend. Gmail: imap.gmail.com."
+  imap_port:
+    name: IMAP-Port
+    description: Standard 993 (SSL).
+  imap_user:
+    name: Postfach-Benutzer
+    description: Meist die E-Mail-Adresse.
+  imap_password:
+    name: Postfach-Passwort
+    description: "Bei Gmail ein App-Passwort (Google-Konto → Sicherheit → App-Passwörter), nicht das normale Passwort."
+  imap_folder:
+    name: Ordner
+    description: Ordner mit den Rechnungs-Mails (Standard INBOX).
 network:
   8077/tcp: Web-App außerhalb von Home Assistant (optional)

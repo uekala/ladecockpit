@@ -72,6 +72,11 @@ ADDON_OPTION_MAP = {
     "publish_entities": "PUBLISH_ENTITIES",
     "sync_interval_hours": "SYNC_INTERVAL_H",
     "api_budget_requests": "API_BUDGET_REQUESTS",
+    "imap_host": "IMAP_HOST",
+    "imap_port": "IMAP_PORT",
+    "imap_user": "IMAP_USER",
+    "imap_password": "IMAP_PASSWORD",
+    "imap_folder": "IMAP_FOLDER",
 }
 
 
@@ -207,6 +212,14 @@ class Settings:
     # Zustände fürs Aufteilen des Standverlusts, falls die automatische Suche sie nicht findet:
     # "sentry=switch.x; awake=binary_sensor.y" (Schlüssel siehe drain.STATES)
     drain_entities: str = ""
+    # Postfach für Rechnungen anderer Anbieter (z. B. Electra), nur lesend; leer = aus (siehe mailbox.py)
+    imap_host: str = ""
+    imap_port: int = 993
+    imap_user: str = ""
+    imap_password: str = ""
+    imap_folder: str = "INBOX"
+    mailbox_interval_min: float = 30
+    mailbox_days: int = 120
     # Nur für die Entwicklung: die App auf einen Mock-Server zeigen lassen
     api_base_override: str = ""
     token_url_override: str = ""
@@ -315,6 +328,13 @@ def load() -> Settings:
         map_lookup=_bool("MAP_LOOKUP", True),
         site_operators=_env("SITE_OPERATORS"),
         drain_entities=_env("HA_ENT_DRAIN"),
+        imap_host=_env("IMAP_HOST"),
+        imap_port=_int("IMAP_PORT", 993),
+        imap_user=_env("IMAP_USER"),
+        imap_password=_env("IMAP_PASSWORD"),
+        imap_folder=_env("IMAP_FOLDER", "INBOX"),
+        mailbox_interval_min=max(5.0, _float("MAILBOX_INTERVAL_MIN", 30) or 30),
+        mailbox_days=max(1, _int("MAILBOX_DAYS", 120)),
         api_base_override=_env("TESLA_API_BASE_OVERRIDE").rstrip("/"),
         token_url_override=_env("TESLA_TOKEN_URL_OVERRIDE"),
     )
