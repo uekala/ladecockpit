@@ -454,3 +454,19 @@ def test_consumption_sensor_lists_the_four_seasons():
     assert attrs["by_season"][1] == {"id": "autumn", "label": "Herbst", "current": True, "distance": 600,
                                      "kwh_per_100": 20.0, "cost_per_100": 9.0, "price_per_kwh": 0.45}
     assert _season_attrs(None, "de", [])["by_season"] == []
+
+
+def test_last_30_days_and_stuck_integration_tip(settings):
+    """Am Monatsanfang hat der Monat kaum Strecke; die letzten 30 Tage haben einen Verbrauch."""
+    now = datetime(2026, 12, 3, 12, tzinfo=UTC)
+    sessions = [_session("a", datetime(2026, 11, 20, 18, tzinfo=UTC), 40, 16.0),
+                _session("b", datetime(2026, 12, 1, 18, tzinfo=UTC), 20, 8.0)]
+    readings = {"soc": [], "soc_last": None, "range_last": None,
+                "odometer": _odometer(datetime(2026, 11, 3, tzinfo=UTC), now, 10.0)}
+    meta = {"sync": {"car_stale_since": "2026-12-03T08:05:00+00:00"}}
+    d = build_dashboard(sessions=sessions, live={"values": {}, "units": {"odometer": "km"}},
+                        readings=readings, settings=dataclasses.replace(settings, lang="de"), meta=meta, now=now)
+    assert d["month"]["kwh_per_100"] is None         # erst 20 km im Dezember
+    last_30 = d["month"]["last_30"]
+    assert last_30["distance"] == 290 and last_30["kwh_per_100"] == round(60 / 290 * 100, 1)
+    assert d["insights"][0]["kind"] == "car_stale" and "03.12. 09:05" in d["insights"][0]["text"]

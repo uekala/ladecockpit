@@ -61,6 +61,16 @@ def test_problem_kind_from_sync(settings):
     assert state == "on" and attrs["kind"] == "auth" and "sign-in" in attrs["message"]
 
 
+def test_problem_when_home_assistant_has_no_car_values(settings):
+    d = demo.build_demo(settings)
+    d["tz"] = "Europe/Berlin"
+    d["setup"] = {**d.get("setup", {}), "missing_entities": [], "tesla_configured": False}
+    d["sync"] = {**d.get("sync", {}), "problem": None, "car_stale_since": "2026-12-03T20:05:00+00:00"}
+    state, attrs = build_states(d, "de")["binary_sensor.ladecockpit_problem"]
+    assert state == "on" and attrs["kind"] == "car_stale"
+    assert "03.12. 21:05" in attrs["message"] and "Tesla-Integration" in attrs["message"]
+
+
 class StateHA:
     def __init__(self, components=None):
         self.writes = []
@@ -179,9 +189,11 @@ def test_health_and_consumption_entities(settings):
     r100, attrs = states["sensor.ladecockpit_range_at_100"]
     assert r100 == str(d["battery_health"]["range_at_100"]) and attrs["state_class"] == "measurement"
     cons, attrs = states["sensor.ladecockpit_consumption"]
-    # An den ersten Tagen eines Monats hat der Demomonat eventuell noch keine Strecke
-    expected = d["month"]["kwh_per_100"]
-    assert (cons == "unknown" if expected is None else float(cons) == expected)
+    # Der Zustand sind die letzten 30 Tage, der laufende Monat steht als Attribut daneben
+    expected = d["month"]["last_30"]["kwh_per_100"]
+    assert expected is not None and float(cons) == expected
+    assert attrs["month_kwh_per_100"] == d["month"]["kwh_per_100"]
+    assert attrs["distance_30_days"] == d["month"]["last_30"]["distance"]
     assert attrs["unit_of_measurement"] == "kWh/100 km"
     assert attrs["by_temperature"][0]["label"] == "0 bis 10 °C" and attrs["temperature_tip"]
     empty = build_states({}, "de")

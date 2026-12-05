@@ -288,6 +288,7 @@ extension _DashboardCockpit on _DashboardPageState {
           'season' => Icons.wb_sunny_outlined,
           'standby' => Icons.battery_alert_outlined,
           'standby_alert' => Icons.battery_alert,
+          'car_stale' => Icons.sync_problem,
           'tires' => Icons.tire_repair,
           'route' => Icons.navigation_outlined,
           _ => Icons.bolt,
