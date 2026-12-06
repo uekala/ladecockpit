@@ -302,7 +302,7 @@ extension _DashboardStatistics on _DashboardPageState {
         Text(tr('Fahrleistung nach Wochentag'), style: TextStyle(fontWeight: FontWeight.w700)),
         for (final day in weekdays)
           _statisticsMetric(
-            weekdayNames[(day['day'] as num? ?? 0).toInt().clamp(0, 6)],
+            weekdayNames[(day['day'] as num? ?? 0).toInt().clamp(0, 6).toInt()],
             day['km'] is num ? '${_statNumber(day['km'], 0)} ${_statisticsUnit()}' : '–',
             detail: trf('Anteil {0} %', [_statNumber((day['share'] as num? ?? 0) * 100, 0)]),
           ),
