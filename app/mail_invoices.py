@@ -6,6 +6,7 @@ Credentials are read only from environment / Home Assistant add-on options.
 from __future__ import annotations
 
 import asyncio
+import io
 import hashlib
 import imaplib
 import logging
@@ -17,7 +18,6 @@ from email.parser import BytesParser
 from pathlib import Path
 
 from pypdf import PdfReader
-import io
 
 log = logging.getLogger("ladecockpit.mail_invoices")
 
