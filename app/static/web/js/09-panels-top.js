@@ -213,7 +213,7 @@
           : esc(T("fuelCompare", { c: num(fuel.consumption, 1), p: money(fuel.price, 3) })), money(m.fuel_equivalent)),
         // Als Differenz gezeigt, damit die drei Zeilen genau aufgehen.
         line(esc(T("teslaSame", { p: money(m.per_100), unit: unit() })), money(m.fuel_equivalent - m.savings)),
-        `<div class="line"><span class="lbl">${T("saved")}</span><span class="dots"></span><span class="val" style="color:var(${m.savings >= 0 ? "--good" : "--bad"})">${money(m.savings)}</span></div>`,
+        `<div class="line"><span class="lbl">${T(m.savings >= 0 ? "saved" : "extraCost")}</span><span class="dots"></span><span class="val" style="color:var(${m.savings >= 0 ? "--good" : "--bad"})">${money(Math.abs(m.savings))}</span></div>`,
       ]);
     } else if (fuel && m.distance != null && m.distance < (m.fuel_comparison_min_distance ?? 100)) {
       const minimum = m.fuel_comparison_min_distance ?? 100;
