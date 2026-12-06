@@ -123,8 +123,6 @@ extension _DashboardStatistics on _DashboardPageState {
         _statisticsMetric(tr('Supercharger-Anteil'), '${_statNumber(health['dc_share'], 0)} %'),
     ];
     if (values.length >= 2) {
-      final minValue = values.reduce((a, b) => a < b ? a : b).toDouble();
-      final maxValue = values.reduce((a, b) => a > b ? a : b).toDouble();
       rows.add(_BatteryHealthTrend(weeks: weeks, unit: _statisticsUnit()));
     }
     return _statisticsCard(tr('Akku-Gesundheit'), Icons.battery_full_rounded, rows,
