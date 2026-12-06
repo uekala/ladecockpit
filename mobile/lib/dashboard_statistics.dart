@@ -105,6 +105,41 @@ extension _DashboardStatistics on _DashboardPageState {
     return '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
   }
 
+  Widget _statisticsBars(List<(String, double, String)> items, {required String keyPrefix}) {
+    final valid = items.where((item) => item.$2.isFinite && item.$2 >= 0).toList();
+    if (valid.isEmpty) return SizedBox.shrink();
+    final maxValue = valid.map((item) => item.$2).reduce((a, b) => a > b ? a : b);
+    return Column(
+      key: ValueKey(keyPrefix),
+      children: [
+        for (final item in valid)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 5),
+            child: Row(
+              children: [
+                SizedBox(width: 76, child: Text(item.$1,
+                  style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                  maxLines: 1, overflow: TextOverflow.ellipsis)),
+                SizedBox(width: 8),
+                Expanded(child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: maxValue <= 0 ? 0 : (item.$2 / maxValue).clamp(0.0, 1.0).toDouble(),
+                    minHeight: 9,
+                    backgroundColor: AppTheme.border,
+                    color: AppTheme.accentGreen,
+                  ),
+                )),
+                SizedBox(width: 8),
+                SizedBox(width: 68, child: Text(item.$3, textAlign: TextAlign.end,
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700))),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _batteryHealthStats(Map<String, dynamic> health) {
     return StatefulBuilder(
       builder: (context, setLocalState) {
@@ -210,10 +245,20 @@ extension _DashboardStatistics on _DashboardPageState {
         for (final band in bands) ...[
           _statisticsMetric(
             bandLabel(band),
-            band['kwh_per_100'] is num ? '${_statNumber(band['kwh_per_100'])} kWh/100 ${_statisticsUnit()}' : '–',
+            band['kwh_per_100'] is num ? "${_statNumber(band['kwh_per_100'])} kWh/100 ${_statisticsUnit()}" : '–',
             detail: trf('{0} {1} · {2} Tage', [_statNumber(band['distance'], 0), _statisticsUnit(), _statNumber(band['days'], 0)]),
           ),
           if (band != bands.last) Divider(height: 1),
+        ],
+        if (bands.where((band) => band['kwh_per_100'] is num).length >= 2) ...[
+          SizedBox(height: 10),
+          Text(tr('Verbrauch im Temperaturvergleich'), style: TextStyle(fontWeight: FontWeight.w700)),
+          SizedBox(height: 4),
+          _statisticsBars([
+            for (final band in bands.where((band) => band['kwh_per_100'] is num))
+              (bandLabel(band), (band['kwh_per_100'] as num).toDouble(),
+                _statNumber(band['kwh_per_100'])),
+          ], keyPrefix: 'temperature-consumption-chart'),
         ],
         if (tip != null) ...[
           SizedBox(height: 8),
@@ -241,11 +286,21 @@ extension _DashboardStatistics on _DashboardPageState {
         for (final season in entries) ...[
           _statisticsMetric(
             seasonName(season['id']) + (season['id'] == seasons['current'] ? ' · ${tr('Aktuell')}' : ''),
-            season['kwh_per_100'] is num ? '${_statNumber(season['kwh_per_100'])} kWh/100 ${_statisticsUnit()}' : tr('Noch zu wenig Strecke'),
+            season['kwh_per_100'] is num ? "${_statNumber(season['kwh_per_100'])} kWh/100 ${_statisticsUnit()}" : tr('Noch zu wenig Strecke'),
             detail: trf('{0} {1} · {2}', [_statNumber(season['distance'], 0), _statisticsUnit(),
               season['per_100'] is num ? '${_statNumber(season['per_100'], 2)} €/100 ${_statisticsUnit()}' : '–']),
           ),
           if (season != entries.last) Divider(height: 1),
+        ],
+        if (entries.where((season) => season['kwh_per_100'] is num).length >= 2) ...[
+          SizedBox(height: 10),
+          Text(tr('Verbrauch Winter und Sommer'), style: TextStyle(fontWeight: FontWeight.w700)),
+          SizedBox(height: 4),
+          _statisticsBars([
+            for (final season in entries.where((season) => season['kwh_per_100'] is num))
+              (seasonName(season['id']), (season['kwh_per_100'] as num).toDouble(),
+                _statNumber(season['kwh_per_100'])),
+          ], keyPrefix: 'season-consumption-chart'),
         ],
         if (tip != null) ...[
           SizedBox(height: 8),
@@ -343,6 +398,14 @@ extension _DashboardStatistics on _DashboardPageState {
             day['km'] is num ? '${_statNumber(day['km'], 0)} ${_statisticsUnit()}' : '–',
             detail: trf('Anteil {0} %', [_statNumber((day['share'] as num? ?? 0) * 100, 0)]),
           ),
+        if (weekdays.any((day) => day['km'] is num)) ...[
+          SizedBox(height: 6),
+          _statisticsBars([
+            for (final day in weekdays.where((day) => day['km'] is num))
+              (weekdayNames[(day['day'] as num? ?? 0).toInt().clamp(0, 6).toInt()],
+                (day['km'] as num).toDouble(), _statNumber(day['km'], 0)),
+          ], keyPrefix: 'driving-weekday-chart'),
+        ],
       ],
       if (slots.isNotEmpty) ...[
         SizedBox(height: 10),
@@ -370,6 +433,19 @@ extension _DashboardStatistics on _DashboardPageState {
               _statNumber((bucket['share_km'] as num? ?? 0) * 100, 0),
             ]),
           ),
+        if (buckets.any((bucket) => bucket['trips'] is num)) ...[
+          SizedBox(height: 6),
+          _statisticsBars([
+            for (final bucket in buckets.where((bucket) => bucket['trips'] is num))
+              (tr(switch (bucket['id']) {
+                'short' => 'Kurzstrecke',
+                'city' => 'Stadt',
+                'regional' => 'Regional',
+                'long' => 'Langstrecke',
+                _ => bucket['id']?.toString() ?? '–',
+              }), (bucket['trips'] as num).toDouble(), _statNumber(bucket['trips'], 0)),
+          ], keyPrefix: 'driving-trip-length-chart'),
+        ],
       ],
     ];
     return _statisticsCard(tr('So fährst du'), Icons.route_rounded, rows,
