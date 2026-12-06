@@ -193,7 +193,7 @@ Ladecockpit legt diese Entitäten in Home Assistant selbst an (abschaltbar mit d
 |---|---|---|
 | `sensor.ladecockpit_next_charge` | Datum des nächsten Ladestopps | `text`, `days`, `plan` (wann und wo laden), `plan_saving` |
 | `sensor.ladecockpit_battery` | Akkustand in %, bei Funkstille der letzte bekannte Wert | `range`, `last_known`, `as_of` |
-| `sensor.ladecockpit_month_cost` | Ladekosten im laufenden Monat (Langzeitstatistik, jeden Monat eine neue Summe) | `energy_kwh`, `price_per_kwh`, `cost_per_100`, `kwh_per_100`, `multipass_cost`, `savings`, `projected_year_cost`, `previous_cost` |
+| `sensor.ladecockpit_month_cost` | Ladekosten im laufenden Monat (Langzeitstatistik, jeden Monat eine neue Summe) | `energy_kwh`, `price_per_kwh`, `cost_per_100`, `kwh_per_100`, `distance_cost`, `fuel_equivalent`, `fuel_per_100`, `savings`, `fuel_comparison_min_distance`, `projected_year_cost`, `previous_cost` |
 | `sensor.ladecockpit_month_energy` | geladene kWh im laufenden Monat, Rechnungen plus Laden zu Hause (Langzeitstatistik, jeden Monat eine neue Summe; passt ins Energie-Dashboard) | `invoice_kwh`, `home_kwh`, `sessions` |
 | `sensor.ladecockpit_last_charge` | Kosten der letzten Ladung | `network`, `site`, `energy_kwh`, `price_per_kwh`, `avg_power_kw`, `typical_power_kw`, `slow`, `start_soc`, `text` |
 | `sensor.ladecockpit_price_tip` | deine günstigste Uhrzeit als Satz | `best_time`, `best_site`, `insights` |
