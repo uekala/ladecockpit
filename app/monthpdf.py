@@ -8,7 +8,7 @@ from datetime import datetime
 from fpdf import FPDF
 from pypdf import PdfReader, PdfWriter
 
-from . import i18n
+from . import i18n, networks
 
 TEXT = {
     "de": {
@@ -90,6 +90,8 @@ def cover(month_key: str, sessions: list[dict], *, lang: str, tz, currency: str,
         site = s.get("site") or ""
         if s.get("network") == "multipass":
             site = f"{_t(lang, 'multipass')} · {s.get('_operator') or site}"
+        elif s.get("provider"):
+            site = f"{networks.provider_name(s['provider'])} · {site}"
         row = [start.strftime("%d.%m.%Y" if lang == "de" else "%Y-%m-%d") if start else "", site[:34],
                num(s.get("kwh")), money(s.get("price")), money(net), money(vat), money(gross),
                money(s.get("credit")) if s.get("credit") else ""]
