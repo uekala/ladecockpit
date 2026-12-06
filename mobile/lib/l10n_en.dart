@@ -1,6 +1,10 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'Verbrauch im Temperaturvergleich':
+      'Consumption by temperature',
+  'Verbrauch Winter und Sommer':
+      'Winter and summer consumption',
   'Lädt · {0} kW':
       'Charging · {0} kW',
   '{0} € diesen Monat':
