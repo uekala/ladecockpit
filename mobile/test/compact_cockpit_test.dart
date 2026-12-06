@@ -101,14 +101,18 @@ void main() {
       };
       data['driving'] = {
         'days': 120,
+        'distance': 3000,
         'per_day': 25,
+        'per_driving_day': 55,
         'driving_days_share': 0.45,
+        'trips': 230,
         'trips_per_week': 4.5,
+        'trip_avg': 13.5,
         'trip_median': 12,
         'longest_trip': {'km': 210, 'date': '2026-11-01T12:00:00Z'},
         'by_weekday': [{'day': 0, 'km': 25, 'share': 0.1}],
-        'by_slot': [{'id': 'morning', 'share': 0.4}],
-        'buckets': [{'id': 'short', 'trips': 2, 'km': 12}],
+        'by_slot': [{'id': 'morning', 'share': 0.4, 'km': 120}],
+        'buckets': [{'id': 'short', 'trips': 2, 'km': 12, 'share_km': 0.3}],
       };
       data['slots'] = [{'id': 'morning', 'label': 'Morgens', 'range': '06–10'}];
     });
@@ -118,6 +122,11 @@ void main() {
     expect(find.text('Akku-Verlust im Stand'), findsOneWidget);
     expect(find.text('Bestwerte & Rekorde'), findsOneWidget);
     expect(find.text('So fährst du'), findsOneWidget);
+    expect(find.text('Gesamtstrecke'), findsOneWidget);
+    expect(find.text('Strecke pro Fahrtag'), findsOneWidget);
+    expect(find.text('Fahrten insgesamt'), findsOneWidget);
+    expect(find.text('Durchschnittliche Fahrt'), findsOneWidget);
+    expect(find.text('12 km · 30 % der Strecke'), findsOneWidget);
   });
 
   testWidgets('a slow sideways drag does not change the tab', (tester) async {
