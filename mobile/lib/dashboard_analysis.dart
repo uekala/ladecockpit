@@ -17,8 +17,7 @@ extension _DashboardAnalysis on _DashboardPageState {
     final distance = month?['distance'];
     final minimum = month?['fuel_comparison_min_distance'] is num
         ? month!['fuel_comparison_min_distance'] as num : 100;
-    if (equivalent is! num || savings is! num) {
-      if (distance is! num || distance >= minimum) return SizedBox.shrink();
+    if (distance is num && distance < minimum) {
       return Card(
         key: ValueKey('fuel-compare-min-distance'),
         margin: EdgeInsets.only(top: 10, bottom: 4),
@@ -38,6 +37,7 @@ extension _DashboardAnalysis on _DashboardPageState {
         ),
       );
     }
+    if (distance is! num || distance < minimum || equivalent is! num || savings is! num) return SizedBox.shrink();
     final consumption = fuel['consumption'];
     final dailyPrice = month?['fuel_price'];
     final price = dailyPrice is num ? dailyPrice : fuel['price'];
