@@ -53,6 +53,8 @@ async def pdf_path(tesla, data_dir: Path, session: dict) -> Path:
     if path.exists() and not _cached_pdf_ok(path):
         log.warning("Cached invoice of session %s is not a PDF – fetching it again", session["session_id"])
         path.unlink(missing_ok=True)
+    if not path.exists() and session.get("provider"):
+        raise TeslaError("The invoice PDF of this session is missing – upload it again.")
     if not path.exists():
         data = await tesla.invoice_pdf(session["invoices"][0]["id"])
         if not is_pdf(data):

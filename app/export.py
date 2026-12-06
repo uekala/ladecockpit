@@ -5,7 +5,7 @@ import csv
 import io
 from datetime import datetime
 
-from . import i18n, stations
+from . import i18n, networks, stations
 from .config import Settings
 
 
@@ -47,7 +47,7 @@ def sessions_csv(sessions: list[dict], settings: Settings) -> str:
             s.get("currency") or "",
             dec(s["kwh"] / hours, 0) if s.get("kwh") and hours else "",
             s.get("session_id", ""),
-            "MultiPass" if s.get("network") == "multipass" else "Supercharger",
+            networks.provider_name(s.get("provider")) or ("MultiPass" if s.get("network") == "multipass" else "Supercharger"),
             dec(s.get("list_price"), 4),
             dec(s.get("credit") or 0.0, 2),
             dec(s.get("net_total"), 2),
