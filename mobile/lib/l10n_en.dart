@@ -569,6 +569,10 @@ const Map<String, String> english = {
       '{0} to {1} °C',
   '{0} {1} · {2} Tage':
       '{0} {1} · {2} days',
+  '{0} {1} · {2}':
+      '{0} {1} · {2}',
+  '{0} {1}':
+      '{0} {1}',
   'Winter gegen Sommer':
       'Winter vs summer',
   'Aktuell':
