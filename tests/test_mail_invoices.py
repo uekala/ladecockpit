@@ -1,4 +1,5 @@
 import pytest
+
 from app.mail_invoices import parse_electra_pdf
 from test_invoices import pdf
 
