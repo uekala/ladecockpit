@@ -94,33 +94,41 @@ class Mailbox:
                 key = f"mailbox_uid_{provider}"
                 stored_validity, _, stored_uid = (self.db.kv_get(key) or "").partition(":")
                 last = int(stored_uid) if stored_uid.isdigit() and stored_validity == validity else 0
+                retry_key = f"mailbox_retry_{provider}"
+                retry_raw = self.db.kv_get(retry_key, "") if stored_validity == validity else ""
+                retry = {int(x) for x in retry_raw.split(",") if x.isdigit()}
                 if last:
                     criteria = ["UID", f"{last + 1}:*", "FROM", f'"{sender}"']
                 else:
                     since = _imap_date(now - timedelta(days=self.s.mailbox_days))
                     criteria = ["SINCE", since, "FROM", f'"{sender}"']
-                uids = [u for u in _uids(conn, criteria) if u > last]  # „n:*“ liefert immer die letzte Mail
+                uids = sorted({u for u in _uids(conn, criteria) if u > last} | retry)  # fehlgeschlagene Mails erneut versuchen
                 for uid in uids:
                     status, data = conn.uid("FETCH", str(uid), "(BODY.PEEK[])")
                     raw = next((part[1] for part in data or [] if isinstance(part, tuple)), None)
                     if status != "OK" or raw is None:
                         raise MailboxError(f"Could not read mail {uid}")
-                    failed = False
+                    mail_failed = False
                     for pdf in _pdfs(raw):
                         try:
                             session, is_new = providers.import_pdf(self.db, self.s.data_dir, pdf, self.s.tz,
                                                                    self.db.kv_get("push_since"))
                         except providers.InvoiceError as e:
                             log.warning("Mail %s from %s has an unreadable invoice attachment: %s", uid, sender, e)
-                            failed = True
+                            mail_failed = True
                             continue
                         if is_new:
                             new.append(session)
                             log.info("Invoice from the mailbox: %s session %s", providers.name(provider),
                                      session["session_id"])
-                    if failed:
-                        break
-                    self.db.kv_set(key, f"{validity}:{uid}")
+                    if mail_failed:
+                        retry.add(uid)
+                    else:
+                        retry.discard(uid)
+                    self.db.kv_set(retry_key, ",".join(str(x) for x in sorted(retry)))
+                    if uid > last:
+                        last = uid
+                    self.db.kv_set(key, f"{validity}:{last}")
                 if not last and not uids:
                     # Nichts gefunden: Ab jetzt nur noch neue Mails ansehen.
                     top = _uids(conn, ["ALL"])
