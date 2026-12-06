@@ -397,8 +397,9 @@ extension _DashboardCockpit on _DashboardPageState {
         _sectionHeading(tr('Was auffällt'), icon: Icons.lightbulb_outline),
         for (final tip in tips)
           Card(
+            margin: EdgeInsets.only(bottom: 10),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(14, 12, 10, 4),
+              padding: EdgeInsets.fromLTRB(14, 14, 12, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -406,20 +407,33 @@ extension _DashboardCockpit on _DashboardPageState {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(iconOf(tip['kind']?.toString()),
-                          color: tip['kind'] == 'idle' || tip['kind'] == 'speed'
-                              ? AppTheme.warning : AppTheme.accentTeal,
-                          size: 19),
-                        SizedBox(width: 10),
+                        Padding(
+                          padding: EdgeInsets.only(top: 2),
+                          child: Icon(iconOf(tip['kind']?.toString()),
+                            color: tip['kind'] == 'idle' || tip['kind'] == 'speed'
+                                ? AppTheme.warning : AppTheme.accentTeal,
+                            size: 19),
+                        ),
+                        SizedBox(width: 12),
                         Expanded(child: Text(tip['text'].toString(),
-                          style: TextStyle(height: 1.35))),
+                          softWrap: true,
+                          style: TextStyle(height: 1.4))),
                       ],
                     ),
                   ),
                   if (actionOf(tip) case final action?)
-                    Align(alignment: Alignment.centerRight, child: action)
-                  else
-                    SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: EdgeInsets.only(top: 4),
+                        child: Theme(
+                          data: Theme.of(context).copyWith(
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          child: action,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
