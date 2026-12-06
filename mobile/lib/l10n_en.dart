@@ -1,6 +1,10 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'Mehrkosten':
+      'Extra cost',
+  'Vergleich mit Verbrenner: {0} {1}, Tesla {2}, {3} {4}':
+      'Combustion car comparison: {0} {1}, Tesla {2}, {3} {4}',
   'Lädt · {0} kW':
       'Charging · {0} kW',
   '{0} € diesen Monat':
