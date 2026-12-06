@@ -5,6 +5,41 @@ part of 'main.dart';
 // Tab „Cockpit“: Auto und Akku, Kennzahlen, Tipps und Einrichtungsprüfung.
 
 extension _DashboardCockpit on _DashboardPageState {
+  Widget _vehicleAlerts(dynamic raw) {
+    final alerts = raw is List
+        ? raw.whereType<Map<String, dynamic>>()
+            .where((item) => const {'car_stale', 'route', 'tires'}.contains(item['kind']) &&
+                (item['text']?.toString() ?? '').isNotEmpty)
+            .toList()
+        : <Map<String, dynamic>>[];
+    if (alerts.isEmpty) return SizedBox.shrink();
+    IconData iconFor(String kind) => switch (kind) {
+      'route' => Icons.navigation_outlined,
+      'tires' => Icons.tire_repair,
+      _ => Icons.sync_problem,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeading(tr('Fahrzeughinweise'), icon: Icons.notifications_active_outlined),
+        for (final alert in alerts)
+          Card(
+            child: Padding(
+              padding: EdgeInsets.all(13),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(iconFor(alert['kind']?.toString() ?? ''), color: AppTheme.warning),
+                  SizedBox(width: 10),
+                  Expanded(child: Text(alert['text'].toString(), style: TextStyle(height: 1.35))),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _metric(String title, dynamic value, {String suffix = '', int? digits}) {
     final text = _value(value, digits: digits);
     if (text.isEmpty) return SizedBox.shrink();
@@ -266,9 +301,16 @@ extension _DashboardCockpit on _DashboardPageState {
 
   /// Die Tipps des Servers als Karten; jede führt zu dem, worum es geht.
   Widget _insightCards(dynamic raw) {
+    // Auswertung bleibt wirtschaftlich: Fahrzeug- und Langzeitstatistiken
+    // werden ausschließlich im Tab „Statistiken“ ausführlich dargestellt.
+    const analysisKinds = {
+      'slot', 'tariff', 'site', 'price', 'network', 'credit',
+      'idle', 'reference', 'speed',
+    };
     final tips = raw is List
         ? raw.whereType<Map<String, dynamic>>()
-            .where((tip) => tip['kind'] != 'fuel' && (tip['text']?.toString() ?? '').isNotEmpty)
+            .where((tip) => analysisKinds.contains(tip['kind']) &&
+                (tip['text']?.toString() ?? '').isNotEmpty)
             .toList()
         : <Map<String, dynamic>>[];
     if (tips.isEmpty) return SizedBox.shrink();
