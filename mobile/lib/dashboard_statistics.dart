@@ -178,7 +178,7 @@ extension _DashboardStatistics on _DashboardPageState {
           _statisticsMetric(
             bandLabel(band),
             band['kwh_per_100'] is num ? '${_statNumber(band['kwh_per_100'])} kWh/100 ${unit()}' : '–',
-            detail: trf('{0} km · {1} Tage', [_statNumber(band['distance'], 0), _statNumber(band['days'], 0)]),
+            detail: trf('{0} {1} · {2} Tage', [_statNumber(band['distance'], 0), unit(), _statNumber(band['days'], 0)]),
           ),
           if (band != bands.last) Divider(height: 1),
         ],
@@ -209,7 +209,7 @@ extension _DashboardStatistics on _DashboardPageState {
           _statisticsMetric(
             seasonName(season['id']) + (season['id'] == seasons['current'] ? ' · ${tr('Aktuell')}' : ''),
             season['kwh_per_100'] is num ? '${_statNumber(season['kwh_per_100'])} kWh/100 ${unit()}' : tr('Noch zu wenig Strecke'),
-            detail: trf('{0} km · {1}', [_statNumber(season['distance'], 0),
+            detail: trf('{0} {1} · {2}', [_statNumber(season['distance'], 0), unit(),
               season['per_100'] is num ? '${_statNumber(season['per_100'], 2)} €/100 ${unit()}' : '–']),
           ),
           if (season != entries.last) Divider(height: 1),
@@ -281,7 +281,7 @@ extension _DashboardStatistics on _DashboardPageState {
         slotLabels[slot['id']?.toString() ?? ''] = '${slot['label'] ?? slot['id']} (${slot['range'] ?? ''})';
       }
     }
-    final weekdayNames = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+    final weekdayNames = appLanguage == 'en'\n        ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']\n        : ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
     final rows = <Widget>[
       _statisticsMetric(tr('Strecke pro Tag'), '${_statNumber(driving['per_day'], 0)} ${unit()}'),
       _statisticsMetric(tr('Anteil der Fahrtage'), '${_statNumber((driving['driving_days_share'] as num? ?? 0) * 100, 0)} %'),
