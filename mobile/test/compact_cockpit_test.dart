@@ -67,10 +67,22 @@ void main() {
     expect(bar().selectedIndex, 2);
     await tester.fling(find.byKey(const ValueKey('tab-swipe')), const Offset(-300, 0), 1200);
     await _settle(tester);
-    expect(bar().selectedIndex, 2);
+    expect(bar().selectedIndex, 3);
+    await tester.fling(find.byKey(const ValueKey('tab-swipe')), const Offset(-300, 0), 1200);
+    await _settle(tester);
+    expect(bar().selectedIndex, 3);
     await tester.fling(find.byKey(const ValueKey('tab-swipe')), const Offset(300, 0), 1200);
     await _settle(tester);
-    expect(bar().selectedIndex, 1);
+    expect(bar().selectedIndex, 2);
+  });
+
+  testWidgets('statistics tab shows web statistics on mobile', (tester) async {
+    await _open(tester);
+    await tester.tap(find.text('Statistiken'));
+    await _settle(tester);
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 3);
+    expect(find.text('Akku-Gesundheit'), findsOneWidget);
+    expect(find.text('Verbrauch je Außentemperatur'), findsOneWidget);
   });
 
   testWidgets('a slow sideways drag does not change the tab', (tester) async {
