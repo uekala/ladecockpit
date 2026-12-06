@@ -234,7 +234,6 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
   Widget build(BuildContext context) {
     final month = _map(_data?['month']);
     final last = _map(_data?['last_charge']);
-    final totals = _map(_data?['totals']);
     final forecast = _map(_data?['forecast']);
     final car = _map(_data?['car']);
     final carLabels = _map(car?['labels']);
@@ -246,8 +245,6 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       'wheels': carLabels?['wheel'],
     };
     String? money(dynamic value) => value is num ? '${formatNumber(value, 2)} €' : null;
-    String? count(dynamic value, String unit) =>
-        value is num ? '${formatNumber(value, 0)} $unit' : null;
     final overviewMetrics = <Widget>[
       if (month?['sessions'] != null || month?['count'] != null)
         _metric(tr('Ladevorgänge diesen Monat'),
@@ -398,6 +395,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                 ),
               if (_data != null && _selectedTab == 0) ...[
                 _vehicleHero(_map(_data?['status']), _map(_data?['car']), _map(_data?['vehicle'])),
+                _vehicleAlerts(_data?['insights']),
                 // Der Verbindungsstand steht oben nur, wenn etwas nicht stimmt; sonst unten.
                 if (connectionTrouble) _connectionStatus(),
                 _setupCheck(_map(_data?['setup'])),
@@ -442,21 +440,14 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                     ),
                   ),
                 _homeChargingSummary(_map(month?['home'])),
-                _fuelCompare(_map(_data?['compare']), month),
                 _section('Letzter Ladevorgang', last,
                   keys: ['site', 'network', 'operator', 'start', 'end', 'duration_min',
                     'kwh', 'price', 'cost', 'idle', 'credit', 'avg_kw'],
                   summary: _summaryLine([
                     last?['place'] ?? last?['site'], _shortDateLabel(last?['start']), money(last?['cost']),
                   ])),
-                _section('Gesamt', totals,
-                  keys: ['sessions', 'kwh', 'cost', 'charge_cost', 'idle', 'credit',
-                    'avg_price', 'distance', 'per_100', 'kwh_per_100', 'since', 'distance_since'],
-                  summary: _summaryLine([
-                    count(totals?['sessions'], tr('Ladevorgänge')),
-                    totals?['kwh'] is num ? trf('{0} kWh', [formatNumber(totals?['kwh'] as num, 1)]) : null,
-                    money(totals?['cost']),
-                  ])),
+                // Langfristige Gesamtsummen und Effizienzwerte gehören in
+                // Auswertung/Statistiken, nicht in das Live-Cockpit.
                 _section('Ladeprognose', forecast,
                   keys: ['text', 'days_to_floor', 'rate_pct_day', 'dist_day'],
                   summary: _summaryLine([forecast?['text']])),
@@ -491,6 +482,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                   tr('Behalte Ladepreise, Kostenentwicklung und deine Monatsberichte im Blick.'),
                   Icons.insights_rounded,
                 ),
+                _fuelCompare(_map(_data?['compare']), month),
                 _insightCards(_data?['insights']),
                 _priceRadar(_data?['slots'], _data?['sites'], _data?['tariffs'], _data?['site_radar']),
                 _costDevelopment(_data?['monthly']),

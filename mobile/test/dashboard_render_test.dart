@@ -144,7 +144,7 @@ void main() {
     ));
     await _settle(tester);
     expect(find.text('Weiterstadt · 10.11. · 9,54 €'), findsOneWidget);
-    expect(find.text('11 Ladevorgänge · 368,5 kWh · 169,48 €'), findsOneWidget);
+    expect(find.text('11 Ladevorgänge · 368,5 kWh · 169,48 €'), findsNothing);
     expect(find.text('Model 3 · Pearl White Multi-Coat · 18″ Photon'), findsOneWidget);
     expect(find.text('Ladekosten und Rechnungen für Tesla Model S, 3, X und Y'), findsOneWidget);
     expect(find.text('82,02 €'), findsWidgets);

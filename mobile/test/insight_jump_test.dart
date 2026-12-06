@@ -60,7 +60,10 @@ void main() {
       final tips = (data['insights'] as List).cast<Map<String, dynamic>>();
       tips.firstWhere((tip) => tip['kind'] == 'site')['action'] = {'go': 'radar', 'site': 'Mainz'};
     });
-    await tester.tap(find.text('Radar für Mainz'));
+    final radarButton = find.text('Radar für Mainz');
+    await tester.ensureVisible(radarButton);
+    await _settle(tester);
+    await tester.tap(radarButton);
     await _settle(tester);
     final chip = find.widgetWithText(ChoiceChip, 'Mainz · 3');
     expect(chip, findsOneWidget);

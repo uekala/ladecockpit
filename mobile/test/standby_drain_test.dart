@@ -35,16 +35,11 @@ Map<String, dynamic> _standby({String source = 'learned', List<String> missing =
       },
     };
 
-/// Die Auswertung in Handygröße – der Standverlust liegt weit unten und ist noch nicht gebaut.
+/// Standverlust gehört in den Tab Statistiken.
 Future<void> _openAnalysis(WidgetTester tester, Map<String, dynamic> standby) async {
   final data = jsonDecode(File('test/fixtures/dashboard_demo.json').readAsStringSync())
       as Map<String, dynamic>;
   data['standby'] = standby;
-  (data['insights'] as List).insert(0, {
-    'kind': 'standby',
-    'text': 'Im Stand verliert dein Tesla rund 2,1 % Akku am Tag – etwa 49 % davon gehen auf den Wächter-Modus.',
-    'action': {'go': 'standby'},
-  });
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.75;
   addTearDown(tester.view.resetPhysicalSize);
@@ -60,15 +55,13 @@ Future<void> _openAnalysis(WidgetTester tester, Map<String, dynamic> standby) as
     home: DashboardPage(client: client, updates: UpdateChecker(isAndroid: false)),
   ));
   await _settle(tester);
-  await tester.tap(find.widgetWithText(NavigationDestination, 'Auswertung').first);
+  await tester.tap(find.widgetWithText(NavigationDestination, 'Statistiken').first);
   await _settle(tester);
 }
 
 void main() {
-  testWidgets('the standby tip leads to the split by consumer', (tester) async {
+  testWidgets('standby consumer breakdown appears in Statistics', (tester) async {
     await _openAnalysis(tester, _standby());
-    await tester.tap(find.text('Zum Standverlust').first);
-    await _settle(tester);
     expect(find.text('Wofür der Strom draufgeht'), findsOneWidget);
     expect(find.byKey(const ValueKey('drain-sentry')), findsOneWidget);
     expect(find.byKey(const ValueKey('drain-awake')), findsOneWidget);
@@ -80,8 +73,6 @@ void main() {
 
   testWidgets('without enough states the card says what is missing in Home Assistant', (tester) async {
     await _openAnalysis(tester, _standby(source: 'too_little', missing: ['sentry', 'climate', 'precondition']));
-    await tester.tap(find.text('Zum Standverlust').first);
-    await _settle(tester);
     expect(find.text('Wofür der Strom draufgeht'), findsNothing);
     expect(find.textContaining('nach 3 Standzeiten'), findsOneWidget);
     expect(find.text('Für die Aufteilung diese Entitäten in Home Assistant einschalten: Wächter-Modus, Klima'),
