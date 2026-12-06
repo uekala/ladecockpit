@@ -90,7 +90,8 @@ def _distance(odo: list[tuple[datetime, float]], items: list[dict], home: list |
     covered = [x for x in items if x["_local"] >= since]
     at_home = _home_sum(home or [], since, odo[-1][0] + timedelta(seconds=1))
     if dist >= MIN_DISTANCE_FOR_CONSUMPTION and (covered or at_home["kwh"]):
-        cost = sum(x["total"] for x in covered) + (at_home["cost"] or 0.0)
+        # Laufende Energiekosten: Blockiergebühren sind keine Kosten für die gefahrene Strecke.
+        cost = sum(x["charge_cost"] if x.get("charge_cost") is not None else x["total"] for x in covered) + (at_home["cost"] or 0.0)
         kwh = sum(x["kwh"] for x in covered) + at_home["kwh"]
         out["per_100"] = round(cost / dist * 100, 2)
         out["distance_cost"] = round(cost, 2)    # what the distance cost, unrounded per 100 km
