@@ -126,7 +126,7 @@ extension _DashboardStatistics on _DashboardPageState {
       final minValue = values.reduce((a, b) => a < b ? a : b).toDouble();
       final maxValue = values.reduce((a, b) => a > b ? a : b).toDouble();
       final span = maxValue - minValue;
-      rows.add(_BatteryHealthTrend(weeks: weeks));
+      rows.add(_BatteryHealthTrend(weeks: weeks, unit: _statisticsUnit()));
     }
     return _statisticsCard(tr('Akku-Gesundheit'), Icons.battery_full_rounded, rows,
       subtitle: tr('Langfristige Entwicklung der vom Fahrzeug geschätzten Reichweite bei 100 % Ladung.'));
@@ -325,9 +325,10 @@ extension _DashboardStatistics on _DashboardPageState {
 /// Interaktiver Verlauf der vom Fahrzeug geschätzten 100-%-Reichweite.
 /// Die Rohwerte und Datumsangaben kommen unverändert aus dem Dashboard-Payload.
 class _BatteryHealthTrend extends StatefulWidget {
-  const _BatteryHealthTrend({required this.weeks});
+  const _BatteryHealthTrend({required this.weeks, required this.unit});
 
   final List<Map> weeks;
+  final String unit;
 
   @override
   State<_BatteryHealthTrend> createState() => _BatteryHealthTrendState();
@@ -359,7 +360,7 @@ class _BatteryHealthTrendState extends State<_BatteryHealthTrend> {
       children: [
         SizedBox(height: 8),
         Text(
-          '${formatNumber(value, 0)} ${_statisticsUnit()} · $dateLabel',
+          '${formatNumber(value, 0)} ${widget.unit} · $dateLabel',
           key: ValueKey('battery-health-selected-value'),
           style: TextStyle(
             color: AppTheme.accentGreen,
