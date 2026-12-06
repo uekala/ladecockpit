@@ -12,7 +12,7 @@ from . import i18n, networks
 
 TEXT = {
     "de": {
-        "title": "Ladekosten {month}", "created": "Erstellt am {date} mit Ladecockpit aus den Tesla-Rechnungen.",
+        "title": "Ladekosten {month}", "created": "Erstellt am {date} mit Ladecockpit aus den Rechnungen.",
         "vehicle": "Fahrzeug (VIN): {vin}", "date": "Datum", "site": "Standort", "kwh": "kWh",
         "price": "/kWh", "net": "Netto", "vat": "MwSt.", "gross": "Brutto", "credit": "Gutschrift",
         "total": "Summe", "notes": "Beträge laut den angehängten Tesla-Rechnungen. Tesla-Gutschriften sind im "
@@ -26,7 +26,7 @@ TEXT = {
         "multipass": "MultiPass",
     },
     "en": {
-        "title": "Charging costs {month}", "created": "Created on {date} with Ladecockpit from the Tesla invoices.",
+        "title": "Charging costs {month}", "created": "Created on {date} with Ladecockpit from the invoices.",
         "vehicle": "Vehicle (VIN): {vin}", "date": "Date", "site": "Site", "kwh": "kWh",
         "price": "/kWh", "net": "Net", "vat": "VAT", "gross": "Gross", "credit": "Credit",
         "total": "Total", "notes": "Amounts as in the attached Tesla invoices. Tesla credits are already "
