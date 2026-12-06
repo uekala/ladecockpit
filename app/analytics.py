@@ -13,7 +13,7 @@ from .networks import MULTIPASS, SUPERCHARGER
 DRAIN_TIP_SHARE = 0.25   # ab diesem Anteil am Standverlust nennt der Tipp den Verbraucher
 
 MIN_SLOT_SESSIONS = 3
-MIN_DISTANCE_FOR_CONSUMPTION = 300  # kurze Monatsstrecken verzerren Verbrauch und Kosten pro 100 km
+MIN_DISTANCE_FOR_CONSUMPTION = 100  # unter 100 km verzerren kurze Monatsstrecken Verbrauch und Kosten pro 100 km
 SITE_RADAR_MIN = 3     # Ladungen an einem Standort, bevor er ein eigenes Radar bekommt
 SITE_RADAR_MAX = 8
 SLOT_HOURS = [("night", 0, 6), ("morning", 6, 11), ("midday", 11, 16), ("afternoon", 16, 20), ("evening", 20, 24)]
