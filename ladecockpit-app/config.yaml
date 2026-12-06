@@ -91,3 +91,5 @@ schema:
   imap_user: str?
   imap_password: password?
   imap_folder: str?
+  mailbox_interval_min: int(5,1440)?
+  mailbox_days: int(1,365)?
