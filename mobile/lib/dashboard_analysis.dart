@@ -52,6 +52,8 @@ extension _DashboardAnalysis on _DashboardPageState {
             : trf('Verbrenner ({0} L/100 km · {1} €/L)', [consumptionText, priceText]);
     final tesla = equivalent - savings;
     final good = savings >= 0;
+    final comparisonLabel = good ? tr('Gespart') : tr('Mehrkosten');
+    final comparisonAmount = euro(savings.abs());
     Widget line(String label, String value, {Color? color, bool bold = false}) => Padding(
           padding: EdgeInsets.symmetric(vertical: 4),
           child: Row(
@@ -68,8 +70,8 @@ extension _DashboardAnalysis on _DashboardPageState {
         );
     return Semantics(
       container: true,
-      label: trf('Vergleich mit Verbrenner: {0} {1}, Tesla {2}, gespart {3}',
-        [carLine, euro(equivalent), euro(tesla), euro(savings)]),
+      label: trf('Vergleich mit Verbrenner: {0} {1}, Tesla {2}, {3} {4}',
+        [carLine, euro(equivalent), euro(tesla), comparisonLabel, comparisonAmount]),
       excludeSemantics: true,
       child: Card(
         key: ValueKey('fuel-compare'),
@@ -93,7 +95,7 @@ extension _DashboardAnalysis on _DashboardPageState {
               line(per100 is num ? trf('Tesla ({0} € pro 100 km)', [formatNumber(per100, 2)]) : tr('Tesla'),
                 euro(tesla)),
               Divider(height: 14),
-              line(tr('Gespart'), euro(savings),
+              line(comparisonLabel, comparisonAmount,
                 color: good ? AppTheme.accentGreen : AppTheme.warning, bold: true),
             ],
           ),
