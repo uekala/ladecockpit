@@ -205,8 +205,9 @@ def build_states(d: dict, lang: str) -> dict[str, tuple[str, dict]]:
     last = d.get("last_charge")
     if last:
         multipass = last.get("network") == "multipass"
+        direct = last.get("network") == "direct"
         text = " · ".join(p for p in (
-            "MultiPass" if multipass else None,
+            "MultiPass" if multipass else last.get("operator") if direct else None,
             (last.get("operator") or last.get("site")) if multipass else last.get("site"),
             f"{i18n.num(lang, last['kwh'], 1)} kWh" if last.get("kwh") is not None else None,
             money(last["cost"]) if last.get("cost") is not None else None,
@@ -215,7 +216,7 @@ def build_states(d: dict, lang: str) -> dict[str, tuple[str, dict]]:
         ) if p)
         out["sensor.ladecockpit_last_charge"] = (_state(last.get("cost")), {
             "friendly_name": name("last_charge"), "unit_of_measurement": cur, "device_class": "monetary",
-            "icon": "mdi:ev-plug-ccs2" if multipass else "mdi:ev-plug-tesla", "network": last.get("network"),
+            "icon": "mdi:ev-plug-ccs2" if multipass or direct else "mdi:ev-plug-tesla", "network": last.get("network"),
             "site": last.get("site"), "operator": last.get("operator"), "address": last.get("address"),
             "start": last.get("start"),
             "end": last.get("end"), "energy_kwh": _round(last.get("kwh"), 2),

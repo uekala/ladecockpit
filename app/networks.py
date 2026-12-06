@@ -14,12 +14,6 @@ import re
 
 SUPERCHARGER = "supercharger"
 MULTIPASS = "multipass"
-DIRECT = "direct"
-PROVIDERS = {"electra": "Electra"}
-
-
-def provider_name(provider: str | None) -> str | None:
-    return PROVIDERS.get(provider, provider) if provider else None
 
 # Values a plain Supercharger record has (seen in real data).
 SUPERCHARGER_BILLING = {"IMMEDIATE"}
