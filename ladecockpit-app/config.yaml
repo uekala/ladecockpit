@@ -40,6 +40,13 @@ options:
   operator_lookup: true
   map_lookup: true
   site_operators: ""
+  mail_imap_host: ""
+  mail_imap_port: 993
+  mail_imap_user: ""
+  mail_imap_password: ""
+  mail_imap_folder: INBOX
+  mail_imap_from: go-electra.com
+  mail_poll_minutes: 15
 schema:
   language: list(en|de)
   mobile_app_password: password?
@@ -86,3 +93,10 @@ schema:
   site_operators: str?
   sync_interval_hours: float(1,24)?
   api_budget_requests: int(100,10000)?
+  mail_imap_host: str?
+  mail_imap_port: int(1,65535)?
+  mail_imap_user: str?
+  mail_imap_password: password?
+  mail_imap_folder: str?
+  mail_imap_from: str?
+  mail_poll_minutes: int(5,1440)?
