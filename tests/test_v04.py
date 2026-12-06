@@ -77,10 +77,10 @@ def test_fuel_comparison_waits_for_a_reliable_distance(settings):
     assert m["distance"] == 72
     assert m["per_100"] is None and m["kwh_per_100"] is None
     assert m["fuel_equivalent"] is None and m["savings"] is None
-    assert m["fuel_comparison_min_distance"] == 300
+    assert m["fuel_comparison_min_distance"] == 100
     attrs = build_states(d, "de")["sensor.ladecockpit_month_cost"][1]
     assert attrs["distance"] == 72 and attrs["savings"] is None
-    assert attrs["fuel_comparison_min_distance"] == 300
+    assert attrs["fuel_comparison_min_distance"] == 100
 
 
 def test_negative_fuel_savings_are_preserved_as_extra_costs(settings):
