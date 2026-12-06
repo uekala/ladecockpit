@@ -699,6 +699,10 @@ const Map<String, String> english = {
       'No sessions found for "{0}".',
   'MultiPass: Laden bei einem anderen Anbieter, abgerechnet über Tesla.':
       'MultiPass: charged at another operator, billed through Tesla.',
+  'Andere Ladekarte':
+      'Other charge card',
+  'Mit Karte oder App eines anderen Anbieters bezahlt, nicht über Tesla. Aus der hochgeladenen Rechnung.':
+      'Paid with another provider\\'s card or app, not through Tesla. From the uploaded invoice.',
   'Speichern':
       'Save',
   'Wer betreibt diese Station?':
