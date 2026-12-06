@@ -625,6 +625,12 @@ const Map<String, String> english = {
       'Summer',
   'autumn':
       'Autumn',
+  'Gesamtstrecke':
+  'Durchschnitt über alle Kalendertage':
+  'Strecke pro Fahrtag':
+  'Fahrten insgesamt':
+  'Durchschnittliche Fahrt':
+  '{0} {1} · {2} % der Strecke':
   'Fahrten pro Woche':
       'Trips per week',
   'Typische Fahrt':
