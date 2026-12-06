@@ -185,7 +185,7 @@ def build_states(d: dict, lang: str) -> dict[str, tuple[str, dict]]:
         "avg_power_kw": m.get("avg_kw"),
         "multipass_cost": (m.get("by_network") or {}).get("multipass", {}).get("cost"),
         "multipass_sessions": (m.get("by_network") or {}).get("multipass", {}).get("sessions"),
-        "fuel_equivalent": m.get("fuel_equivalent"), "distance_cost": m.get("distance_cost"),
+        "fuel_equivalent": m.get("fuel_equivalent"),
         "fuel_per_100": m.get("fuel_per_100"), "savings": m.get("savings"),
         "fuel_comparison_min_distance": m.get("fuel_comparison_min_distance"),
         "projected_year_cost": (d.get("projection") or {}).get("cost"),
