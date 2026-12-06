@@ -215,6 +215,11 @@
         line(esc(T("teslaSame", { p: money(m.per_100), unit: unit() })), money(m.fuel_equivalent - m.savings)),
         `<div class="line"><span class="lbl">${T("saved")}</span><span class="dots"></span><span class="val" style="color:var(${m.savings >= 0 ? "--good" : "--bad"})">${money(m.savings)}</span></div>`,
       ]);
+    } else if (fuel && m.distance != null && m.distance < (m.fuel_comparison_min_distance ?? 100)) {
+      const minimum = m.fuel_comparison_min_distance ?? 100;
+      groups.push([
+        `<div class="line-note">${esc(T("fuelMinDistance", { distance: num(m.distance, 0), min: num(minimum, 0), unit: unit() }))}</div>`,
+      ]);
     }
     if (c.reference_source === "invoices") {
       // Der Tagespreis der Standorte aus den Rechnungen: nur gezeigt, wenn Laden in der Nebenzeit etwas gespart hat.
