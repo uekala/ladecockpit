@@ -13,7 +13,31 @@ extension _DashboardAnalysis on _DashboardPageState {
     final fuel = compare?['fuel'];
     final equivalent = month?['fuel_equivalent'];
     final savings = month?['savings'];
-    if (fuel is! Map || equivalent is! num || savings is! num) return SizedBox.shrink();
+    if (fuel is! Map) return SizedBox.shrink();
+    final distance = month?['distance'];
+    final minimum = month?['fuel_comparison_min_distance'] is num
+        ? month!['fuel_comparison_min_distance'] as num : 100;
+    if (equivalent is! num || savings is! num) {
+      if (distance is! num || distance >= minimum) return SizedBox.shrink();
+      return Card(
+        key: ValueKey('fuel-compare-min-distance'),
+        margin: EdgeInsets.only(top: 10, bottom: 4),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16, 14, 16, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline, color: AppTheme.textSecondary, size: 19),
+              SizedBox(width: 10),
+              Expanded(child: Text(
+                trf('Der Vergleich mit einem Verbrenner wird ab {0} km Fahrstrecke angezeigt. Aktuell erfasst: {1} km.',
+                  [formatNumber(minimum, 0), formatNumber(distance, 0)]),
+                style: TextStyle(color: AppTheme.textSecondary))),
+            ],
+          ),
+        ),
+      );
+    }
     final consumption = fuel['consumption'];
     final dailyPrice = month?['fuel_price'];
     final price = dailyPrice is num ? dailyPrice : fuel['price'];
