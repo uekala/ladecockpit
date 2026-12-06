@@ -49,9 +49,9 @@ def parse_electra_pdf(data: bytes) -> dict:
     invoice_date = first(r"(?:Rechnungsdatum|Invoicing date)\s*[:\n]?\s*(\d{2}\.\d{2}\.\d{4})")
     quantity = first(r"(\d+(?:[,.]\d+)?)\s*kWh\b")
     unit_price = first(r"(\d+[,.]\d{2,4})\s*€/\s*kWh")
-    net = first(r"(?:Gesamtbetrag\s*\(exkl\.\s*Steuern\)|Total\s*\(excl\.\s*tax\))\s*([\d,.]+)\s*€")
-    gross = first(r"(?:Gesamtbetrag\s*\(inkl\.\s*Steuern\)|Total\s*\(incl\.\s*tax\))\s*([\d,.]+)\s*€")
-    vat = first(r"(?:MwSt\.?\s*19\s*%|VAT\s*19\s*%)\s*([\d,.]+)\s*€")
+    net = first(r"(?:Gesamtbetrag\s*\(exkl\.\s*Steuern\)|Total\s*\(excl\.\s*tax\))[\s\S]{0,80}?([\d,.]+)\s*€")
+    gross = first(r"(?:Gesamtbetrag\s*\(inkl\.\s*Steuern\)|Total\s*\(incl\.\s*tax\))[\s\S]{0,80}?([\d,.]+)\s*€")
+    vat = first(r"(?:MwSt\.?\s*19\s*%|VAT\s*19\s*%)[\s\S]{0,40}?([\d,.]+)\s*€")
     date_time = first(r"(\d{2}\.\d{2}\.\d{4}\s+\d{2}:\d{2})\s*-")
     location = None
     if date_time:
