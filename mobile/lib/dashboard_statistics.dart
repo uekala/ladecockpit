@@ -1,4 +1,5 @@
 // Statistiken aus demselben Dashboard-Payload wie die Weboberfläche.
+// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables, prefer_const_declarations, unnecessary_brace_in_string_interps
 part of 'main.dart';
 
 extension _DashboardStatistics on _DashboardPageState {
