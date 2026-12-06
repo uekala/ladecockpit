@@ -134,5 +134,27 @@ configuration:
   api_budget_requests:
     name: Monatslimit Tesla-Abfragen
     description: Feste Obergrenze der Tesla-Abfragen im Monat (Standard 1500). Ist sie erreicht, pausiert der Abgleich bis zum nächsten Monat.
+  mail_imap_host:
+    name: IMAP-Server
+    description: Optionaler Mailserver zum Import externer Laderechnungen. Leer lassen, um den E-Mail-Import zu deaktivieren.
+  mail_imap_port:
+    name: IMAP-Port
+    description: Üblicherweise 993 für verschlüsseltes IMAP.
+  mail_imap_user:
+    name: IMAP-Benutzername
+    description: Benutzername des Postfachs für die Laderechnungen.
+  mail_imap_password:
+    name: IMAP-App-Passwort
+    description: App-spezifisches Passwort für das Postfach. Nur hier hinterlegen, niemals im Repository.
+  mail_imap_folder:
+    name: IMAP-Ordner
+    description: Zu prüfender Mailordner, üblicherweise INBOX.
+  mail_imap_from:
+    name: Absenderfilter
+    description: Optionaler Absenderfilter, beispielsweise go-electra.com.
+  mail_poll_minutes:
+    name: Postfach prüfen alle (Minuten)
+    description: Mindestabstand zwischen den Postfachabfragen. Standardmäßig 15 Minuten.
+
 network:
   8077/tcp: Web-App außerhalb von Home Assistant (optional)
