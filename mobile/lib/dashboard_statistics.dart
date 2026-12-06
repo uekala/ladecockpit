@@ -288,9 +288,16 @@ extension _DashboardStatistics on _DashboardPageState {
         ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
         : ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
     final rows = <Widget>[
-      _statisticsMetric(tr('Strecke pro Tag'), '${_statNumber(driving['per_day'], 0)} ${_statisticsUnit()}'),
+      _statisticsMetric(tr('Gesamtstrecke'), '${_statNumber(driving['distance'], 0)} ${_statisticsUnit()}'),
+      _statisticsMetric(tr('Strecke pro Tag'), '${_statNumber(driving['per_day'], 0)} ${_statisticsUnit()}',
+        detail: tr('Durchschnitt über alle Kalendertage')),
+      if (driving['per_driving_day'] is num)
+        _statisticsMetric(tr('Strecke pro Fahrtag'), '${_statNumber(driving['per_driving_day'], 0)} ${_statisticsUnit()}'),
       _statisticsMetric(tr('Anteil der Fahrtage'), '${_statNumber((driving['driving_days_share'] as num? ?? 0) * 100, 0)} %'),
+      _statisticsMetric(tr('Fahrten insgesamt'), _statNumber(driving['trips'], 0)),
       _statisticsMetric(tr('Fahrten pro Woche'), _statNumber(driving['trips_per_week'])),
+      if (driving['trip_avg'] is num)
+        _statisticsMetric(tr('Durchschnittliche Fahrt'), '${_statNumber(driving['trip_avg'], 0)} ${_statisticsUnit()}'),
       if (driving['trip_median'] is num)
         _statisticsMetric(tr('Typische Fahrt'), '${_statNumber(driving['trip_median'], 0)} ${_statisticsUnit()}'),
       if (_map(driving['longest_trip']) != null)
@@ -312,7 +319,8 @@ extension _DashboardStatistics on _DashboardPageState {
         Text(tr('Fahrten nach Tageszeit'), style: TextStyle(fontWeight: FontWeight.w700)),
         for (final slot in slots)
           _statisticsMetric(slotLabels[slot['id']?.toString()] ?? slot['id']?.toString() ?? '–',
-            '${_statNumber((slot['share'] as num? ?? 0) * 100, 0)} %'),
+            '${_statNumber((slot['share'] as num? ?? 0) * 100, 0)} %',
+            detail: slot['km'] is num ? '${_statNumber(slot['km'], 0)} ${_statisticsUnit()}' : null),
       ],
       if (buckets.isNotEmpty) ...[
         SizedBox(height: 10),
@@ -327,7 +335,10 @@ extension _DashboardStatistics on _DashboardPageState {
               _ => bucket['id']?.toString() ?? '–',
             }),
             trf('{0} Fahrten', [_statNumber(bucket['trips'], 0)]),
-            detail: trf('{0} {1}', [_statNumber(bucket['km'], 0), _statisticsUnit()]),
+            detail: trf('{0} {1} · {2} % der Strecke', [
+              _statNumber(bucket['km'], 0), _statisticsUnit(),
+              _statNumber((bucket['share_km'] as num? ?? 0) * 100, 0),
+            ]),
           ),
       ],
     ];
