@@ -535,6 +535,122 @@ const Map<String, String> english = {
       'Cockpit',
   'Auswertung':
       'Reports',
+  'Statistiken':
+      'Statistics',
+  'Deine Fahrzeugstatistiken':
+      'Your vehicle statistics',
+  'Mehr über Akku und Fahrverhalten':
+      'Learn more about your battery and driving',
+  'Dieselben Langzeitdaten und Berechnungen wie in der Weboberfläche.':
+      'The same long-term data and calculations as in the web interface.',
+  'Noch keine Statistiken verfügbar':
+      'No statistics available yet',
+  'Sobald genügend Fahrzeug-, Lade- und Fahrdaten vorliegen, erscheinen die Auswertungen hier.':
+      'The statistics will appear here once enough vehicle, charging and driving data is available.',
+  'Die Statistiken werden vom Ladecockpit-Server geliefert. Fehlende Werte werden nicht geschätzt.':
+      'Statistics are provided by the Ladecockpit server. Missing values are not estimated.',
+  'Akku-Gesundheit':
+      'Battery health',
+  'Langfristige Entwicklung der vom Fahrzeug geschätzten Reichweite bei 100 % Ladung.':
+      'Long-term trend of the range estimated by the vehicle at 100% charge.',
+  'Geschätzte Reichweite im Wochenverlauf':
+      'Estimated range over time',
+  'Verbrauch je Außentemperatur':
+      'Consumption by outside temperature',
+  'Für den Temperaturvergleich liegen noch nicht genügend Daten vor.':
+      'There is not enough data for a temperature comparison yet.',
+  'Wie sich dein Energieverbrauch abhängig von der Außentemperatur verändert.':
+      'How your energy consumption changes with outside temperature.',
+  'Unter {0} °C':
+      'Below {0} °C',
+  'Über {0} °C':
+      'Above {0} °C',
+  '{0} bis {1} °C':
+      '{0} to {1} °C',
+  '{0} {1} · {2} Tage':
+      '{0} {1} · {2} days',
+  '{0} {1} · {2}':
+      '{0} {1} · {2}',
+  '{0} {1}':
+      '{0} {1}',
+  'Winter gegen Sommer':
+      'Winter vs summer',
+  'Aktuell':
+      'Current',
+  'Noch zu wenig Strecke':
+      'Not enough distance yet',
+  'Vergleich der letzten zwölf Monate nach Winter- und Sommerzeit sowie nach Jahreszeiten.':
+      'Comparison of the last twelve months by winter/summer time and seasons.',
+  'Bestwerte & Rekorde':
+      'Best values & records',
+  'Günstigster Ladepreis':
+      'Lowest charging price',
+  'Höchste Ladeleistung':
+      'Highest charging power',
+  'Größte Lademenge':
+      'Largest charge',
+  'Teuerster Ladepreis':
+      'Highest charging price',
+  'Längste Tagesstrecke':
+      'Longest daily distance',
+  'Meiste Kilometer im Monat':
+      'Most kilometres in a month',
+  'Effizientester Monat':
+      'Most efficient month',
+  'Günstigster Monat':
+      'Cheapest month',
+  'Noch keine Rekorde erfasst.':
+      'No records yet.',
+  'So fährst du':
+      'How you drive',
+  'Fahrtage':
+      'Driving days',
+  'Anteil der Fahrtage':
+      'Share of days with driving',
+  'Winterzeit':
+      'Winter time',
+  'Sommerzeit':
+      'Summer time',
+  'Noch nicht genügend Messwerte':
+      'Not enough readings yet',
+  'Seit {0}':
+      'Since {0}',
+  'Jahreszeiten im Detail':
+      'Seasons in detail',
+  'winter':
+      'Winter',
+  'spring':
+      'Spring',
+  'summer':
+      'Summer',
+  'autumn':
+      'Autumn',
+  'Fahrten pro Woche':
+      'Trips per week',
+  'Typische Fahrt':
+      'Typical trip',
+  'Längste Fahrt':
+      'Longest trip',
+  'Fahrleistung nach Wochentag':
+      'Distance by weekday',
+  'Fahrten nach Tageszeit':
+      'Trips by time of day',
+  'Fahrten nach Länge':
+      'Trips by length',
+  'Kurzstrecke':
+      'Short trips',
+  'Stadt':
+      'City',
+  'Regional':
+      'Regional',
+  'Langstrecke':
+      'Long-distance trips',
+  'Anteil {0} %':
+      '{0}% share',
+  '{0} Fahrten':
+      '{0} trips',
+  'Ausgewertet über {0} Tage Fahrdaten.':
+      'Based on {0} days of driving data.',
   'Anmeldung fehlgeschlagen. Bitte App-Passwort und Zugriffsrechte prüfen.':
       'Sign-in failed. Please check the app password and access rights.',
   '{0} konnte nicht geladen werden (HTTP {1}).':

@@ -8,7 +8,7 @@ Flutter-App für den bestehenden FastAPI-Dienst von Ladecockpit.
 - Liest den bestehenden Endpunkt `GET /api/dashboard`.
 - Verbindungsadresse und App-Passwort liegen im sicheren Speicher der Plattform.
 - Gedacht für privaten Zugriff über eine bestehende Tailscale-Verbindung; eine öffentliche Portweiterleitung ist nicht nötig.
-- Dunkles Fahrzeug-Design: zentrale Theme-Werte in `lib/theme/app_theme.dart`, Regeln und Farbtabelle in [`docs/mobile-automotive-design-system.md`](../docs/mobile-automotive-design-system.md). Das Dashboard ist in drei Tabs aufgeteilt (Cockpit, Ladevorgänge, Auswertung) mit einer Navigationsleiste unten.
+- Dunkles Fahrzeug-Design: zentrale Theme-Werte in `lib/theme/app_theme.dart`, Regeln und Farbtabelle in [`docs/mobile-automotive-design-system.md`](../docs/mobile-automotive-design-system.md). Das Dashboard ist in vier Tabs aufgeteilt (Cockpit, Ladevorgänge, Auswertung, Statistiken) mit einer Navigationsleiste unten. Der Statistik-Tab zeigt Akku-Gesundheit, Verbrauch nach Außentemperatur, Winter-/Sommervergleich, Standverlust, Rekorde und Fahrverhalten aus demselben Dashboard-Payload wie die Weboberfläche. Die angezeigten Streckenwerte folgen der in Ladecockpit konfigurierten Einheit (km oder mi).
 
 ## Widget (Android)
 

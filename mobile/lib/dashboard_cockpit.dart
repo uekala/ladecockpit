@@ -327,7 +327,15 @@ extension _DashboardCockpit on _DashboardPageState {
       if (go == 'standby' && _data?['standby'] is Map) {
         return Builder(
           builder: (buttonContext) => TextButton(
-            onPressed: () => _scrollToKey(buttonContext, _standbyKey),
+            onPressed: () async {
+              _update(() => _selectedTab = 3);
+              await WidgetsBinding.instance.endOfFrame;
+              final target = _standbyKey.currentContext;
+              if (target != null && target.mounted) {
+                await Scrollable.ensureVisible(target,
+                  duration: Duration(milliseconds: 350), curve: Curves.easeOutCubic);
+              }
+            },
             child: Text(tr('Zum Standverlust')),
           ),
         );
