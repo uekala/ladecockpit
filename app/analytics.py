@@ -13,6 +13,7 @@ from .networks import MULTIPASS, SUPERCHARGER
 DRAIN_TIP_SHARE = 0.25   # ab diesem Anteil am Standverlust nennt der Tipp den Verbraucher
 
 MIN_SLOT_SESSIONS = 3
+MIN_DISTANCE_FOR_CONSUMPTION = 300  # kurze Monatsstrecken verzerren Verbrauch und Kosten pro 100 km
 SITE_RADAR_MIN = 3     # Ladungen an einem Standort, bevor er ein eigenes Radar bekommt
 SITE_RADAR_MAX = 8
 SLOT_HOURS = [("night", 0, 6), ("morning", 6, 11), ("midday", 11, 16), ("afternoon", 16, 20), ("evening", 20, 24)]
@@ -88,7 +89,7 @@ def _distance(odo: list[tuple[datetime, float]], items: list[dict], home: list |
     out["distance_since"] = since
     covered = [x for x in items if x["_local"] >= since]
     at_home = _home_sum(home or [], since, odo[-1][0] + timedelta(seconds=1))
-    if dist >= 50 and (covered or at_home["kwh"]):
+    if dist >= MIN_DISTANCE_FOR_CONSUMPTION and (covered or at_home["kwh"]):
         cost = sum(x["total"] for x in covered) + (at_home["cost"] or 0.0)
         kwh = sum(x["kwh"] for x in covered) + at_home["kwh"]
         out["per_100"] = round(cost / dist * 100, 2)
@@ -680,6 +681,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
             fuel = None
 
     def with_fuel(entry: dict, key: str | None = None) -> dict:
+        entry["fuel_comparison_min_distance"] = MIN_DISTANCE_FOR_CONSUMPTION
         entry["fuel_equivalent"] = entry["savings"] = None
         per_100 = (base_per_100 if daily and key else fuel["per_100"]) if fuel else None
         if fuel and daily and key:
