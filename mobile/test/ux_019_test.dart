@@ -37,12 +37,15 @@ Future<void> _open(WidgetTester tester, [void Function(Map<String, dynamic> data
 }
 
 void main() {
-  testWidgets('the cockpit compares the month with a combustion car and checks the setup', (tester) async {
+  testWidgets('the analysis compares the month with a combustion car; the cockpit checks the setup', (tester) async {
     await _open(tester);
-    expect(find.byKey(const ValueKey('fuel-compare')), findsOneWidget);
-    expect(find.text('Gespart'), findsWidgets);
+    expect(find.byKey(const ValueKey('fuel-compare')), findsNothing);
     expect(find.byKey(const ValueKey('setup-check')), findsOneWidget);
     expect(find.text('Einrichtung prüfen'), findsOneWidget);
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Auswertung').first);
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('fuel-compare')), findsOneWidget);
+    expect(find.text('Gespart'), findsWidgets);
   });
 
   testWidgets('tips are cards that lead to the sessions; the radar has a chip per site', (tester) async {
