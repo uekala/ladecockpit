@@ -285,6 +285,8 @@ class DB:
             if d["list_cost"] is None and d.get("charge_cost") is not None:
                 d["list_cost"] = d["charge_cost"]
             d["list_price"] = round(d["list_cost"] / d["kwh"], 4) if d.get("kwh") and d["list_cost"] is not None else None
+            if d.get("provider") and d.get("price") is not None:
+                d["list_price"] = d["price"]
         return d
 
     # --- readings (battery, range, odometer) --------------------------------
