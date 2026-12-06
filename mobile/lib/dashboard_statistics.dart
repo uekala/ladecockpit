@@ -166,7 +166,8 @@ extension _DashboardStatistics on _DashboardPageState {
       return '${_statNumber(from, 0)} bis ${_statNumber(to, 0)} °C';
     }
     final insights = rawInsights is List ? rawInsights.whereType<Map>().toList() : <Map>[];
-    final tip = insights.where((item) => item['kind'] == 'climate').firstOrNull;
+    final matchingTips = insights.where((item) => item['kind'] == 'climate').toList();
+    final tip = matchingTips.isEmpty ? null : matchingTips.first;
     return _statisticsCard(
       tr('Verbrauch je Außentemperatur'),
       Icons.thermostat_rounded,
@@ -198,7 +199,8 @@ extension _DashboardStatistics on _DashboardPageState {
         : <Map>[];
     String seasonName(dynamic id) => id == 'winter' ? tr('Winterzeit') : tr('Sommerzeit');
     final insights = rawInsights is List ? rawInsights.whereType<Map>().toList() : <Map>[];
-    final tip = insights.where((item) => item['kind'] == 'season').firstOrNull;
+    final matchingTips = insights.where((item) => item['kind'] == 'season').toList();
+    final tip = matchingTips.isEmpty ? null : matchingTips.first;
     return _statisticsCard(
       tr('Winter gegen Sommer'),
       Icons.sunny_snowing,
@@ -253,7 +255,8 @@ extension _DashboardStatistics on _DashboardPageState {
       ));
     }
     final insights = rawInsights is List ? rawInsights.whereType<Map>().toList() : <Map>[];
-    final tip = insights.where((item) => item['kind'] == 'record').firstOrNull;
+    final matchingTips = insights.where((item) => item['kind'] == 'record').toList();
+    final tip = matchingTips.isEmpty ? null : matchingTips.first;
     if (tip != null) {
       rows.add(SizedBox(height: 8));
       rows.add(Text(tip['text']?.toString() ?? '', style: TextStyle(color: AppTheme.accentGreen, fontSize: 12)));
@@ -294,7 +297,7 @@ extension _DashboardStatistics on _DashboardPageState {
         Text(tr('Fahrleistung nach Wochentag'), style: TextStyle(fontWeight: FontWeight.w700)),
         for (final day in weekdays)
           _statisticsMetric(
-            weekdayNames[((day['day'] as num? ?? 1).toInt() - 1).clamp(0, 6)],
+            weekdayNames[(day['day'] as num? ?? 0).toInt().clamp(0, 6)],
             day['km'] is num ? '${_statNumber(day['km'], 0)} km' : '–',
             detail: trf('Anteil {0} %', [_statNumber((day['share'] as num? ?? 0) * 100, 0)]),
           ),
