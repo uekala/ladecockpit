@@ -27,6 +27,7 @@ part 'dashboard_settings.dart';
 part 'dashboard_cockpit.dart';
 part 'dashboard_sessions.dart';
 part 'dashboard_analysis.dart';
+part 'dashboard_statistics.dart';
 part 'dashboard_exports.dart';
 
 void main() {
@@ -259,7 +260,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       if (month?['avg_price'] != null)
         _metric(tr('Ø Preis unterwegs'), month?['avg_price'], suffix: tr(' €/kWh'), digits: 2),
     ];
-    const tabTitles = ['Cockpit', 'Ladevorgänge', 'Auswertungen'];
+    const tabTitles = ['Cockpit', 'Ladevorgänge', 'Auswertungen', 'Statistiken'];
     final setupInfo = _map(_data?['setup']) ?? {};
     final syncInfo = _map(_data?['sync']) ?? {};
     final connectionTrouble = _fromCache || _error != null ||
@@ -317,7 +318,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
             onHorizontalDragEnd: (details) {
               final velocity = details.primaryVelocity ?? 0;
               if (velocity.abs() < 300) return;
-              final next = (_selectedTab + (velocity < 0 ? 1 : -1)).clamp(0, 2);
+              final next = (_selectedTab + (velocity < 0 ? 1 : -1)).clamp(0, 3);
               if (next != _selectedTab) setState(() => _selectedTab = next);
             },
             child: RefreshIndicator(
@@ -494,8 +495,10 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                 _priceRadar(_data?['slots'], _data?['sites'], _data?['tariffs'], _data?['site_radar']),
                 _costDevelopment(_data?['monthly']),
                 _per100Chart(_data?['monthly']),
-                _standby(_data?['standby']),
                 _exports(_data?['monthly'], _data?['years']),
+              ],
+              if (_data != null && _selectedTab == 3) ...[
+                _statisticsTab(_data!),
               ],
               if (_data == null && !_loading && _error == null)
                 _loadStatePanel(
@@ -537,6 +540,11 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
               icon: Icon(Icons.insights_outlined),
               selectedIcon: Icon(Icons.insights),
               label: tr('Auswertung'),
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.query_stats_outlined),
+              selectedIcon: Icon(Icons.query_stats),
+              label: tr('Statistiken'),
             ),
           ],
         ),
