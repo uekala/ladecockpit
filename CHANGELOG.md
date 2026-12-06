@@ -1,4 +1,4 @@
-# Changelog
+## Unreleased\n\n- **Handy-App: eigener Statistik-Tab.** Akku-Gesundheit, Verbrauch nach Außentemperatur, Winter-/Sommervergleich, Standverlust, Bestwerte und Fahrverhalten werden aus denselben Dashboard-Daten wie in der Weboberfläche angezeigt.\n\n# Changelog
 
 ## 0.40.0 – 2026-12-06
 
