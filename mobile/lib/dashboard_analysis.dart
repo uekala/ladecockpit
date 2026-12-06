@@ -17,8 +17,7 @@ extension _DashboardAnalysis on _DashboardPageState {
     final distance = month?['distance'];
     final minimum = month?['fuel_comparison_min_distance'] is num
         ? month!['fuel_comparison_min_distance'] as num : 100;
-    if (equivalent is! num || savings is! num) {
-      if (distance is! num || distance >= minimum) return SizedBox.shrink();
+    if (distance is num && distance < minimum) {
       return Card(
         key: ValueKey('fuel-compare-min-distance'),
         margin: EdgeInsets.only(top: 10, bottom: 4),
@@ -38,6 +37,7 @@ extension _DashboardAnalysis on _DashboardPageState {
         ),
       );
     }
+    if (distance is! num || distance < minimum || equivalent is! num || savings is! num) return SizedBox.shrink();
     final consumption = fuel['consumption'];
     final dailyPrice = month?['fuel_price'];
     final price = dailyPrice is num ? dailyPrice : fuel['price'];
@@ -84,9 +84,7 @@ extension _DashboardAnalysis on _DashboardPageState {
                   Icon(Icons.local_gas_station_outlined, color: AppTheme.accentGreen, size: 18),
                   SizedBox(width: 8),
                   Expanded(child: Text(
-                    distance is num
-                        ? trf('Vergleich mit Verbrenner · {0} km', [formatNumber(distance, 0)])
-                        : tr('Vergleich mit Verbrenner'),
+                    trf('Vergleich mit Verbrenner · {0} km', [formatNumber(distance, 0)]),
                     style: TextStyle(fontWeight: FontWeight.w800))),
                 ],
               ),
