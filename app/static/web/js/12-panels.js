@@ -14,6 +14,7 @@
           <button class="link-btn" id="btn-restore" type="button">${T("backupRestore")}</button>
           <input type="file" id="restore-file" accept=".zip,application/zip" hidden>` : ""}
         </div>${live ? `<p class="sub" style="margin:6px 0 0">${T("backupHint")}</p>` : ""}</div>
+        ${live ? `<div><h3>${T("exOther")}</h3><div class="exports"><button class="link-btn" id="btn-import" type="button">${T("importInvoice")}</button><input type="file" id="import-file" accept=".pdf,application/pdf" hidden></div><p class="sub" style="margin:6px 0 0">${T("importHint")}</p></div>` : ""}
         ${(d.years || []).length ? `<div><h3>${T("exYears")}</h3><div class="exports">${d.years.map((y) => `<a href="api/year/${y}.pdf" data-view="api/year/${y}" target="_blank" rel="noopener">${esc(T("exYear", { year: y }))}</a>${logbook ? `<a href="api/logbook/${y}.csv" data-download target="_blank" rel="noopener">${esc(T("exLogbook", { period: y }))}</a>` : ""}`).join("")}</div>${logbook ? `<p class="sub" style="margin:6px 0 0">${T("logbookHint")}</p>` : ""}</div>` : ""}
         ${months.length ? `<div><h3>${T("exMonths")}</h3><div class="ex-months">${months.map((m) => `<div><span>${esc(monthName(m.key))}</span><span class="links">
           <a href="api/report/${m.key}.pdf" data-view="api/report/${m.key}" target="_blank" rel="noopener">${T("exReport")}</a>
@@ -433,6 +434,7 @@
     const a = d.api || {};
     const st = d.setup || {};
     const s = d.sync || {};
+    const mb = d.mailbox || {};
     const usedPct = a.budget ? Math.min(100, (a.calls / a.budget) * 100) : 0;
     const connected = st.tesla_connected && !st.tesla_auth_error;
     const ents = (st.entities || []).join(", ");
@@ -446,6 +448,8 @@
         ${ents ? `<div><span>${T("entities")}</span><span class="mono">${esc(ents)}</span></div>` : ""}
         <div><span>${T("lastSync")}</span><span>${esc(relTime(s.last))}</span></div>
         <div><span>${T("nextSync")}</span><span>${s.next ? esc(relTime(s.next)) : "–"}</span></div>
+        ${mb.configured ? `<div><span>${T("mailbox")}</span>${mb.error ? `<span class="chip bad" tabindex="0" data-tip="${esc(T("mailboxFailed", { e: mb.error }))}">${T("unreachable")}</span>` : `<span>${esc(mb.last_check ? T("mailboxChecked", { when: relTime(mb.last_check), n: mb.imported || 0 }) : "–")}</span>`}</div>` : ""}
+        ${mb.configured ? `<div><span>${T("mailbox")}</span><span>${esc(mb.last_check ? T("mailboxChecked", { when: relTime(mb.last_check), n: mb.imported || 0 }) : "–")}</span></div>` : ""}
       </div>
       <div style="display:grid;gap:6px">
         <div style="display:flex;justify-content:space-between;gap:8px;font-size:.88rem"><span>${T("requests")}</span><span>${a.calls ?? 0} / ${a.budget ?? "–"}</span></div>

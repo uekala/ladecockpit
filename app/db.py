@@ -78,6 +78,8 @@ class DB:
                 self._conn.execute("ALTER TABLE sessions ADD COLUMN invoice_network TEXT")
             if "station" not in cols:  # 0.12: Name, Adresse und Betreiber einer MultiPass-Station (JSON)
                 self._conn.execute("ALTER TABLE sessions ADD COLUMN station TEXT")
+            if "provider" not in cols:
+                self._conn.execute("ALTER TABLE sessions ADD COLUMN provider TEXT")
             self._conn.commit()
 
     # --- key/value -----------------------------------------------------------
@@ -174,7 +176,7 @@ class DB:
                 )
                 self._conn.commit()
                 return False
-            cols = ["session_id", "vin", "country", "start_ts", *_MUTABLE, "first_seen", "push_state"]
+            cols = ["session_id", "provider", "vin", "country", "start_ts", *_MUTABLE, "first_seen", "push_state"]
             vals = [s.get(c) for c in cols[:-2]] + [utcnow_iso(), push_state]
             self._conn.execute(
                 f"INSERT INTO sessions({', '.join(cols)}) VALUES({', '.join('?' * len(cols))})",
@@ -197,7 +199,7 @@ class DB:
 
     def latest_start(self) -> str | None:
         with self._lock:
-            row = self._conn.execute("SELECT MAX(start_ts) AS m FROM sessions").fetchone()
+            row = self._conn.execute("SELECT MAX(start_ts) AS m FROM sessions WHERE provider IS NULL").fetchone()
         return row["m"] if row else None
 
     def sessions_to_push(self) -> list[dict]:
@@ -211,7 +213,7 @@ class DB:
         """Ladungen mit Rechnung, deren Netz noch nicht aus der Rechnung gelesen wurde."""
         with self._lock:
             rows = self._conn.execute(
-                "SELECT * FROM sessions WHERE invoice_network IS NULL AND invoices NOT IN ('', '[]') "
+                "SELECT * FROM sessions WHERE invoice_network IS NULL AND invoices NOT IN ('', '[]') AND provider IS NULL "
                 "AND start_ts >= ? ORDER BY start_ts DESC LIMIT ?", (since, limit)
             ).fetchall()
         return [self._row(r) for r in rows]
@@ -220,7 +222,7 @@ class DB:
         """Ladungen mit Rechnung, deren Station noch nicht daraus gelesen wurde."""
         with self._lock:
             rows = self._conn.execute(
-                "SELECT * FROM sessions WHERE station IS NULL AND invoices NOT IN ('', '[]') "
+                "SELECT * FROM sessions WHERE station IS NULL AND invoices NOT IN ('', '[]') AND provider IS NULL "
                 "AND start_ts >= ? ORDER BY start_ts DESC LIMIT ?", (since, limit)
             ).fetchall()
         return [self._row(r) for r in rows]
@@ -268,14 +270,23 @@ class DB:
                 record = json.loads(raw) if raw else None
             except json.JSONDecodeError:
                 record = None
-            d["network"], d["network_reason"] = networks.classify(record)
+            if d.get("provider"):
+                d["network"], d["network_reason"] = networks.DIRECT, f"invoice from {d['provider']}"
+            else:
+                d["network"], d["network_reason"] = networks.classify(record)
             # Die Rechnung hat das letzte Wort: Ihre Nummer sagt MultiPass oder Supercharger.
             if d.get("invoice_network") in (networks.MULTIPASS, networks.SUPERCHARGER) and d["invoice_network"] != d["network"]:
                 d["network"], d["network_reason"] = d["invoice_network"], "invoice number"
             d.update(price_details(record))
+            if d.get("provider") and isinstance(record, dict) and record.get("net") is not None:
+                d["net_total"] = record["net"]
+            if d.get("provider"):
+                d["list_price"] = d.get("price")
             if d["list_cost"] is None and d.get("charge_cost") is not None:
                 d["list_cost"] = d["charge_cost"]
             d["list_price"] = round(d["list_cost"] / d["kwh"], 4) if d.get("kwh") and d["list_cost"] is not None else None
+            if d.get("provider") and d.get("price") is not None:
+                d["list_price"] = d["price"]
         return d
 
     # --- readings (battery, range, odometer) --------------------------------

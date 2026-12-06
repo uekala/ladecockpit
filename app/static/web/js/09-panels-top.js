@@ -151,7 +151,7 @@
     return `<section class="panel" aria-labelledby="h-last">
       <span class="eyebrow" id="h-last">${T("lastCharge")}</span>
       <div class="receipt">
-        <div class="site">${esc(T(isMp(c) ? "multipass" : "supercharger", { site: siteName(c) }))}</div>
+        <div class="site">${esc(isDirect(c) && c.operator ? T("direct", { provider: c.operator, site: c.site }) : isDirect(c) && c.operator ? T("direct", { provider: c.operator, site: c.site }) : T(isMp(c) ? "multipass" : "supercharger", { site: siteName(c) }))}</div>
         ${siteWhere(c) ? `<div class="when">${esc(siteWhere(c))}</div>` : ""}
         <div class="when">${esc(dShort(c.start))} · ${esc(tShort(c.start))}–${esc(tShort(c.end))}${dur}</div>
         ${line(T("energy"), num(c.kwh, 1) + " kWh")}
