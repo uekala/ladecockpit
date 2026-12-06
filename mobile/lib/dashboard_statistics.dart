@@ -283,7 +283,9 @@ extension _DashboardStatistics on _DashboardPageState {
         slotLabels[slot['id']?.toString() ?? ''] = '${slot['label'] ?? slot['id']} (${slot['range'] ?? ''})';
       }
     }
-    final weekdayNames = appLanguage == 'en'\n        ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']\n        : ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+    final weekdayNames = appLanguage == 'en'
+        ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+        : ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
     final rows = <Widget>[
       _statisticsMetric(tr('Strecke pro Tag'), '${_statNumber(driving['per_day'], 0)} ${_statisticsUnit()}'),
       _statisticsMetric(tr('Anteil der Fahrtage'), '${_statNumber((driving['driving_days_share'] as num? ?? 0) * 100, 0)} %'),
