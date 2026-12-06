@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.42.0 – 2026-12-06
+
+- Mindestfahrstrecke von 100 km für den Verbrenner-Vergleich wird auch bei veralteten API-Werten in Web-App, Handy-App und Home Assistant durchgesetzt.
+- Anwendung, Integration und Add-on auf Version 0.42.0 abgestimmt.
+
 ## 0.41.0 – 2026-12-06
 
 - Neuer Statistik-Tab mit Akku-Gesundheit, Temperatur- und Jahreszeitenvergleich, Standverlust, Rekorden und Fahrverhalten – mit denselben Daten wie die Weboberfläche.
