@@ -85,6 +85,24 @@ void main() {
     expect(find.text('Verbrauch je Außentemperatur'), findsOneWidget);
   });
 
+  testWidgets('battery chart range filters only the weekly history', (tester) async {
+    await _open(tester);
+    await tester.tap(find.text('Statistiken'));
+    await _settle(tester);
+
+    expect(find.text('6 Messpunkte · geschätzte Reichweite im Wochenverlauf'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('battery-range-30')));
+    await tester.tap(find.byKey(const ValueKey('battery-range-30')));
+    await tester.pumpAndSettle();
+    expect(find.text('5 Messpunkte · geschätzte Reichweite im Wochenverlauf'), findsOneWidget);
+    expect(find.byKey(const ValueKey('battery-chart-30')), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('battery-range-90')));
+    await tester.tap(find.byKey(const ValueKey('battery-range-90')));
+    await tester.pumpAndSettle();
+    expect(find.text('6 Messpunkte · geschätzte Reichweite im Wochenverlauf'), findsOneWidget);
+  });
+
   testWidgets('statistics tab renders all optional web statistics', (tester) async {
     await _open(tester, (data) {
       data['seasons'] = {
