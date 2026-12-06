@@ -149,5 +149,11 @@ configuration:
   imap_folder:
     name: Folder
     description: Folder containing invoice emails (default INBOX).
+  mailbox_interval_min:
+    name: Invoice mailbox check interval (minutes)
+    description: How often Ladecockpit checks the configured IMAP mailbox. Default 30 minutes.
+  mailbox_days:
+    name: Initial mailbox lookback (days)
+    description: How far back to search for invoices on the first check or after the mailbox UID changes. Default 120 days.
 network:
   8077/tcp: Web app outside Home Assistant (optional)

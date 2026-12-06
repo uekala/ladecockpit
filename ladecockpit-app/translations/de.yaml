@@ -149,5 +149,11 @@ configuration:
   imap_folder:
     name: Ordner
     description: Ordner mit Rechnungs-Mails (Standard INBOX).
+  mailbox_interval_min:
+    name: Postfach-Prüfintervall (Minuten)
+    description: Wie oft Ladecockpit das eingerichtete IMAP-Postfach prüft. Standard 30 Minuten.
+  mailbox_days:
+    name: Rückblick beim ersten Postfach-Abgleich (Tage)
+    description: Wie weit Ladecockpit beim ersten Abgleich oder nach einer Änderung der Postfach-UID nach Rechnungen sucht. Standard 120 Tage.
 network:
   8077/tcp: Web-App außerhalb von Home Assistant (optional)
