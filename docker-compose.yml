@@ -10,4 +10,7 @@ services:
     ports:
       - "8077:8077"
     volumes:
-      - /mnt/user/appdata/ladecockpit/data:/data
+      - ladecockpit-data:/data
+
+volumes:
+  ladecockpit-data:
