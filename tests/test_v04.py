@@ -90,6 +90,18 @@ def test_negative_fuel_savings_are_preserved_as_extra_costs(settings):
     assert round(m["fuel_equivalent"] - m["savings"], 2) == m["distance_cost"]
 
 
+def test_idle_fees_are_not_counted_as_vehicle_energy_cost(settings):
+    sessions = _sessions()
+    sessions[0]["idle_fee"] = 10.0
+    sessions[0]["total"] += 10.0
+    live = {"values": {"soc": 30.0}, "units": {"odometer": "km"}}
+    d = build_dashboard(sessions=sessions, live=live, readings=_readings(),
+                        settings=dataclasses.replace(settings, lang="de"), meta={}, now=NOW)
+    october = [x for x in sessions if x["start_ts"].startswith("2026-10")]
+    assert d["month"]["cost"] == round(sum(x["total"] for x in october), 2)
+    assert d["month"]["distance_cost"] == round(sum(x["charge_cost"] for x in october), 2)
+
+
 def test_plan_picks_cheapest_site_and_window_before_floor(settings):
     d = _dash(settings)
     f = d["forecast"]
