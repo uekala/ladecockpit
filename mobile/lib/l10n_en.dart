@@ -567,16 +567,14 @@ const Map<String, String> english = {
       'Above {0} °C',
   '{0} bis {1} °C':
       '{0} to {1} °C',
-  '{0} km · {1} Tage':
-      '{0} km · {1} days',
+  '{0} {1} · {2} Tage':
+      '{0} {1} · {2} days',
   'Winter gegen Sommer':
       'Winter vs summer',
   'Aktuell':
       'Current',
   'Noch zu wenig Strecke':
       'Not enough distance yet',
-  'Jahreszeiten im Detail':
-      'Seasons in detail',
   'Vergleich der letzten zwölf Monate nach Winter- und Sommerzeit sowie nach Jahreszeiten.':
       'Comparison of the last twelve months by winter/summer time and seasons.',
   'Bestwerte & Rekorde':
@@ -603,6 +601,26 @@ const Map<String, String> english = {
       'How you drive',
   'Fahrtage':
       'Driving days',
+  'Anteil der Fahrtage':
+      'Share of days with driving',
+  'Winterzeit':
+      'Winter time',
+  'Sommerzeit':
+      'Summer time',
+  'Noch nicht genügend Messwerte':
+      'Not enough readings yet',
+  'Seit {0}':
+      'Since {0}',
+  'Jahreszeiten im Detail':
+      'Seasons in detail',
+  'winter':
+      'Winter',
+  'spring':
+      'Spring',
+  'summer':
+      'Summer',
+  'autumn':
+      'Autumn',
   'Fahrten pro Woche':
       'Trips per week',
   'Typische Fahrt':
