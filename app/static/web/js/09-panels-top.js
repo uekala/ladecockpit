@@ -207,10 +207,10 @@
       groups.push([
         `<div class="cmp-head">${esc(T("fuelHead", { dist: num(m.distance, 0), unit: unit() }) + since)}</div>`,
         line(m.fuel_price != null
-          ? `<span tabindex="0" data-tip="${esc(T("fuelDailyTip"))}">${esc(T("fuelCompareDaily", { c: num(fuel.consumption, 1), p: money(m.fuel_price, 3) }))}</span>`
+          ? `<span tabindex="0" data-tip="${esc(T("fuelDailyTip"))}">${esc(T("fuelCompareDaily", { c: num(fuel.consumption, 2), p: money(m.fuel_price, 3) }))}</span>`
           : fuel.source === "paid"
-          ? `<span tabindex="0" data-tip="${esc(T("fuelPaidTip", { litres: num(fuel.paid_litres, 0), span: fuel.paid_days ? T("fuelPaidDays", { n: fuel.paid_days }) : T("fuelPaidAll") }))}">${esc(T("fuelComparePaid", { c: num(fuel.consumption, 1), p: money(fuel.price, 3) }))}</span>`
-          : esc(T("fuelCompare", { c: num(fuel.consumption, 1), p: money(fuel.price, 3) })), money(m.fuel_equivalent)),
+          ? `<span tabindex="0" data-tip="${esc(T("fuelPaidTip", { litres: num(fuel.paid_litres, 0), span: fuel.paid_days ? T("fuelPaidDays", { n: fuel.paid_days }) : T("fuelPaidAll") }))}">${esc(T("fuelComparePaid", { c: num(fuel.consumption, 2), p: money(fuel.price, 3) }))}</span>`
+          : esc(T("fuelCompare", { c: num(fuel.consumption, 2), p: money(fuel.price, 3) })), money(m.fuel_equivalent)),
         // Als Differenz gezeigt, damit die drei Zeilen genau aufgehen.
         line(esc(T("teslaSame", { p: money(m.per_100), unit: unit() })), money(m.fuel_equivalent - m.savings)),
         `<div class="line"><span class="lbl">${T("saved")}</span><span class="dots"></span><span class="val" style="color:var(${m.savings >= 0 ? "--good" : "--bad"})">${money(m.savings)}</span></div>`,
