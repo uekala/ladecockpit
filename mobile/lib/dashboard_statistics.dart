@@ -257,7 +257,7 @@ extension _DashboardStatistics on _DashboardPageState {
           _statisticsBars([
             for (final band in bands.where((band) => band['kwh_per_100'] is num))
               (bandLabel(band), (band['kwh_per_100'] as num).toDouble(),
-                "${_statNumber(band['kwh_per_100'])}"),
+                _statNumber(band['kwh_per_100'])),
           ], keyPrefix: 'temperature-consumption-chart'),
         ],
         if (tip != null) ...[
@@ -299,7 +299,7 @@ extension _DashboardStatistics on _DashboardPageState {
           _statisticsBars([
             for (final season in entries.where((season) => season['kwh_per_100'] is num))
               (seasonName(season['id']), (season['kwh_per_100'] as num).toDouble(),
-                "${_statNumber(season['kwh_per_100'])}"),
+                _statNumber(season['kwh_per_100'])),
           ], keyPrefix: 'season-consumption-chart'),
         ],
         if (tip != null) ...[
