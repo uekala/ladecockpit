@@ -64,6 +64,32 @@ def test_fuel_comparison_and_projection(settings):
     assert d3["projection"]["savings"] is None
 
 
+def test_fuel_comparison_waits_for_a_reliable_distance(settings):
+    s = dataclasses.replace(settings, fuel_consumption=8.0, fuel_price=2.0, lang="de")
+    live = {"values": {"soc": 30.0}, "units": {"odometer": "km"}}
+    readings = _readings()
+    readings["odometer"] = [
+        (datetime(2026, 10, 1, 8, tzinfo=UTC), 1000.0),
+        (datetime(2026, 10, 23, 12, tzinfo=UTC), 1072.0),
+    ]
+    d = build_dashboard(sessions=_sessions(), live=live, readings=readings, settings=s, meta={}, now=NOW)
+    m = d["month"]
+    assert m["distance"] == 72
+    assert m["per_100"] is None and m["kwh_per_100"] is None
+    assert m["fuel_equivalent"] is None and m["savings"] is None
+    assert m["fuel_comparison_min_distance"] == 300
+    attrs = build_states(d, "de")["sensor.ladecockpit_month_cost"][1]
+    assert attrs["distance"] == 72 and attrs["savings"] is None
+    assert attrs["fuel_comparison_min_distance"] == 300
+
+
+def test_negative_fuel_savings_are_preserved_as_extra_costs(settings):
+    d = _dash(dataclasses.replace(settings, fuel_consumption=8.0, fuel_price=0.5))
+    m = d["month"]
+    assert m["savings"] < 0
+    assert round(m["fuel_equivalent"] - m["savings"], 2) == m["distance_cost"]
+
+
 def test_plan_picks_cheapest_site_and_window_before_floor(settings):
     d = _dash(settings)
     f = d["forecast"]
