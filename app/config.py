@@ -78,6 +78,8 @@ ADDON_OPTION_MAP = {
     "imap_user": "IMAP_USER",
     "imap_password": "IMAP_PASSWORD",
     "imap_folder": "IMAP_FOLDER",
+    "mailbox_interval_min": "MAILBOX_INTERVAL_MIN",
+    "mailbox_days": "MAILBOX_DAYS",
 }
 
 
