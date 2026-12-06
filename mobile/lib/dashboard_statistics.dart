@@ -93,6 +93,8 @@ extension _DashboardStatistics on _DashboardPageState {
     );
   }
 
+  String _statisticsUnit() => _data?['distance_unit']?.toString() ?? 'km';
+
   String _statNumber(dynamic value, [int digits = 1]) =>
       value is num ? formatNumber(value, digits) : '–';
 
@@ -109,7 +111,7 @@ extension _DashboardStatistics on _DashboardPageState {
     final values = weeks.map((week) => week['value'])
         .whereType<num>().toList();
     final rows = <Widget>[
-      _statisticsMetric(tr('Reichweite bei 100 %'), '${_statNumber(health['range_at_100'], 0)} ${unit()}',
+      _statisticsMetric(tr('Reichweite bei 100 %'), '${_statNumber(health['range_at_100'], 0)} ${_statisticsUnit()}',
         highlight: true),
       _statisticsMetric(tr('Veränderung'), health['change_pct'] is num
           ? '${(health['change_pct'] as num) > 0 ? '+' : ''}${_statNumber(health['change_pct'])} %'
@@ -177,8 +179,8 @@ extension _DashboardStatistics on _DashboardPageState {
         for (final band in bands) ...[
           _statisticsMetric(
             bandLabel(band),
-            band['kwh_per_100'] is num ? '${_statNumber(band['kwh_per_100'])} kWh/100 ${unit()}' : '–',
-            detail: trf('{0} {1} · {2} Tage', [_statNumber(band['distance'], 0), unit(), _statNumber(band['days'], 0)]),
+            band['kwh_per_100'] is num ? '${_statNumber(band['kwh_per_100'])} kWh/100 ${_statisticsUnit()}' : '–',
+            detail: trf('{0} {1} · {2} Tage', [_statNumber(band['distance'], 0), _statisticsUnit(), _statNumber(band['days'], 0)]),
           ),
           if (band != bands.last) Divider(height: 1),
         ],
@@ -208,9 +210,9 @@ extension _DashboardStatistics on _DashboardPageState {
         for (final season in entries) ...[
           _statisticsMetric(
             seasonName(season['id']) + (season['id'] == seasons['current'] ? ' · ${tr('Aktuell')}' : ''),
-            season['kwh_per_100'] is num ? '${_statNumber(season['kwh_per_100'])} kWh/100 ${unit()}' : tr('Noch zu wenig Strecke'),
-            detail: trf('{0} {1} · {2}', [_statNumber(season['distance'], 0), unit(),
-              season['per_100'] is num ? '${_statNumber(season['per_100'], 2)} €/100 ${unit()}' : '–']),
+            season['kwh_per_100'] is num ? '${_statNumber(season['kwh_per_100'])} kWh/100 ${_statisticsUnit()}' : tr('Noch zu wenig Strecke'),
+            detail: trf('{0} {1} · {2}', [_statNumber(season['distance'], 0), _statisticsUnit(),
+              season['per_100'] is num ? '${_statNumber(season['per_100'], 2)} €/100 ${_statisticsUnit()}' : '–']),
           ),
           if (season != entries.last) Divider(height: 1),
         ],
@@ -224,8 +226,8 @@ extension _DashboardStatistics on _DashboardPageState {
           for (final quarter in quarters)
             _statisticsMetric(
               tr(quarter['id']?.toString() ?? ''),
-              quarter['kwh_per_100'] is num ? '${_statNumber(quarter['kwh_per_100'])} kWh/100 ${unit()}' : '–',
-              detail: trf('{0} {1}', [_statNumber(quarter['distance'], 0), unit()]),
+              quarter['kwh_per_100'] is num ? '${_statNumber(quarter['kwh_per_100'])} kWh/100 ${_statisticsUnit()}' : '–',
+              detail: trf('{0} {1}', [_statNumber(quarter['distance'], 0), _statisticsUnit()]),
             ),
         ],
       ],
@@ -238,10 +240,10 @@ extension _DashboardStatistics on _DashboardPageState {
       ['fastest', 'Höchste Ladeleistung', 'kW'],
       ['biggest', 'Größte Lademenge', 'kWh'],
       ['priciest', 'Teuerster Ladepreis', '€/kWh'],
-      ['longest_day', 'Längste Tagesstrecke', unit()],
-      ['most_km_month', 'Meiste Kilometer im Monat', unit()],
-      ['efficient_month', 'Effizientester Monat', 'kWh/100 ${unit()}'],
-      ['cheapest_month', 'Günstigster Monat', '€/100 ${unit()}'],
+      ['longest_day', 'Längste Tagesstrecke', _statisticsUnit()],
+      ['most_km_month', 'Meiste Kilometer im Monat', _statisticsUnit()],
+      ['efficient_month', 'Effizientester Monat', 'kWh/100 ${_statisticsUnit()}'],
+      ['cheapest_month', 'Günstigster Monat', '€/100 ${_statisticsUnit()}'],
     ];
     final rows = <Widget>[];
     for (final definition in definitions) {
@@ -283,14 +285,14 @@ extension _DashboardStatistics on _DashboardPageState {
     }
     final weekdayNames = appLanguage == 'en'\n        ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']\n        : ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
     final rows = <Widget>[
-      _statisticsMetric(tr('Strecke pro Tag'), '${_statNumber(driving['per_day'], 0)} ${unit()}'),
+      _statisticsMetric(tr('Strecke pro Tag'), '${_statNumber(driving['per_day'], 0)} ${_statisticsUnit()}'),
       _statisticsMetric(tr('Anteil der Fahrtage'), '${_statNumber((driving['driving_days_share'] as num? ?? 0) * 100, 0)} %'),
       _statisticsMetric(tr('Fahrten pro Woche'), _statNumber(driving['trips_per_week'])),
       if (driving['trip_median'] is num)
-        _statisticsMetric(tr('Typische Fahrt'), '${_statNumber(driving['trip_median'], 0)} ${unit()}'),
+        _statisticsMetric(tr('Typische Fahrt'), '${_statNumber(driving['trip_median'], 0)} ${_statisticsUnit()}'),
       if (_map(driving['longest_trip']) != null)
         _statisticsMetric(tr('Längste Fahrt'),
-          '${_statNumber(_map(driving['longest_trip'])!['km'], 0)} ${unit()}',
+          '${_statNumber(_map(driving['longest_trip'])!['km'], 0)} ${_statisticsUnit()}',
           detail: _statDate(_map(driving['longest_trip'])!['date'])),
       if (weekdays.isNotEmpty) ...[
         SizedBox(height: 10),
@@ -298,7 +300,7 @@ extension _DashboardStatistics on _DashboardPageState {
         for (final day in weekdays)
           _statisticsMetric(
             weekdayNames[(day['day'] as num? ?? 0).toInt().clamp(0, 6)],
-            day['km'] is num ? '${_statNumber(day['km'], 0)} ${unit()}' : '–',
+            day['km'] is num ? '${_statNumber(day['km'], 0)} ${_statisticsUnit()}' : '–',
             detail: trf('Anteil {0} %', [_statNumber((day['share'] as num? ?? 0) * 100, 0)]),
           ),
       ],
@@ -322,7 +324,7 @@ extension _DashboardStatistics on _DashboardPageState {
               _ => bucket['id']?.toString() ?? '–',
             }),
             trf('{0} Fahrten', [_statNumber(bucket['trips'], 0)]),
-            detail: trf('{0} {1}', [_statNumber(bucket['km'], 0), unit()]),
+            detail: trf('{0} {1}', [_statNumber(bucket['km'], 0), _statisticsUnit()]),
           ),
       ],
     ];
