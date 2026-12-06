@@ -245,7 +245,7 @@ extension _DashboardStatistics on _DashboardPageState {
         for (final band in bands) ...[
           _statisticsMetric(
             bandLabel(band),
-            band['kwh_per_100'] is num ? '_statNumber(band['kwh_per_100']) kWh/100 ${_statisticsUnit()}' : '–',
+            band['kwh_per_100'] is num ? _statNumber(band['kwh_per_100']).toString() + ' kWh/100 ${_statisticsUnit()}' : '–',
             detail: trf('{0} {1} · {2} Tage', [_statNumber(band['distance'], 0), _statisticsUnit(), _statNumber(band['days'], 0)]),
           ),
           if (band != bands.last) Divider(height: 1),
@@ -286,7 +286,7 @@ extension _DashboardStatistics on _DashboardPageState {
         for (final season in entries) ...[
           _statisticsMetric(
             seasonName(season['id']) + (season['id'] == seasons['current'] ? ' · ${tr('Aktuell')}' : ''),
-            season['kwh_per_100'] is num ? '_statNumber(season['kwh_per_100']) kWh/100 ${_statisticsUnit()}' : tr('Noch zu wenig Strecke'),
+            season['kwh_per_100'] is num ? _statNumber(season['kwh_per_100']).toString() + ' kWh/100 ${_statisticsUnit()}' : tr('Noch zu wenig Strecke'),
             detail: trf('{0} {1} · {2}', [_statNumber(season['distance'], 0), _statisticsUnit(),
               season['per_100'] is num ? '${_statNumber(season['per_100'], 2)} €/100 ${_statisticsUnit()}' : '–']),
           ),
