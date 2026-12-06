@@ -20,11 +20,11 @@ extension _DashboardStatistics on _DashboardPageState {
           tr('Deine Fahrzeugstatistiken'),
           tr('Mehr über Akku und Fahrverhalten'),
           tr('Dieselben Langzeitdaten und Berechnungen wie in der Weboberfläche.'),
-          Icons.query_stats_rounded,
+          Icons.insights_rounded,
         ),
         if (available == 0)
           _loadStatePanel(
-            icon: Icons.query_stats_outlined,
+            icon: Icons.insights_outlined,
             title: tr('Noch keine Statistiken verfügbar'),
             message: tr('Sobald genügend Fahrzeug-, Lade- und Fahrdaten vorliegen, erscheinen die Auswertungen hier.'),
             color: AppTheme.textSecondary,
@@ -206,7 +206,7 @@ extension _DashboardStatistics on _DashboardPageState {
     final tip = matchingTips.isEmpty ? null : matchingTips.first;
     return _statisticsCard(
       tr('Winter gegen Sommer'),
-      Icons.sunny_snowing,
+      Icons.wb_sunny_outlined,
       [
         for (final season in entries) ...[
           _statisticsMetric(
