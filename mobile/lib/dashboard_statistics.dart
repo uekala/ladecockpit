@@ -125,7 +125,6 @@ extension _DashboardStatistics on _DashboardPageState {
     if (values.length >= 2) {
       final minValue = values.reduce((a, b) => a < b ? a : b).toDouble();
       final maxValue = values.reduce((a, b) => a > b ? a : b).toDouble();
-      final span = maxValue - minValue;
       rows.add(_BatteryHealthTrend(weeks: weeks, unit: _statisticsUnit()));
     }
     return _statisticsCard(tr('Akku-Gesundheit'), Icons.battery_full_rounded, rows,
@@ -432,7 +431,7 @@ class _BatteryHealthTrendPainter extends CustomPainter {
     final minValue = values.reduce((a, b) => a < b ? a : b);
     final maxValue = values.reduce((a, b) => a > b ? a : b);
     final span = maxValue - minValue;
-    final yFor = (double value) => chart.bottom -
+    double yFor(double value) => chart.bottom -
         (span == 0 ? 0.5 : (value - minValue) / span) * chart.height;
     final points = List<Offset>.generate(values.length, (index) {
       final x = chart.left + chart.width * index / (values.length - 1);
