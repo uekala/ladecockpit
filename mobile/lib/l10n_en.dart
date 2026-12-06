@@ -931,4 +931,6 @@ const Map<String, String> english = {
       'Please tap "Sign in to Tesla" first.',
   'Angemeldet. Jetzt die Ladehistorie abrufen.':
       'Signed in. Now fetch the charging history.',
+  'Der Vergleich mit einem Verbrenner wird ab {0} km Fahrstrecke angezeigt. Aktuell erfasst: {1} km.':
+      'The comparison with a combustion car is shown from {0} km driven. Currently recorded: {1} km.',
 };
