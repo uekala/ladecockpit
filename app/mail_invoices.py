@@ -6,9 +6,9 @@ Credentials are read only from environment / Home Assistant add-on options.
 from __future__ import annotations
 
 import asyncio
-import io
 import hashlib
 import imaplib
+import io
 import logging
 import re
 import sqlite3
