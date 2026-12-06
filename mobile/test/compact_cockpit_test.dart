@@ -145,6 +145,10 @@ void main() {
     expect(find.text('Fahrten insgesamt'), findsOneWidget);
     expect(find.text('Durchschnittliche Fahrt'), findsOneWidget);
     expect(find.text('12 km · 30 % der Strecke'), findsOneWidget);
+    expect(find.byKey(const ValueKey('temperature-consumption-chart')), findsOneWidget);
+    expect(find.byKey(const ValueKey('season-consumption-chart')), findsOneWidget);
+    expect(find.byKey(const ValueKey('driving-weekday-chart')), findsOneWidget);
+    expect(find.byKey(const ValueKey('driving-trip-length-chart')), findsOneWidget);
   });
 
   testWidgets('a slow sideways drag does not change the tab', (tester) async {
