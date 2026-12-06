@@ -2,7 +2,7 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables, prefer_const_declarations, unnecessary_brace_in_string_interps
 part of 'main.dart';
 
-// Tab „Auswertung“: Verbrenner-Vergleich, Standverlust, Kosten pro 100 km, Tarife, Preis-Radar und Kostenverlauf.
+// Tab „Auswertung“: Verbrennervergleich, Kosten pro 100 km, Tarife, Preis-Radar und Kostenverlauf.
 
 const _radarMinSlotSessions = 3;
 const _radarMinSiteSessions = 2;
