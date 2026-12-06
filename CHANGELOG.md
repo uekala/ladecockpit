@@ -1,4 +1,6 @@
-## Unreleased
+## 0.41.0 – 2026-12-06
+
+- **Handy-App: eigener Statistik-Tab.** Akku-Gesundheit, Verbrauch nach Außentemperatur, Winter-/Sommervergleich, Standverlust, Bestwerte und Fahrverhalten werden aus denselben Dashboard-Daten wie in der Weboberfläche angezeigt.
 
 - **Handy-App: eigener Statistik-Tab.** Akku-Gesundheit, Verbrauch nach Außentemperatur, Winter-/Sommervergleich, Standverlust, Bestwerte und Fahrverhalten werden aus denselben Dashboard-Daten wie in der Weboberfläche angezeigt.
 
