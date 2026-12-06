@@ -448,6 +448,7 @@
         ${ents ? `<div><span>${T("entities")}</span><span class="mono">${esc(ents)}</span></div>` : ""}
         <div><span>${T("lastSync")}</span><span>${esc(relTime(s.last))}</span></div>
         <div><span>${T("nextSync")}</span><span>${s.next ? esc(relTime(s.next)) : "–"}</span></div>
+        ${mb.configured ? `<div><span>${T("mailbox")}</span>${mb.error ? `<span class="chip bad" tabindex="0" data-tip="${esc(T("mailboxFailed", { e: mb.error }))}">${T("unreachable")}</span>` : `<span>${esc(mb.last_check ? T("mailboxChecked", { when: relTime(mb.last_check), n: mb.imported || 0 }) : "–")}</span>`}</div>` : ""}
         ${mb.configured ? `<div><span>${T("mailbox")}</span><span>${esc(mb.last_check ? T("mailboxChecked", { when: relTime(mb.last_check), n: mb.imported || 0 }) : "–")}</span></div>` : ""}
       </div>
       <div style="display:grid;gap:6px">
