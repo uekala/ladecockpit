@@ -200,7 +200,7 @@
     if (m.idle) parts.push(line(T("idleFee"), money(m.idle)));
     groups.push(parts);
     const fuel = c.fuel;
-    if (fuel && m.fuel_equivalent != null && m.savings != null) {
+    if (fuel && typeof m.distance === "number" && m.distance >= (m.fuel_comparison_min_distance ?? 100) && m.fuel_equivalent != null && m.savings != null) {
       // Die Strecke kann nach dem Monatsersten beginnen (Kilometerstände beginnen später).
       const since = m.distance_since && m.key && m.distance_since.slice(0, 10) > m.key + "-01"
         ? T("fuelSince", { d: fmtDate(m.distance_since, { day: "2-digit", month: "2-digit" }) }) : "";
