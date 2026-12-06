@@ -217,9 +217,10 @@
       ]);
     } else if (fuel && m.distance != null && m.distance < (m.fuel_comparison_min_distance ?? 100)) {
       const minimum = m.fuel_comparison_min_distance ?? 100;
-      groups.push([
-        `<div class="line-note">${esc(T("fuelMinDistance", { distance: num(m.distance, 0), min: num(minimum, 0), unit: unit() }))}</div>`,
-      ]);
+      const hint = lang() === "de"
+        ? `Der Vergleich mit einem Verbrenner wird ab ${num(minimum, 0)} km Fahrstrecke angezeigt. Aktuell erfasst: ${num(m.distance, 0)} km.`
+        : `The comparison with a combustion car is shown once at least ${num(minimum, 0)} km have been recorded. Currently recorded: ${num(m.distance, 0)} km.`;
+      groups.push([`<div class="line-note">${esc(hint)}</div>`]);
     }
     if (c.reference_source === "invoices") {
       // Der Tagespreis der Standorte aus den Rechnungen: nur gezeigt, wenn Laden in der Nebenzeit etwas gespart hat.
