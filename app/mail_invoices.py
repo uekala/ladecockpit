@@ -12,6 +12,7 @@ import imaplib
 import logging
 import re
 import sqlite3
+from contextlib import suppress
 from datetime import datetime
 from email import policy
 from email.parser import BytesParser
@@ -173,10 +174,8 @@ class MailInvoiceImporter:
                     client.store(msg_id, "+FLAGS", "\\Seen")
             return count
         finally:
-            try:
+            with suppress(Exception):
                 client.logout()
-            except Exception:
-                pass
 
 
 def list_mail_invoices(db_path: Path) -> list[dict]:
