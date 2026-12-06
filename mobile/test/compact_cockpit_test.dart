@@ -67,10 +67,57 @@ void main() {
     expect(bar().selectedIndex, 2);
     await tester.fling(find.byKey(const ValueKey('tab-swipe')), const Offset(-300, 0), 1200);
     await _settle(tester);
-    expect(bar().selectedIndex, 2);
+    expect(bar().selectedIndex, 3);
+    await tester.fling(find.byKey(const ValueKey('tab-swipe')), const Offset(-300, 0), 1200);
+    await _settle(tester);
+    expect(bar().selectedIndex, 3);
     await tester.fling(find.byKey(const ValueKey('tab-swipe')), const Offset(300, 0), 1200);
     await _settle(tester);
-    expect(bar().selectedIndex, 1);
+    expect(bar().selectedIndex, 2);
+  });
+
+  testWidgets('statistics tab shows web statistics on mobile', (tester) async {
+    await _open(tester);
+    await tester.tap(find.text('Statistiken'));
+    await _settle(tester);
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 3);
+    expect(find.text('Akku-Gesundheit'), findsOneWidget);
+    expect(find.text('Verbrauch je Außentemperatur'), findsOneWidget);
+  });
+
+  testWidgets('statistics tab renders all optional web statistics', (tester) async {
+    await _open(tester, (data) {
+      data['seasons'] = {
+        'current': 'winter',
+        'seasons': [
+          {'id': 'winter', 'distance': 450, 'kwh_per_100': 19.2, 'per_100': 6.1},
+          {'id': 'summer', 'distance': 800, 'kwh_per_100': 15.3, 'per_100': 4.9},
+        ],
+        'quarters': [],
+      };
+      data['standby'] = {'pct_day': 0.8, 'kwh_day': 0.6, 'cost_month': 4.86};
+      data['records'] = {
+        'cheapest': {'value': 0.29, 'date': '2026-11-01T10:00:00Z'},
+      };
+      data['driving'] = {
+        'days': 120,
+        'per_day': 25,
+        'driving_days_share': 0.45,
+        'trips_per_week': 4.5,
+        'trip_median': 12,
+        'longest_trip': {'km': 210, 'date': '2026-11-01T12:00:00Z'},
+        'by_weekday': [{'day': 0, 'km': 25, 'share': 0.1}],
+        'by_slot': [{'id': 'morning', 'share': 0.4}],
+        'buckets': [{'id': 'short', 'trips': 2, 'km': 12}],
+      };
+      data['slots'] = [{'id': 'morning', 'label': 'Morgens', 'range': '06–10'}];
+    });
+    await tester.tap(find.text('Statistiken'));
+    await _settle(tester);
+    expect(find.text('Winter gegen Sommer'), findsOneWidget);
+    expect(find.text('Akku-Verlust im Stand'), findsOneWidget);
+    expect(find.text('Bestwerte & Rekorde'), findsOneWidget);
+    expect(find.text('So fährst du'), findsOneWidget);
   });
 
   testWidgets('a slow sideways drag does not change the tab', (tester) async {
