@@ -627,16 +627,12 @@ const Map<String, String> english = {
       'Autumn',
   'Gesamtstrecke':
       'Total distance',
-
   'Durchschnitt über alle Kalendertage':
       'Average across all calendar days',
-
   'Strecke pro Fahrtag':
       'Distance per driving day',
-
   'Fahrten insgesamt':
       'Total trips',
-
   'Durchschnittliche Fahrt':
       'Average trip',
 
