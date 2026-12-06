@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.0 – 2026-12-06
+
+- Neuer Statistik-Tab mit Akku-Gesundheit, Temperatur- und Jahreszeitenvergleich, Standverlust, Rekorden und Fahrverhalten – mit denselben Daten wie die Weboberfläche.
+
 ## 0.40.0 – 2026-12-06
 
 - Import von Electra-Laderechnungen per PDF-Upload und optionalem IMAP-Postfach.
