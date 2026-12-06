@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.40.0 – 2026-12-06
+
+- Import von Electra-Laderechnungen per PDF-Upload und optional automatischem IMAP-Abruf.
+- Externe Ladevorgänge werden als eigener Anbieter (network: direct) in Web-App, mobiler App, CSV, Monatsauswertung und Home Assistant berücksichtigt.
+- Tesla-Abgleich bleibt auf Tesla-Ladevorgänge begrenzt; Rechnungsimporte werden anhand der Rechnungsnummer dedupliziert.
+
+
 ## 0.39.1 – 2026-12-05
 
 - **Ladeende kommt schneller an.** Die Tesla-Integration in Home Assistant fragt das Auto nur alle 10 Minuten ab. Ladecockpit las deshalb nach dem Abstecken am Schnelllader noch bis zu 10 Minuten „lädt · 49 kW“, obwohl das Auto längst abgesteckt war. Jetzt bittet Ladecockpit Home Assistant beim Schnellladen (ab 25 kW oder 0 kW bei „lädt“) alle 2 Minuten um eine Abfrage (`homeassistant.update_entity` auf `HA_ENT_CHARGING`). Das Ladeende steht so nach höchstens etwa 2 Minuten im Cockpit, und die Rechnung wird entsprechend früher geholt. An der Wallbox bleibt es beim Takt der Integration. Jede Abfrage kostet bei Tesla etwa 0,002 $, eine halbe Stunde am Supercharger also rund 0,03 $; nach 2 Stunden Laden hört Ladecockpit auf. Einstellbar mit `CHARGE_REFRESH_SECONDS` (Option *Beim Schnellladen abfragen alle*), mindestens 60, `0` schaltet ab.

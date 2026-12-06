@@ -506,6 +506,7 @@ def _session_view(x: dict, tz, lang: str, home: str | None = None) -> dict:
         "push_state": x.get("push_state"),
         "currency": x.get("currency") or "EUR",
         "network": x.get("network") or SUPERCHARGER,
+        "provider": x.get("provider"),
         "operator": x.get("_operator"),
         "address": x.get("_address"),
     }
@@ -1075,6 +1076,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         "generated_at": _iso(now_local),
         "setup": meta.get("setup", {}),
         "sync": meta.get("sync", {}),
+        "mailbox": meta.get("mailbox", {}),
         "status": status,
         "forecast": forecast,
         "last_charge": _session_view(priced[0], tz, lang, home_country) if priced else None,

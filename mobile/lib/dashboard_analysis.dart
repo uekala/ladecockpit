@@ -637,7 +637,9 @@ extension _DashboardAnalysis on _DashboardPageState {
               children: sites.map((site) {
                 final label = site['label']?.toString() ??
                     site['site']?.toString() ?? tr('Unbekannter Standort');
-                final network = site['network'] == 'multipass' ? tr('MultiPass') : tr('Supercharger');
+                final network = site['network'] == 'multipass' ? tr('MultiPass')
+                    : site['network'] == 'direct' ? site['operator']?.toString() ?? tr('Andere Ladekarte')
+                    : tr('Supercharger');
                 final count = sessionsOf(site);
                 final kwh = _numberLabel(site['kwh'], digits: 1, suffix: tr(' kWh'));
                 final address = site['address']?.toString();

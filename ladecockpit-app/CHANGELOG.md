@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40.0 – 2026-12-06
+
+- Import von Electra-Laderechnungen per PDF-Upload und optionalem IMAP-Postfach.
+
+
 ## 0.39.1 – 2026-12-05
 
 - Das Ladeende kommt beim Schnellladen nach etwa 2 Minuten statt nach bis zu 10 Minuten an: Ladecockpit bittet Home Assistant dann alle 2 Minuten, das Auto abzufragen (etwa 0,002 $ je Abfrage bei Tesla). Option *Beim Schnellladen abfragen alle*, 0 schaltet ab.

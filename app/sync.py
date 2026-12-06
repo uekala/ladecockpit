@@ -349,6 +349,9 @@ class SyncService:
             stations.describe([mine, *[x for x in others if x["session_id"] != s["session_id"]]])
             operator, addr = mine.get("_operator"), mine.get("_address")
             text = f"MultiPass · {operator} · {text}" if operator else "MultiPass · " + text
+        elif network == networks.DIRECT:
+            operator = networks.provider_name(s.get("provider"))
+            text = f"{operator} · {text}"
         speed = self._speed(s)
         return {
             "session_id": s["session_id"],

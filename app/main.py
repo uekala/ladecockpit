@@ -35,9 +35,11 @@ from . import (
     drain,
     invoices,
     logbook,
+    mailbox,
     monthpdf,
     networks,
     pdfview,
+    providers,
     stations,
     stats,
     web,
@@ -80,6 +82,7 @@ tesla = TeslaClient(settings, db)
 ha = HAClient(settings)
 sync = SyncService(settings, db, tesla, ha)
 watcher = Watcher(settings, db, ha, sync)
+inbox = mailbox.Mailbox(settings, db)
 
 _live_cache: dict = {"at": 0.0, "data": None}
 
@@ -95,6 +98,8 @@ async def lifespan(_app: FastAPI):
     tasks = []
     if not settings.demo:
         tasks.append(asyncio.create_task(sync.run_forever()))
+        if inbox.configured:
+            tasks.append(asyncio.create_task(inbox.run_forever(_after_import)))
         if ha.configured and ha.entities():
             tasks.append(asyncio.create_task(watcher.run_forever()))
         if ha.configured and settings.publish_entities:
@@ -293,6 +298,7 @@ async def dashboard():
                  "problem": db.kv_get("problem_kind"),
                  "car_stale_since": _iso(car_stale_since(db, now))},
         "api_calls": db.calls_this_month(),
+        "mailbox": inbox.status(),
     }
     sessions = db.sessions()
     car_last = db.last_reading("soc") or db.last_reading("odometer") or db.last_reading("range")
@@ -523,7 +529,7 @@ async def _invoice_pdf(s: dict) -> Path:
 
 
 def _pdf_name(s: dict) -> str:
-    kind = "multipass" if s.get("network") == networks.MULTIPASS else "supercharger"
+    kind = s.get("provider") or ("multipass" if s.get("network") == networks.MULTIPASS else "supercharger")
     site = re.sub(r"[^A-Za-z0-9]+", "-", (s.get("site") or kind)).strip("-")[:40]
     return f"{kind}-{(s.get('start_ts') or '')[:10]}-{site}-{s['session_id']}.pdf"
 
@@ -783,6 +789,37 @@ async def backup_restore(request: Request):
     _report_cache.clear()
     log.info("Backup restored: %s sessions, %s invoices", result["sessions"], result["invoices"])
     return {"ok": True, **result}
+
+
+async def _after_import(new: list[dict]) -> None:
+    _report_cache.clear()
+    if new and getattr(sync, "bursting", False) and mailbox.ended_recently(new):
+        sync.burst_until = 0.0
+    try:
+        await sync.push_pending()
+    except Exception:
+        log.exception("Could not send imported sessions to Home Assistant")
+
+
+@app.post("/api/import/invoice")
+async def import_invoice(request: Request):
+    if settings.demo:
+        raise HTTPException(400, "The demo cannot import invoices.")
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/pdf":
+        raise HTTPException(415, "Send the invoice as application/pdf.")
+    data = bytearray()
+    async for chunk in request.stream():
+        data.extend(chunk)
+        if len(data) > providers.MAX_UPLOAD:
+            raise HTTPException(413, "The file is too large for an invoice.")
+    try:
+        session, is_new = await asyncio.to_thread(
+            providers.import_pdf, db, settings.data_dir, bytes(data), settings.tz, db.kv_get("push_since")
+        )
+    except providers.InvoiceError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    await _after_import([session] if is_new else [])
+    return {"ok": True, "new": is_new, "session_id": session["session_id"], "provider": networks.provider_name(session["provider"]), "site": session["site"], "start": session["start_ts"], "kwh": session["kwh"], "total": session["total"], "currency": session["currency"]}
 
 
 @app.get("/api/export.csv")
