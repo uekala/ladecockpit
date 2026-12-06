@@ -557,6 +557,12 @@ const Map<String, String> english = {
       'Long-term trend of the range estimated by the vehicle at 100% charge.',
   'Geschätzte Reichweite im Wochenverlauf':
       'Estimated range over time',
+  'Zeitraum der Messreihe':
+      'Chart period',
+  'Für diesen Zeitraum liegen noch nicht genügend Messpunkte vor.':
+      'There are not enough data points for this period yet.',
+  '{0} Messpunkte · geschätzte Reichweite im Wochenverlauf':
+      '{0} data points · estimated range over time',
   'Verbrauch je Außentemperatur':
       'Consumption by outside temperature',
   'Für den Temperaturvergleich liegen noch nicht genügend Daten vor.':
