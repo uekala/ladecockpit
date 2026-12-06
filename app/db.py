@@ -222,7 +222,7 @@ class DB:
         """Ladungen mit Rechnung, deren Station noch nicht daraus gelesen wurde."""
         with self._lock:
             rows = self._conn.execute(
-                "SELECT * FROM sessions WHERE station IS NULL AND invoices NOT IN ('', '[]') "
+                "SELECT * FROM sessions WHERE station IS NULL AND invoices NOT IN ('', '[]') AND provider IS NULL "
                 "AND start_ts >= ? ORDER BY start_ts DESC LIMIT ?", (since, limit)
             ).fetchall()
         return [self._row(r) for r in rows]
