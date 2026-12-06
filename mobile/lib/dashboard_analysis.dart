@@ -41,7 +41,6 @@ extension _DashboardAnalysis on _DashboardPageState {
     final consumption = fuel['consumption'];
     final dailyPrice = month?['fuel_price'];
     final price = dailyPrice is num ? dailyPrice : fuel['price'];
-    final distance = month?['distance'];
     final per100 = month?['per_100'];
     String euro(num value) => '${formatNumber(value, 2)} €';
     final priceText = price is num ? formatNumber(price, 3) : '–';
