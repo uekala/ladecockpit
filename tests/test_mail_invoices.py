@@ -1,7 +1,16 @@
 import pytest
+from fpdf import FPDF
 
 from app.mail_invoices import parse_electra_pdf
-from test_invoices import pdf
+
+
+def pdf(*lines):
+    doc = FPDF()
+    doc.add_page()
+    doc.set_font("Helvetica", size=10)
+    for line in lines:
+        doc.cell(0, 6, line, new_x="LMARGIN", new_y="NEXT")
+    return bytes(doc.output())
 
 
 def test_parse_electra_invoice_fields():
