@@ -188,7 +188,6 @@ extension _DashboardStatistics on _DashboardPageState {
     );
   }
 
-  String _statisticsRange = 'all';
   Widget _temperatureStats(Map<String, dynamic> climate, dynamic rawInsights) {
     final bands = climate['bands'] is List
         ? (climate['bands'] as List).whereType<Map>().toList()
