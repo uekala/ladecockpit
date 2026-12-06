@@ -73,6 +73,13 @@ ADDON_OPTION_MAP = {
     "publish_entities": "PUBLISH_ENTITIES",
     "sync_interval_hours": "SYNC_INTERVAL_H",
     "api_budget_requests": "API_BUDGET_REQUESTS",
+    "mail_imap_host": "MAIL_IMAP_HOST",
+    "mail_imap_port": "MAIL_IMAP_PORT",
+    "mail_imap_user": "MAIL_IMAP_USER",
+    "mail_imap_password": "MAIL_IMAP_PASSWORD",
+    "mail_imap_folder": "MAIL_IMAP_FOLDER",
+    "mail_imap_from": "MAIL_IMAP_FROM",
+    "mail_poll_minutes": "MAIL_POLL_MINUTES",
 }
 
 
@@ -218,6 +225,14 @@ class Settings:
     # Nur für die Entwicklung: die App auf einen Mock-Server zeigen lassen
     api_base_override: str = ""
     token_url_override: str = ""
+    # Optional IMAP import of external charging invoices (Electra initially)
+    mail_imap_host: str = ""
+    mail_imap_port: int = 993
+    mail_imap_user: str = ""
+    mail_imap_password: str = ""
+    mail_imap_folder: str = "INBOX"
+    mail_imap_from: str = ""
+    mail_poll_minutes: int = 15
 
     @property
     def drain_overrides(self) -> dict[str, str]:
@@ -326,6 +341,13 @@ def load() -> Settings:
         drain_entities=_env("HA_ENT_DRAIN"),
         api_base_override=_env("TESLA_API_BASE_OVERRIDE").rstrip("/"),
         token_url_override=_env("TESLA_TOKEN_URL_OVERRIDE"),
+        mail_imap_host=_env("MAIL_IMAP_HOST"),
+        mail_imap_port=max(1, _int("MAIL_IMAP_PORT", 993)),
+        mail_imap_user=_env("MAIL_IMAP_USER"),
+        mail_imap_password=_env("MAIL_IMAP_PASSWORD"),
+        mail_imap_folder=_env("MAIL_IMAP_FOLDER", "INBOX"),
+        mail_imap_from=_env("MAIL_IMAP_FROM"),
+        mail_poll_minutes=max(5, _int("MAIL_POLL_MINUTES", 15)),
     )
 
 
