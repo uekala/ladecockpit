@@ -84,9 +84,7 @@ extension _DashboardAnalysis on _DashboardPageState {
                   Icon(Icons.local_gas_station_outlined, color: AppTheme.accentGreen, size: 18),
                   SizedBox(width: 8),
                   Expanded(child: Text(
-                    distance is num
-                        ? trf('Vergleich mit Verbrenner · {0} km', [formatNumber(distance, 0)])
-                        : tr('Vergleich mit Verbrenner'),
+                    trf('Vergleich mit Verbrenner · {0} km', [formatNumber(distance, 0)]),
                     style: TextStyle(fontWeight: FontWeight.w800))),
                 ],
               ),
