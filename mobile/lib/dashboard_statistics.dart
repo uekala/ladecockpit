@@ -225,7 +225,7 @@ extension _DashboardStatistics on _DashboardPageState {
             _statisticsMetric(
               tr(quarter['id']?.toString() ?? ''),
               quarter['kwh_per_100'] is num ? '${_statNumber(quarter['kwh_per_100'])} kWh/100 ${unit()}' : '–',
-              detail: trf('{0} km', [_statNumber(quarter['distance'], 0)]),
+              detail: trf('{0} {1}', [_statNumber(quarter['distance'], 0), unit()]),
             ),
         ],
       ],
