@@ -702,7 +702,7 @@ const Map<String, String> english = {
   'Andere Ladekarte':
       'Other charge card',
   'Mit Karte oder App eines anderen Anbieters bezahlt, nicht über Tesla. Aus der hochgeladenen Rechnung.':
-      'Paid with another provider\\'s card or app, not through Tesla. From the uploaded invoice.',
+      'Paid with another provider\'s card or app, not through Tesla. From the uploaded invoice.',
   'Speichern':
       'Save',
   'Wer betreibt diese Station?':
