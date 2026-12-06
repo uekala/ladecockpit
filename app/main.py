@@ -9,6 +9,7 @@ import logging
 import os
 import re
 import secrets
+import sqlite3
 import tempfile
 import time
 import zipfile
@@ -34,6 +35,7 @@ from . import (
     demo,
     drain,
     invoices,
+    mail_invoices,
     logbook,
     monthpdf,
     networks,
@@ -80,6 +82,7 @@ tesla = TeslaClient(settings, db)
 ha = HAClient(settings)
 sync = SyncService(settings, db, tesla, ha)
 watcher = Watcher(settings, db, ha, sync)
+mail_importer = mail_invoices.MailInvoiceImporter(settings, settings.data_dir)
 
 _live_cache: dict = {"at": 0.0, "data": None}
 
@@ -95,6 +98,8 @@ async def lifespan(_app: FastAPI):
     tasks = []
     if not settings.demo:
         tasks.append(asyncio.create_task(sync.run_forever()))
+        if mail_importer.configured:
+            tasks.append(asyncio.create_task(mail_importer.run_forever()))
         if ha.configured and ha.entities():
             tasks.append(asyncio.create_task(watcher.run_forever()))
         if ha.configured and settings.publish_entities:
@@ -563,6 +568,35 @@ async def _invoice_source(session_id: str) -> tuple[Path, str]:
         return await _invoice_pdf(s), _pdf_name(s)
     except TeslaError as e:
         raise HTTPException(502, str(e)) from e
+
+
+@app.get("/api/mail-invoices")
+async def external_mail_invoices():
+    """Imported invoices from external charging providers."""
+    if settings.demo:
+        return []
+    return mail_invoices.list_mail_invoices(settings.data_dir / "ladecockpit.db")
+
+
+@app.get("/api/mail-invoices/{invoice_id}.pdf")
+async def external_mail_invoice_pdf(invoice_id: int):
+    """Original PDF of an imported external invoice."""
+    if settings.demo:
+        raise HTTPException(404, "The demo has no real invoices.")
+    rows = mail_invoices.list_mail_invoices(settings.data_dir / "ladecockpit.db")
+    row = next((item for item in rows if item["id"] == invoice_id), None)
+    if not row:
+        raise HTTPException(404, "Invoice not found.")
+    # Resolve the stored digest path under the dedicated invoice directory only.
+    with sqlite3.connect(settings.data_dir / "ladecockpit.db") as con:
+        found = con.execute("SELECT pdf_path FROM mail_invoices WHERE id=?", (invoice_id,)).fetchone()
+    if not found:
+        raise HTTPException(404, "Invoice not found.")
+    path = Path(found[0]).resolve()
+    root = (settings.data_dir / "invoices" / "mail").resolve()
+    if path.parent != root or not path.is_file():
+        raise HTTPException(404, "Invoice PDF not found.")
+    return FileResponse(path, media_type="application/pdf", filename=f"{row['invoice_number']}.pdf")
 
 
 @app.get("/api/invoice/{session_id}")
