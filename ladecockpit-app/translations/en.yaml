@@ -134,5 +134,20 @@ configuration:
   api_budget_requests:
     name: Monthly limit of Tesla requests
     description: Fixed upper limit of Tesla requests per month (default 1500). When it is reached, syncing pauses until the next month.
+  imap_host:
+    name: Invoice mailbox (IMAP server)
+    description: "Optional. Reads other providers' invoices (so far Electra) every 30 minutes, read-only. Gmail: imap.gmail.com."
+  imap_port:
+    name: IMAP port
+    description: Default 993 (SSL).
+  imap_user:
+    name: Mailbox user
+    description: Usually the email address.
+  imap_password:
+    name: Mailbox password
+    description: "For Gmail, use an app password, not the normal password."
+  imap_folder:
+    name: Folder
+    description: Folder containing invoice emails (default INBOX).
 network:
   8077/tcp: Web app outside Home Assistant (optional)
