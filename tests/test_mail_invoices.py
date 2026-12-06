@@ -1,0 +1,30 @@
+import pytest
+from app.mail_invoices import parse_electra_pdf
+from test_invoices import pdf
+
+
+def test_parse_electra_invoice_fields():
+    sample = pdf(
+        "Rechnungsnummer UN20261205-016816",
+        "Rechnungsdatum 05.12.2026",
+        "Gesamtenergie 19 % 1,382 kWh 0,54 €/kWh 0,63 € 0,12 € 0,75 €",
+        "Gesamtbetrag (exkl. Steuern) 0,63 €",
+        "MwSt. 19 % 0,12 €",
+        "Gesamtbetrag (inkl. Steuern) 0,75 €",
+        "05.12.2026 16:40 - 2 Min. 13 Sek.",
+        "Willich - Ladepark Willich",
+    )
+    result = parse_electra_pdf(sample)
+    assert result["invoice_number"] == "UN20261205-016816"
+    assert result["invoice_date"] == "2026-12-05"
+    assert result["quantity_kwh"] == 1.382
+    assert result["unit_price_gross"] == 0.54
+    assert result["net_eur"] == 0.63
+    assert result["vat_eur"] == 0.12
+    assert result["gross_eur"] == 0.75
+    assert result["location"] == "Willich - Ladepark Willich"
+
+
+def test_reject_non_electra_pdf():
+    with pytest.raises(ValueError):
+        parse_electra_pdf(b"not a pdf")
