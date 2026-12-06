@@ -38,6 +38,41 @@
     return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" aria-hidden="true" style="margin-top:10px">${area}<polyline class="spark-line" points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
   }
 
+  // Einheitliche, responsive SVG-Diagramme für die Fahrzeugstatistiken.
+  function statBars(items, aria) {
+    const valid = items.filter((x) => Number.isFinite(x.value) && x.value >= 0);
+    if (!valid.length) return "";
+    const max = Math.max(...valid.map((x) => x.value), 0.001);
+    return `<div class="stat-bars" role="img" aria-label="${esc(aria)}" style="display:grid;gap:12px;margin:12px 0 4px">
+      ${valid.map((x) => `<div style="display:grid;grid-template-columns:minmax(76px,1fr) minmax(70px,2fr) auto;gap:10px;align-items:center">
+        <span class="sub" style="margin:0">${esc(x.label)}</span>
+        <span style="height:10px;border-radius:8px;background:var(--sunk);overflow:hidden"><i style="display:block;height:100%;width:${Math.max(0, x.value / max * 100).toFixed(1)}%;border-radius:8px;background:var(--accent)"></i></span>
+        <b style="font:600 .85rem var(--f-num);white-space:nowrap">${esc(x.display)}</b>
+      </div>`).join("")}
+    </div>`;
+  }
+
+  function healthChart(weeks) {
+    const values = weeks.map((w) => Number(w.value)).filter(Number.isFinite);
+    if (values.length < 2) return `<p class="sub">${esc(T("healthSub", { n: weeks.length }))}</p>`;
+    const width = 320, height = 132, left = 8, right = 8, top = 12, bottom = 22;
+    const min = Math.min(...values), max = Math.max(...values), span = max - min || 1;
+    const points = weeks.map((w, i) => {
+      const x = left + i / (weeks.length - 1) * (width - left - right);
+      const y = top + (max - Number(w.value)) / span * (height - top - bottom);
+      return [x, y];
+    });
+    const poly = points.map((p) => p.join(",")).join(" ");
+    const dots = points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.8" fill="var(--accent)"/>`).join("");
+    return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(T("healthTitle"))}" style="display:block;width:100%;height:auto;max-height:180px;margin:12px 0">
+      <line x1="${left}" y1="${top}" x2="${width-right}" y2="${top}" stroke="var(--line)" stroke-dasharray="3 4"/>
+      <line x1="${left}" y1="${height-bottom}" x2="${width-right}" y2="${height-bottom}" stroke="var(--line)"/>
+      <polyline points="${poly}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${dots}
+      <text x="${left}" y="${height-4}" fill="var(--mute)" font-size="10">${esc(fmtDate(weeks[0].week + "T12:00:00Z", { month: "2-digit", year: "2-digit" }))}</text>
+      <text x="${width-right}" y="${height-4}" text-anchor="end" fill="var(--mute)" font-size="10">${esc(fmtDate(weeks[weeks.length-1].week + "T12:00:00Z", { month: "2-digit", year: "2-digit" }))}</text>
+    </svg>`;
+  }
+
   function healthPanel(d) {
     const h = d.battery_health;
     if (!h) return "";
@@ -49,8 +84,14 @@
     return `<section class="panel" aria-labelledby="h-health">
       <div><span class="eyebrow">${T("health")}</span><h2 id="h-health">${T("healthTitle")}</h2></div>
       <div class="month-total"><div class="big">${num(h.range_at_100, 0)} ${unit()}</div><span class="delta">${esc(delta)}</span></div>
-      ${sparkline((h.weeks || []).map((w) => w.value))}
-      <p class="sub">${esc(T("healthSub", { n: h.samples }))}</p>
+      ${(() => {
+        const all = (h.weeks || []).filter((w) => w.week && Number.isFinite(Number(w.value))).slice().sort((a, b) => a.week.localeCompare(b.week));
+        const latest = all.length ? new Date(all[all.length - 1].week + "T12:00:00Z") : null;
+        const days = state.statRange === "all" ? null : Number(state.statRange);
+        const filtered = days && latest ? all.filter((w) => new Date(w.week + "T12:00:00Z") >= new Date(latest.getTime() - (days - 1) * 86400000)) : all;
+        const choices = [["30", "30 T"], ["90", "90 T"], ["365", "12 M"], ["all", T("all") || "Gesamt"]];
+        return `<div class="pick" role="group" aria-label="${esc(T("healthTitle"))}">${choices.map(([v, label]) => `<button type="button" data-stat-range="${v}" aria-pressed="${state.statRange === v}">${label}</button>`).join("")}</div>${healthChart(filtered)}<p class="sub">${filtered.length} Messpunkte · ${esc(T("healthSub", { n: h.samples }))}</p>`;
+      })()}`
       ${h.dc_share != null ? `<div class="compare">${line(esc(T("dcShare")), num(h.dc_share, 0) + " %")}</div>` : ""}
     </section>`;
   }
@@ -61,6 +102,7 @@
     const tip = (d.insights || []).find((i) => i.kind === "climate");
     return `<section class="panel" aria-labelledby="h-climate">
       <div><span class="eyebrow">${T("climate")}</span><h2 id="h-climate">${T("climateTitle")}</h2></div>
+      ${statBars((c.bands || []).filter((b) => b.kwh_per_100 != null).map((b) => ({ label: bandLabel(b), value: Number(b.kwh_per_100), display: num(b.kwh_per_100, 1) + " kWh" })), T("climateTitle"))}
       <div class="scroll"><table>
         <thead><tr><th>${T("thTemp")}</th><th class="n">${T("thDays")}</th><th class="n">${unit()}</th><th class="n">${T("thPct", { unit: unit() })}</th><th class="n">${T("thKwh100", { unit: unit() })}</th></tr></thead>
         <tbody>${c.bands.map((b) => `<tr><td>${esc(bandLabel(b))}</td><td class="n">${b.days}</td><td class="n">${num(b.distance, 0)}</td><td class="n">${num(b.pct_per_100, 1)}</td><td class="n">${b.kwh_per_100 == null ? "–" : num(b.kwh_per_100, 1)}</td></tr>`).join("")}</tbody>
@@ -195,6 +237,7 @@
         ${g.longest_trip ? line(T("drLongest"), `${num(g.longest_trip.km, 0)} ${unit()} · ${esc(fmtDate(g.longest_trip.date, { day: "2-digit", month: "2-digit" }))}`) : ""}
       </div>
       <h3>${T("drByDay")}</h3>
+      ${statBars((g.by_weekday || []).map((w) => ({ label: wd(w.day), value: Number(w.km || 0), display: num(w.km, 0) + " " + unit() })), T("drByDay"))}
       <div class="scroll"><table>
         <thead><tr><th></th><th class="n">${T("thAvgDay")}</th><th>${T("thShare")}</th></tr></thead>
         <tbody>${g.by_weekday.map((w) => `<tr><td>${esc(wd(w.day))}</td><td class="n">${w.km == null ? "–" : num(w.km, 0) + " " + unit()}</td><td>${bar((w.share || 0) / maxDay)}</td></tr>`).join("")}</tbody>
@@ -204,6 +247,7 @@
         <tbody>${g.by_slot.map((s) => `<tr><td>${esc(slotName[s.id] || s.id)}</td><td class="n">${num(s.share * 100, 0)} %</td><td>${bar(s.share / maxSlot)}</td></tr>`).join("")}</tbody>
       </table></div>
       <h3>${T("drByLength")}</h3>
+      ${statBars((g.buckets || []).map((b) => ({ label: T(lenName[b.id], { unit: unit() }), value: Number(b.km || 0), display: num(b.km, 0) + " " + unit() })), T("drByLength"))}
       <div class="scroll"><table>
         <thead><tr><th></th><th class="n">${T("thTrips")}</th><th class="n">${unit()}</th><th class="n">${T("thShare")}</th></tr></thead>
         <tbody>${g.buckets.map((b) => `<tr><td>${esc(T(lenName[b.id], { unit: unit() }))}</td><td class="n">${b.trips}</td><td class="n">${num(b.km, 0)}</td><td class="n">${b.share_km == null ? "–" : num(b.share_km * 100, 0) + " %"}</td></tr>`).join("")}</tbody>
@@ -237,6 +281,7 @@
     }
     return `<section class="panel" aria-labelledby="h-season">
       <div><span class="eyebrow">${T("season")}</span><h2 id="h-season">${T("seasonTitle")}</h2></div>
+      ${statBars((c.seasons || []).filter((s) => s.kwh_per_100 != null).map((s) => ({ label: name[s.id], value: Number(s.kwh_per_100), display: num(s.kwh_per_100, 1) + " kWh" })), T("seasonTitle"))}
       <div class="scroll"><table>
         <thead><tr><th>${T("thSeason")}</th><th class="n">${unit()}</th><th class="n">${T("thKwh100", { unit: unit() })}</th><th class="n">${T("thCost100")}</th></tr></thead>
         <tbody>${c.seasons.map(row).join("")}</tbody>
