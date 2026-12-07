@@ -64,6 +64,9 @@
     document.querySelectorAll("[data-hist]").forEach((b) => {
       b.onclick = () => { state.histMode = b.dataset.hist; render(); document.querySelector(`[data-hist="${b.dataset.hist}"]`)?.focus(); };
     });
+    document.querySelectorAll("[data-stat-range]").forEach((b) => {
+      b.onclick = () => { state.statRange = b.dataset.statRange || "all"; render(); document.querySelector(`[data-stat-range="${state.statRange}"]`)?.focus(); };
+    });
     document.querySelectorAll("[data-go]").forEach((b) => {
       b.onclick = () => goTo(b.dataset.go, b.dataset.go === "radar" ? b.dataset.site || null : undefined);
     });
