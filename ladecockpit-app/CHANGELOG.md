@@ -1,3 +1,8 @@
+## 0.43.1 – 2026-12-07
+
+- Fahrtenbuch: Abfahrt und Ankunft auf die Minute aus der Fahrstufe des Autos.
+- Kleine Aufräumarbeiten in der Datenbank und in der Demo.
+
 ## 0.43.0 – 2026-12-06
 
 - Mobile Statistikansicht erweitert: interaktiver Akku-Verlauf mit Zeitraumfilter sowie Diagramme für Temperaturvergleich, Jahreszeiten, Wochentage und Fahrtlängen.
