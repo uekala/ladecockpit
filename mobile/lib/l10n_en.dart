@@ -563,6 +563,8 @@ const Map<String, String> english = {
       'Battery health',
   'Langfristige Entwicklung der vom Fahrzeug geschätzten Reichweite bei 100 % Ladung.':
       'Long-term trend of the range estimated by the vehicle at 100% charge.',
+  'Geschätzte Reichweite im Wochenverlauf · Tippe auf den Verlauf':
+      'Estimated range over time · Tap the chart',
   'Geschätzte Reichweite im Wochenverlauf':
       'Estimated range over time',
   'Zeitraum der Messreihe':
