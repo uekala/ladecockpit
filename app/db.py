@@ -316,6 +316,8 @@ class DB:
     def prune_readings(self, before: datetime) -> None:
         with self._lock:
             self._conn.execute("DELETE FROM readings WHERE ts<?", (iso(before),))
+            # Der Zähler der Tesla-Abfragen braucht nur den laufenden Monat; ältere Zeilen wuchsen bisher ewig.
+            self._conn.execute("DELETE FROM api_calls WHERE ts<?", (iso(before),))
             self._conn.commit()
 
     # --- API counter -----------------------------------------------------------
