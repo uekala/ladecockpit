@@ -63,3 +63,11 @@ def test_watcher_stores_the_power_while_charging(settings, db):
     w._track_charge_power(car.live(), T0 + timedelta(seconds=90))
     w._track_charge_power(car.live(), T0 + timedelta(seconds=100))         # 0 kW nur einmal
     assert [v for _, v in db.readings_since(curve.KEY, T0)] == [120.0, 118.0, 117.5, 0.0]
+
+
+def test_demo_curve_for_any_session_id():
+    start = datetime(2026, 11, 3, 18, tzinfo=UTC)
+    for sid in ("12345", "abzz", "x-"):
+        s = {"session_id": sid, "start_ts": start.isoformat(), "stop_ts": (start + timedelta(minutes=30)).isoformat(),
+             "kwh": 30.0}
+        assert curve.demo(s)["points"]
