@@ -91,7 +91,7 @@
         const filtered = days && latest ? all.filter((w) => new Date(w.week + "T12:00:00Z") >= new Date(latest.getTime() - (days - 1) * 86400000)) : all;
         const choices = [["30", "30 T"], ["90", "90 T"], ["365", "12 M"], ["all", lang() === "de" ? "Gesamt" : "All"]];
         return `<div class="pick" role="group" aria-label="${esc(T("healthTitle"))}">${choices.map(([v, label]) => `<button type="button" data-stat-range="${v}" aria-pressed="${state.statRange === v}">${label}</button>`).join("")}</div>${healthChart(filtered)}<p class="sub">${filtered.length} Messpunkte · ${esc(T("healthSub", { n: h.samples }))}</p>`;
-      })()}`
+      })()}
       ${h.dc_share != null ? `<div class="compare">${line(esc(T("dcShare")), num(h.dc_share, 0) + " %")}</div>` : ""}
     </section>`;
   }
