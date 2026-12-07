@@ -95,7 +95,7 @@ def demo(session: dict) -> dict:
     minutes = max(4, int((end - start).total_seconds() / 60))
     avg = session["kwh"] / (minutes / 60)
     peak = min(250.0, avg * 1.35)
-    soc0 = 15 + (int(session["session_id"][-2:], 16) % 25 if session["session_id"][-2:].isalnum() else 10)
+    soc0 = 15 + sum(map(ord, session["session_id"][-2:])) % 25   # je Ladung etwas anders, für jede Kennung
     kw, soc = [], []
     level = float(soc0)
     for i in range(0, minutes * 2 + 1):          # alle 30 Sekunden
