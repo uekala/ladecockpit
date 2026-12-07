@@ -5,6 +5,10 @@ const Map<String, String> english = {
       'Extra cost',
   'Vergleich mit Verbrenner: {0} {1}, Tesla {2}, {3} {4}':
       'Combustion car comparison: {0} {1}, Tesla {2}, {3} {4}',
+  'Verbrauch im Temperaturvergleich':
+      'Consumption by temperature',
+  'Verbrauch Winter und Sommer':
+      'Winter and summer consumption',
   'Lädt · {0} kW':
       'Charging · {0} kW',
   '{0} € diesen Monat':
@@ -561,6 +565,12 @@ const Map<String, String> english = {
       'Long-term trend of the range estimated by the vehicle at 100% charge.',
   'Geschätzte Reichweite im Wochenverlauf':
       'Estimated range over time',
+  'Zeitraum der Messreihe':
+      'Chart period',
+  'Für diesen Zeitraum liegen noch nicht genügend Messpunkte vor.':
+      'There are not enough data points for this period yet.',
+  '{0} Messpunkte · geschätzte Reichweite im Wochenverlauf':
+      '{0} data points · estimated range over time',
   'Verbrauch je Außentemperatur':
       'Consumption by outside temperature',
   'Für den Temperaturvergleich liegen noch nicht genügend Daten vor.':

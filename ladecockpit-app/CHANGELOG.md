@@ -1,3 +1,7 @@
+## 0.43.0 – 2026-12-06
+
+- Mobile Statistikansicht erweitert: interaktiver Akku-Verlauf mit Zeitraumfilter sowie Diagramme für Temperaturvergleich, Jahreszeiten, Wochentage und Fahrtlängen.
+
 # Changelog
 
 ## 0.42.0 – 2026-12-06

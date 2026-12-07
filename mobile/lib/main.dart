@@ -88,6 +88,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
   bool _loading = false;
   bool _silentLoading = false;
   int _selectedTab = 0;
+  String _statisticsRange = 'all';
   DateTime? _lastSuccessfulFetch;
   String _sessionMonthFilter = 'all';
   String _sessionNetworkFilter = 'all';
