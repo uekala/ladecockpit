@@ -70,7 +70,7 @@ typing-inspection==0.4.5
     #   pydantic
 tzdata==2026.6
     # via -r requirements.in
-uvicorn==0.54.0
+uvicorn==0.55.0
     # via -r requirements.in
 uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
     # via uvicorn
