@@ -1,3 +1,8 @@
+## 0.43.0 – 2026-12-06
+
+- Interaktive Akku-Verlaufsdiagramme mit Zeitraumfilter (30 Tage, 90 Tage, 12 Monate oder gesamter Verlauf).
+- Weitere mobile Statistikdiagramme: Verbrauch nach Außentemperatur, Winter-/Sommervergleich, Fahrstrecke nach Wochentag und Fahrten nach Streckenlänge.
+
 ## 0.42.0 – 2026-12-06
 
 - **Verbrenner-Vergleich abgesichert.** Die Mindestfahrstrecke von 100 km wird auch bei veralteten oder widersprüchlichen API-Werten in Web-App, Handy-App und Home Assistant eingehalten.

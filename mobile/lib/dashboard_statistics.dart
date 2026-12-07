@@ -105,28 +105,112 @@ extension _DashboardStatistics on _DashboardPageState {
     return '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
   }
 
+  Widget _statisticsBars(List<(String, double, String)> items, {required String keyPrefix}) {
+    final valid = items.where((item) => item.$2.isFinite && item.$2 >= 0).toList();
+    if (valid.isEmpty) return SizedBox.shrink();
+    final maxValue = valid.map((item) => item.$2).reduce((a, b) => a > b ? a : b);
+    return Column(
+      key: ValueKey(keyPrefix),
+      children: [
+        for (final item in valid)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 5),
+            child: Row(
+              children: [
+                SizedBox(width: 76, child: Text(item.$1,
+                  style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                  maxLines: 1, overflow: TextOverflow.ellipsis)),
+                SizedBox(width: 8),
+                Expanded(child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: maxValue <= 0 ? 0 : (item.$2 / maxValue).clamp(0.0, 1.0).toDouble(),
+                    minHeight: 9,
+                    backgroundColor: AppTheme.border,
+                    color: AppTheme.accentGreen,
+                  ),
+                )),
+                SizedBox(width: 8),
+                SizedBox(width: 68, child: Text(item.$3, textAlign: TextAlign.end,
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700))),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _batteryHealthStats(Map<String, dynamic> health) {
-    final weeks = health['weeks'] is List
-        ? (health['weeks'] as List).whereType<Map>().toList()
-        : <Map>[];
-    final values = weeks.map((week) => week['value'])
-        .whereType<num>().toList();
-    final rows = <Widget>[
-      _statisticsMetric(tr('Reichweite bei 100 %'), '${_statNumber(health['range_at_100'], 0)} ${_statisticsUnit()}',
-        highlight: true),
-      _statisticsMetric(tr('Veränderung'), health['change_pct'] is num
-          ? '${(health['change_pct'] as num) > 0 ? '+' : ''}${_statNumber(health['change_pct'])} %'
-          : tr('Noch nicht genügend Messwerte'),
-        detail: health['since'] == null ? null : trf('Seit {0}', [_statDate(health['since'])])),
-      _statisticsMetric(tr('Messwerte'), _statNumber(health['samples'], 0)),
-      if (health['dc_share'] is num)
-        _statisticsMetric(tr('Supercharger-Anteil'), '${_statNumber(health['dc_share'], 0)} %'),
-    ];
-    if (values.length >= 2) {
-      rows.add(_BatteryHealthTrend(weeks: weeks, unit: _statisticsUnit()));
-    }
-    return _statisticsCard(tr('Akku-Gesundheit'), Icons.battery_full_rounded, rows,
-      subtitle: tr('Langfristige Entwicklung der vom Fahrzeug geschätzten Reichweite bei 100 % Ladung.'));
+    return StatefulBuilder(
+      builder: (context, setLocalState) {
+        final allWeeks = health['weeks'] is List
+            ? (health['weeks'] as List).whereType<Map>().where((week) =>
+                week['week'] is String && week['value'] is num).toList()
+            : <Map>[];
+        final sortedWeeks = [...allWeeks]..sort((a, b) =>
+            DateTime.tryParse(a['week'].toString())?.compareTo(
+              DateTime.tryParse(b['week'].toString()) ?? DateTime(1970)) ?? 0);
+        final latest = sortedWeeks.isEmpty
+            ? null
+            : DateTime.tryParse(sortedWeeks.last['week'].toString());
+        final filteredWeeks = sortedWeeks.where((week) {
+          if (_statisticsRange == 'all' || latest == null) return true;
+          final date = DateTime.tryParse(week['week'].toString());
+          if (date == null) return false;
+          final days = int.tryParse(_statisticsRange) ?? 365;
+          return !date.isBefore(latest.subtract(Duration(days: days - 1)));
+        }).toList();
+        final rows = <Widget>[
+          _statisticsMetric(tr('Reichweite bei 100 %'), '${_statNumber(health['range_at_100'], 0)} ${_statisticsUnit()}',
+            highlight: true),
+          _statisticsMetric(tr('Veränderung'), health['change_pct'] is num
+              ? '${(health['change_pct'] as num) > 0 ? '+' : ''}${_statNumber(health['change_pct'])} %'
+              : tr('Noch nicht genügend Messwerte'),
+            detail: health['since'] == null ? null : trf('Seit {0}', [_statDate(health['since'])])),
+          _statisticsMetric(tr('Messwerte'), _statNumber(health['samples'], 0)),
+          if (health['dc_share'] is num)
+            _statisticsMetric(tr('Supercharger-Anteil'), '${_statNumber(health['dc_share'], 0)} %'),
+          if (allWeeks.isNotEmpty) ...[
+            SizedBox(height: 12),
+            Text(tr('Zeitraum der Messreihe'), style: TextStyle(
+              color: AppTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.w600)),
+            SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final option in [
+                  ['30', '30 Tage'], ['90', '90 Tage'], ['365', '12 Monate'], ['all', 'Gesamt']
+                ])
+                  ChoiceChip(
+                    key: ValueKey('battery-range-${option[0]}'),
+                    label: Text(tr(option[1])),
+                    selected: _statisticsRange == option[0],
+                    onSelected: (_) => setLocalState(() => _statisticsRange = option[0]),
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ],
+            ),
+            SizedBox(height: 14),
+            if (filteredWeeks.length >= 2)
+              _BatteryHealthTrend(
+                key: ValueKey('battery-health-trend-$_statisticsRange'),
+                weeks: filteredWeeks,
+                unit: _statisticsUnit(),
+              )
+            else
+              Text(tr('Für diesen Zeitraum liegen noch nicht genügend Messpunkte vor.'),
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+            SizedBox(height: 6),
+            Text(trf('{0} Messpunkte · geschätzte Reichweite im Wochenverlauf',
+                [filteredWeeks.length]),
+              style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+          ],
+        ];
+        return _statisticsCard(tr('Akku-Gesundheit'), Icons.battery_full_rounded, rows,
+          subtitle: tr('Langfristige Entwicklung der vom Fahrzeug geschätzten Reichweite bei 100 % Ladung.'));
+      },
+    );
   }
 
   Widget _temperatureStats(Map<String, dynamic> climate, dynamic rawInsights) {
@@ -151,10 +235,20 @@ extension _DashboardStatistics on _DashboardPageState {
         for (final band in bands) ...[
           _statisticsMetric(
             bandLabel(band),
-            band['kwh_per_100'] is num ? '${_statNumber(band['kwh_per_100'])} kWh/100 ${_statisticsUnit()}' : '–',
+            band['kwh_per_100'] is num ? "${_statNumber(band['kwh_per_100'])} kWh/100 ${_statisticsUnit()}" : '–',
             detail: trf('{0} {1} · {2} Tage', [_statNumber(band['distance'], 0), _statisticsUnit(), _statNumber(band['days'], 0)]),
           ),
           if (band != bands.last) Divider(height: 1),
+        ],
+        if (bands.where((band) => band['kwh_per_100'] is num).length >= 2) ...[
+          SizedBox(height: 10),
+          Text(tr('Verbrauch im Temperaturvergleich'), style: TextStyle(fontWeight: FontWeight.w700)),
+          SizedBox(height: 4),
+          _statisticsBars([
+            for (final band in bands.where((band) => band['kwh_per_100'] is num))
+              (bandLabel(band), (band['kwh_per_100'] as num).toDouble(),
+                _statNumber(band['kwh_per_100'])),
+          ], keyPrefix: 'temperature-consumption-chart'),
         ],
         if (tip != null) ...[
           SizedBox(height: 8),
@@ -182,11 +276,21 @@ extension _DashboardStatistics on _DashboardPageState {
         for (final season in entries) ...[
           _statisticsMetric(
             seasonName(season['id']) + (season['id'] == seasons['current'] ? ' · ${tr('Aktuell')}' : ''),
-            season['kwh_per_100'] is num ? '${_statNumber(season['kwh_per_100'])} kWh/100 ${_statisticsUnit()}' : tr('Noch zu wenig Strecke'),
+            season['kwh_per_100'] is num ? "${_statNumber(season['kwh_per_100'])} kWh/100 ${_statisticsUnit()}" : tr('Noch zu wenig Strecke'),
             detail: trf('{0} {1} · {2}', [_statNumber(season['distance'], 0), _statisticsUnit(),
               season['per_100'] is num ? '${_statNumber(season['per_100'], 2)} €/100 ${_statisticsUnit()}' : '–']),
           ),
           if (season != entries.last) Divider(height: 1),
+        ],
+        if (entries.where((season) => season['kwh_per_100'] is num).length >= 2) ...[
+          SizedBox(height: 10),
+          Text(tr('Verbrauch Winter und Sommer'), style: TextStyle(fontWeight: FontWeight.w700)),
+          SizedBox(height: 4),
+          _statisticsBars([
+            for (final season in entries.where((season) => season['kwh_per_100'] is num))
+              (seasonName(season['id']), (season['kwh_per_100'] as num).toDouble(),
+                _statNumber(season['kwh_per_100'])),
+          ], keyPrefix: 'season-consumption-chart'),
         ],
         if (tip != null) ...[
           SizedBox(height: 8),
@@ -284,6 +388,14 @@ extension _DashboardStatistics on _DashboardPageState {
             day['km'] is num ? '${_statNumber(day['km'], 0)} ${_statisticsUnit()}' : '–',
             detail: trf('Anteil {0} %', [_statNumber((day['share'] as num? ?? 0) * 100, 0)]),
           ),
+        if (weekdays.any((day) => day['km'] is num)) ...[
+          SizedBox(height: 6),
+          _statisticsBars([
+            for (final day in weekdays.where((day) => day['km'] is num))
+              (weekdayNames[(day['day'] as num? ?? 0).toInt().clamp(0, 6).toInt()],
+                (day['km'] as num).toDouble(), _statNumber(day['km'], 0)),
+          ], keyPrefix: 'driving-weekday-chart'),
+        ],
       ],
       if (slots.isNotEmpty) ...[
         SizedBox(height: 10),
@@ -311,6 +423,19 @@ extension _DashboardStatistics on _DashboardPageState {
               _statNumber((bucket['share_km'] as num? ?? 0) * 100, 0),
             ]),
           ),
+        if (buckets.any((bucket) => bucket['trips'] is num)) ...[
+          SizedBox(height: 6),
+          _statisticsBars([
+            for (final bucket in buckets.where((bucket) => bucket['trips'] is num))
+              (tr(switch (bucket['id']) {
+                'short' => 'Kurzstrecke',
+                'city' => 'Stadt',
+                'regional' => 'Regional',
+                'long' => 'Langstrecke',
+                _ => bucket['id']?.toString() ?? '–',
+              }), (bucket['trips'] as num).toDouble(), _statNumber(bucket['trips'], 0)),
+          ], keyPrefix: 'driving-trip-length-chart'),
+        ],
       ],
     ];
     return _statisticsCard(tr('So fährst du'), Icons.route_rounded, rows,
@@ -322,7 +447,7 @@ extension _DashboardStatistics on _DashboardPageState {
 /// Interaktiver Verlauf der vom Fahrzeug geschätzten 100-%-Reichweite.
 /// Die Rohwerte und Datumsangaben kommen unverändert aus dem Dashboard-Payload.
 class _BatteryHealthTrend extends StatefulWidget {
-  const _BatteryHealthTrend({required this.weeks, required this.unit});
+  const _BatteryHealthTrend({super.key, required this.weeks, required this.unit});
 
   final List<Map> weeks;
   final String unit;
@@ -345,7 +470,7 @@ class _BatteryHealthTrendState extends State<_BatteryHealthTrend> {
         .clamp(0, points.length - 1);
     final selectedPoint = points[selected];
     final selectedDate = DateTime.tryParse(
-      selectedPoint['date']?.toString() ?? '',
+      selectedPoint['week']?.toString() ?? selectedPoint['date']?.toString() ?? '',
     )?.toLocal();
     final dateLabel = selectedDate == null
         ? '–'
