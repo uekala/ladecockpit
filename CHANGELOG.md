@@ -2,6 +2,12 @@
 
 - **Verbrenner-Vergleich und Kosten pro 100 km korrigiert.** Bisher galten alle Ladungen eines Monats als Preis der im Monat gefahrenen Strecke. Am Monatsanfang ergab das Unsinn: 52,5 kWh für 72 km waren 33,51 € pro 100 km und „Gespart −13,42 €“, obwohl der Strom größtenteils für spätere Fahrten geladen war. Jetzt kosten 100 km den Verbrauch (kWh pro 100 km aus bis zu einem Jahr Laden und Fahren, ab 500 km) zum Durchschnittspreis der Ladungen des Monats. Gilt für Monatsübersicht, Monatsverlauf, die letzten 30 Tage, Handy-App und Home Assistant.
 
+## 0.43.1 – 2026-12-07
+
+- **Fahrtenbuch mit genauen Zeiten.** Abfahrt und Ankunft kommen jetzt aus der Fahrstufe (P oder nicht), die Ladecockpit seit 0.31.0 mitschreibt, statt aus dem Kilometerstand, den Tesla nur alle paar Minuten meldet. Ein Halt von wenigen Minuten unterwegs gehört weiter zur Fahrt. Fahrten mit nur einem Kilometerstand (lange Funkstille) bekommen so auch ihre Abfahrt. Ohne Fahrstufe bleibt es wie bisher.
+- Der Zähler der Tesla-Abfragen löscht Einträge, die älter als gut ein Jahr sind; bisher wuchs er unbegrenzt.
+- Demo: Die Ladekurve funktioniert für jede Kennung einer Ladung.
+
 ## 0.43.0 – 2026-12-06
 
 - Interaktive Akku-Verlaufsdiagramme mit Zeitraumfilter (30 Tage, 90 Tage, 12 Monate oder gesamter Verlauf).
