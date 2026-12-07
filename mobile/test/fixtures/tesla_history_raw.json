@@ -1,0 +1,235 @@
+[
+ {
+  "sessionId": "s0",
+  "vin": "5YJ3E7EB0LF000000",
+  "siteLocationName": "Bergstadt, Germany",
+  "countryCode": "DE",
+  "chargeStartDateTime": "2026-12-06T19:00:00Z",
+  "chargeStopDateTime": "2026-12-06T19:25:00Z",
+  "billingType": "IMMEDIATE",
+  "fees": [
+   {
+    "feeType": "CHARGING",
+    "uom": "kwh",
+    "usageBase": 20.0,
+    "rateBase": 0.45,
+    "totalDue": 9.0,
+    "netDue": 7.56,
+    "currencyCode": "EUR",
+    "pricingType": "PAYMENT"
+   }
+  ],
+  "invoices": [
+   {
+    "fileName": "4020P0019000000_DE-DE.pdf",
+    "contentId": "content-0",
+    "invoiceType": "IMMEDIATE"
+   }
+  ]
+ },
+ {
+  "sessionId": "s1",
+  "vin": "5YJ3E7EB0LF000000",
+  "siteLocationName": "Seestadt - Center, Germany",
+  "countryCode": "DE",
+  "chargeStartDateTime": "2026-11-27T14:00:00Z",
+  "chargeStopDateTime": "2026-11-27T14:25:00Z",
+  "billingType": "IMMEDIATE",
+  "fees": [
+   {
+    "feeType": "CHARGING",
+    "uom": "kwh",
+    "usageBase": 23.5,
+    "rateBase": 0.36,
+    "totalDue": 8.46,
+    "netDue": 7.11,
+    "currencyCode": "EUR",
+    "pricingType": "PAYMENT"
+   }
+  ],
+  "invoices": [
+   {
+    "fileName": "4020P0019000001_DE-DE.pdf",
+    "contentId": "content-1",
+    "invoiceType": "IMMEDIATE"
+   }
+  ]
+ },
+ {
+  "sessionId": "s2",
+  "vin": "5YJ3E7EB0LF000000",
+  "siteLocationName": "Bergstadt, Germany",
+  "countryCode": "DE",
+  "chargeStartDateTime": "2026-11-18T09:00:00Z",
+  "chargeStopDateTime": "2026-11-18T09:25:00Z",
+  "billingType": "IMMEDIATE",
+  "fees": [
+   {
+    "feeType": "CHARGING",
+    "uom": "kwh",
+    "usageBase": 27.0,
+    "rateBase": 0.45,
+    "totalDue": 12.15,
+    "netDue": 10.21,
+    "currencyCode": "EUR",
+    "pricingType": "PAYMENT"
+   },
+   {
+    "feeType": "PARKING",
+    "uom": "min",
+    "usageBase": 5,
+    "rateBase": 0.5,
+    "totalDue": 2.5,
+    "netDue": 2.1,
+    "currencyCode": "EUR"
+   }
+  ],
+  "invoices": [
+   {
+    "fileName": "4020P0019000002_DE-DE.pdf",
+    "contentId": "content-2",
+    "invoiceType": "IMMEDIATE"
+   }
+  ]
+ },
+ {
+  "sessionId": "s3",
+  "vin": "5YJ3E7EB0LF000000",
+  "siteLocationName": "IONITY Weiskirchen",
+  "countryCode": "DE",
+  "chargeStartDateTime": "2026-11-09T17:00:00Z",
+  "chargeStopDateTime": "2026-11-09T17:25:00Z",
+  "billingType": "IMMEDIATE",
+  "fees": [
+   {
+    "feeType": "CHARGING",
+    "uom": "kwh",
+    "usageBase": 30.5,
+    "rateBase": 0.59,
+    "totalDue": 17.99,
+    "netDue": 15.12,
+    "currencyCode": "EUR",
+    "pricingType": "PAYMENT"
+   }
+  ],
+  "invoices": [
+   {
+    "fileName": "4020MSP0000000003_DE-DE.pdf",
+    "contentId": "content-3",
+    "invoiceType": "IMMEDIATE"
+   }
+  ]
+ },
+ {
+  "sessionId": "s4",
+  "vin": "5YJ3E7EB0LF000000",
+  "siteLocationName": "Bergstadt, Germany",
+  "countryCode": "DE",
+  "chargeStartDateTime": "2026-10-31T12:00:00Z",
+  "chargeStopDateTime": "2026-10-31T12:25:00Z",
+  "billingType": "IMMEDIATE",
+  "fees": [
+   {
+    "feeType": "CHARGING",
+    "uom": "kwh",
+    "usageBase": 34.0,
+    "rateBase": 0.45,
+    "totalDue": 10.3,
+    "netDue": 12.86,
+    "currencyCode": "EUR",
+    "pricingType": "CREDIT"
+   }
+  ],
+  "invoices": [
+   {
+    "fileName": "4020P0019000004_DE-DE.pdf",
+    "contentId": "content-4",
+    "invoiceType": "IMMEDIATE"
+   }
+  ]
+ },
+ {
+  "sessionId": "s5",
+  "vin": "5YJ3E7EB0LF000000",
+  "siteLocationName": "Amsterdam, Netherlands",
+  "countryCode": "NL",
+  "chargeStartDateTime": "2026-10-22T07:00:00Z",
+  "chargeStopDateTime": "2026-10-22T07:25:00Z",
+  "billingType": "IMMEDIATE",
+  "fees": [
+   {
+    "feeType": "CHARGING",
+    "uom": "kwh",
+    "usageBase": 37.5,
+    "rateBase": 0.36,
+    "totalDue": 13.5,
+    "netDue": 11.34,
+    "currencyCode": "EUR",
+    "pricingType": "PAYMENT"
+   }
+  ],
+  "invoices": [
+   {
+    "fileName": "4020P0019000005_DE-DE.pdf",
+    "contentId": "content-5",
+    "invoiceType": "IMMEDIATE"
+   }
+  ]
+ },
+ {
+  "sessionId": "s6",
+  "vin": "5YJ3E7EB0LF000000",
+  "siteLocationName": "Seestadt - Center, Germany",
+  "countryCode": "DE",
+  "chargeStartDateTime": "2026-10-13T15:00:00Z",
+  "chargeStopDateTime": "2026-10-13T15:25:00Z",
+  "billingType": "IMMEDIATE",
+  "fees": [
+   {
+    "feeType": "CHARGING",
+    "uom": "kwh",
+    "usageBase": 41.0,
+    "rateBase": 0.45,
+    "totalDue": 18.45,
+    "netDue": 15.5,
+    "currencyCode": "EUR",
+    "pricingType": "PAYMENT"
+   }
+  ],
+  "invoices": [
+   {
+    "fileName": "4020P0019000006_DE-DE.pdf",
+    "contentId": "content-6",
+    "invoiceType": "IMMEDIATE"
+   }
+  ]
+ },
+ {
+  "sessionId": "s7",
+  "vin": "5YJ3E7EB0LF000000",
+  "siteLocationName": "Bergstadt, Germany",
+  "countryCode": "DE",
+  "chargeStartDateTime": "2026-10-04T10:00:00Z",
+  "chargeStopDateTime": "2026-10-04T10:25:00Z",
+  "billingType": "IMMEDIATE",
+  "fees": [
+   {
+    "feeType": "CHARGING",
+    "uom": "kwh",
+    "usageBase": 44.5,
+    "rateBase": 0.36,
+    "totalDue": 16.02,
+    "netDue": 13.46,
+    "currencyCode": "EUR",
+    "pricingType": "PAYMENT"
+   }
+  ],
+  "invoices": [
+   {
+    "fileName": "4020P0019000007_DE-DE.pdf",
+    "contentId": "content-7",
+    "invoiceType": "IMMEDIATE"
+   }
+  ]
+ }
+]

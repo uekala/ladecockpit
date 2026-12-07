@@ -1,3 +1,9 @@
+## 0.44.0 – 2026-12-07
+
+- **Handy-App: Modus „Nur Handy“ (Vorschau).** Ladecockpit läuft jetzt auch ganz ohne Server und ohne Home Assistant. In den Verbindungseinstellungen führt *Nur Handy, ohne Server (Vorschau)* zur Tesla-Anmeldung (Client ID der eigenen Tesla-Developer-App, Secret optional); danach *Ladecockpit nur auf dem Handy nutzen* einschalten. Die App holt die Ladehistorie selbst bei Tesla, beim ersten Mal ganz, danach die letzten 30 Tage, von sich aus höchstens einmal pro Stunde und beim Ziehen zum Aktualisieren höchstens alle 2 Minuten (je Seite eine Tesla-Anfrage, etwa 0,002 $). Ladungen und Rechnungs-PDFs liegen auf dem Handy, die Anmeldung im geschützten Speicher. Daraus rechnet die App wie der Server: Monat und Monatsverlauf, Preis-Radar (gesamt und je Standort), Standorte, MultiPass (aus Rechnungsnummer, Betreibername und Preis), Gutschriften, Blockiergebühren, Gesamtwerte, Ladungen mit Suche, Jahresauswahl und einige Tipps. Rechnungen öffnen sich als PDF zum Teilen, der CSV-Export funktioniert. Noch nicht ohne Server: Akku, Kilometerstand und alles, was daraus folgt (Ladestopp-Prognose, Strecke, Kosten pro 100 km, Standverlust, Akku-Gesundheit, Fahrtenbuch), Ladekurve, Monats- und Jahres-PDF, Rechnungs-ZIP, Datensicherung und Betreiber-Zuordnung. Ausschalten verbindet wieder mit dem Server; *Auf dem Handy gespeicherte Ladungen löschen* räumt auf.
+- Der Testmodus aus 0.38.0 ist in dieser Seite aufgegangen (*Verbindung testen*).
+- Der Server ist unverändert.
+
 ## 0.43.0 – 2026-12-06
 
 - Interaktive Akku-Verlaufsdiagramme mit Zeitraumfilter (30 Tage, 90 Tage, 12 Monate oder gesamter Verlauf).

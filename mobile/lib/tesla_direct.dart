@@ -1,5 +1,5 @@
-// Testmodus „Tesla direkt“: Anmeldung bei Tesla und Abruf der Ladehistorie vom Handy aus, ohne
-// Ladecockpit-Server. Ein Prototyp, der klären soll, ob eine Handy-App ohne Server möglich ist.
+// Tesla direkt vom Handy: Anmeldung, Ladehistorie und Rechnungen ohne Ladecockpit-Server
+// (für den Modus „Nur Handy“, siehe phone_client.dart).
 //
 // Wie der Server (app/tesla.py) liest dieser Teil nur: Es gibt hier keinen Code, der Befehle ans Auto
 // schickt oder es weckt. Abgerufen wird nur die Supercharger-Ladehistorie.
@@ -245,6 +245,74 @@ class TeslaDirectClient {
     }
     throw TeslaDirectException('Tesla hat die Anmeldung abgelehnt.', status: 401);
   }
+
+  /// Rohdaten von Tesla holen (für den Modus „Nur Handy“). [onRequest] zählt jede bezahlte Anfrage.
+  Future<dynamic> _getRaw(String path, Map<String, String> params, {bool bytes = false,
+      void Function()? onRequest}) async {
+    final uri = Uri.parse(await _fleetBase() + path).replace(queryParameters: params.isEmpty ? null : params);
+    for (final attempt in [1, 2]) {
+      final token = await _accessToken(forceRefresh: attempt == 2);
+      final r = await _http.get(uri, headers: {'Authorization': 'Bearer $token'}).timeout(const Duration(seconds: 60));
+      onRequest?.call();
+      if (r.statusCode == 401 && attempt == 1) continue;
+      if (r.statusCode >= 400) {
+        throw TeslaDirectException('Tesla $path: HTTP ${r.statusCode} – ${_short(r.body)}', status: r.statusCode);
+      }
+      return bytes ? r.bodyBytes : jsonDecode(r.body);
+    }
+    throw TeslaDirectException('Tesla hat die Anmeldung abgelehnt.', status: 401);
+  }
+
+  /// Die ganze Supercharger-Ladehistorie als Rohdaten, Seite für Seite (wie charging_history im Server).
+  /// Mit [since] nur Ladungen ab diesem Zeitpunkt.
+  Future<List<Map<String, dynamic>>> fullHistory({DateTime? since, void Function()? onRequest}) async {
+    final base = <String, String>{'pageSize': '50'};
+    if (since != null) base['startTime'] = '${since.toUtc().toIso8601String().split('.').first}Z';
+    final items = <Map<String, dynamic>>[];
+    final seen = <String>{};
+    int? total;
+    for (var page = 0; page <= 20; page++) {
+      final params = {...base, if (page > 0) 'pageNo': '$page'};
+      dynamic body;
+      try {
+        body = await _getRaw(_historyPath, params, onRequest: onRequest);
+      } on TeslaDirectException catch (e) {
+        // Lehnt Tesla den Zeitfilter ab, einmal ohne ihn.
+        if (page == 0 && since != null && e.status == 400) {
+          base.remove('startTime');
+          body = await _getRaw(_historyPath, {...base}, onRequest: onRequest);
+        } else {
+          rethrow;
+        }
+      }
+      final payload = body is Map ? (body['response'] ?? body) : body;
+      List pageItems = const [];
+      if (payload is List) {
+        pageItems = payload;
+      } else if (payload is Map) {
+        pageItems = (payload['data'] as List?) ?? const [];
+        total ??= (payload['totalResults'] as num?)?.toInt();
+      }
+      var fresh = 0;
+      for (final item in pageItems) {
+        if (item is! Map) continue;
+        final raw = item.cast<String, dynamic>();
+        final id = '${raw['sessionId'] ?? raw['session_id'] ?? raw['id'] ?? ''}';
+        if (id.isEmpty || !seen.add(id)) continue;
+        items.add(raw);
+        fresh++;
+      }
+      // Seiten zählt Tesla mal ab 0, mal ab 1: Doppelte fallen weg, eine kurze Seite beendet die Schleife.
+      if (pageItems.length < 50 || (total != null && items.length >= total)) break;
+      if (fresh == 0 && page > 1) break;
+    }
+    return items;
+  }
+
+  /// Eine Rechnung als PDF.
+  Future<List<int>> invoicePdf(String contentId, {void Function()? onRequest}) async =>
+      await _getRaw('/api/1/dx/charging/invoice/${Uri.encodeComponent(contentId)}', const {},
+          bytes: true, onRequest: onRequest) as List<int>;
 
   /// Die erste Seite der Supercharger-Ladehistorie (bis zu 50 Ladungen) – genug für den Test.
   Future<DirectHistory> chargingHistory() async {

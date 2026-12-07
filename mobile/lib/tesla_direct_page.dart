@@ -1,4 +1,4 @@
-// Testmodus „Tesla direkt (ohne Server)“: Oberfläche zum Prototyp in tesla_direct.dart.
+// Seite für den Modus „Nur Handy“: Tesla-Anmeldung (tesla_direct.dart), Umschalten und Verbindungstest.
 // Die Texte werden zur Laufzeit nachgeschlagen (tr), Widgets mit ihnen können also nicht const sein.
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
@@ -9,16 +9,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n.dart';
+import 'phone_client.dart';
 import 'tesla_direct.dart';
 import 'theme/app_theme.dart';
 
 class TeslaDirectPage extends StatefulWidget {
-  const TeslaDirectPage({super.key, this.client, this.launch, this.receiver});
+  const TeslaDirectPage({super.key, this.client, this.launch, this.receiver, this.mode, this.store});
 
   /// Für Tests austauschbar.
   final TeslaDirectClient? client;
   final Future<bool> Function(Uri uri)? launch;
   final LoopbackReceiver? receiver;
+  final AppMode? mode;
+  final PhoneStore? store;
 
   @override
   State<TeslaDirectPage> createState() => _TeslaDirectPageState();
@@ -27,6 +30,9 @@ class TeslaDirectPage extends StatefulWidget {
 class _TeslaDirectPageState extends State<TeslaDirectPage> {
   late final TeslaDirectClient _client = widget.client ?? TeslaDirectClient();
   late final LoopbackReceiver _receiver = widget.receiver ?? LoopbackReceiver();
+  late final AppMode _mode = widget.mode ?? AppMode();
+  late final PhoneStore _store = widget.store ?? PhoneStore();
+  bool _phoneMode = false;
   final _clientId = TextEditingController();
   final _secret = TextEditingController();
   final _redirect = TextEditingController(text: defaultTeslaRedirect);
@@ -53,8 +59,10 @@ class _TeslaDirectPageState extends State<TeslaDirectPage> {
     _redirect.text = await _client.read(TeslaDirectClient.redirectKey, defaultTeslaRedirect);
     final region = await _client.read(TeslaDirectClient.regionKey, 'eu');
     final signedIn = await _client.signedIn;
+    final phoneMode = await _mode.isPhone;
     if (!mounted) return;
     setState(() {
+      _phoneMode = phoneMode;
       _region = teslaFleetBase.containsKey(region) ? region : 'eu';
       _signedIn = signedIn;
     });
@@ -151,7 +159,7 @@ class _TeslaDirectPageState extends State<TeslaDirectPage> {
         _state = null;
         _verifier = null;
         _error = null;
-        _info = tr('Angemeldet. Jetzt die Ladehistorie abrufen.');
+        _info = tr('Angemeldet. Jetzt „Ladecockpit nur auf dem Handy nutzen“ einschalten oder die Verbindung testen.');
       });
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
@@ -189,6 +197,17 @@ class _TeslaDirectPageState extends State<TeslaDirectPage> {
     }
   }
 
+  Future<void> _setPhoneMode(bool on) async {
+    await _saveSettings();
+    await _mode.set(on ? AppMode.phone : AppMode.server);
+    if (mounted) setState(() => _phoneMode = on);
+  }
+
+  Future<void> _clearStore() async {
+    await _store.clear();
+    if (mounted) setState(() => _info = tr('Die auf dem Handy gespeicherten Ladungen und Rechnungen sind gelöscht.'));
+  }
+
   Widget _label(String text) => Padding(
         padding: EdgeInsets.only(top: 18, bottom: 8),
         child: Text(text,
@@ -213,7 +232,7 @@ class _TeslaDirectPageState extends State<TeslaDirectPage> {
   Widget build(BuildContext context) {
     final history = _history;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Tesla direkt (Test)'))),
+      appBar: AppBar(title: Text(tr('Nur Handy (Vorschau)'))),
       body: SafeArea(
         child: ListView(
           padding: EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -226,7 +245,7 @@ class _TeslaDirectPageState extends State<TeslaDirectPage> {
                 border: Border.all(color: AppTheme.border),
               ),
               child: Text(
-                tr('Testmodus: Die App meldet sich ohne Ladecockpit-Server direkt bei Tesla an und ruft die Ladehistorie ab. Es wird nur gelesen. Die Anmeldung liegt geschützt auf diesem Handy und hat nichts mit deinem Server zu tun.'),
+                tr('Ladecockpit ohne Server: Die App meldet sich direkt bei Tesla an, holt Ladehistorie und Rechnungen und rechnet das Cockpit selbst. Es wird nur gelesen. Anmeldung und Ladungen bleiben geschützt auf diesem Handy. Ohne Server und Home Assistant fehlen Akku, Kilometerstand und alles, was einen Verlauf braucht.'),
                 style: TextStyle(fontSize: 12, height: 1.4),
               ),
             ),
@@ -325,12 +344,35 @@ class _TeslaDirectPageState extends State<TeslaDirectPage> {
                 child: Text(tr('Anmeldung abschließen')),
               ),
             ],
+            _label(tr('NUR HANDY')),
+            SwitchListTile(
+              key: ValueKey('phone-mode-switch'),
+              contentPadding: EdgeInsets.zero,
+              value: _phoneMode,
+              onChanged: _signedIn || _phoneMode ? _setPhoneMode : null,
+              title: Text(tr('Ladecockpit nur auf dem Handy nutzen')),
+              subtitle: Text(
+                _signedIn || _phoneMode
+                    ? tr('Das Cockpit kommt dann von Tesla statt von deinem Server. Ausschalten verbindet wieder mit dem Server.')
+                    : tr('Zuerst bei Tesla anmelden.'),
+                style: TextStyle(fontSize: 11, height: 1.35),
+              ),
+            ),
+            if (!_phoneMode)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  key: ValueKey('phone-clear'),
+                  onPressed: _busy ? null : _clearStore,
+                  child: Text(tr('Auf dem Handy gespeicherte Ladungen löschen'), style: TextStyle(fontSize: 12)),
+                ),
+              ),
             _label(tr('LADEHISTORIE')),
             FilledButton.icon(
               key: ValueKey('direct-fetch'),
               onPressed: _busy || !_signedIn ? null : _fetch,
               icon: Icon(Icons.download, size: 18),
-              label: Text(tr('Ladehistorie abrufen')),
+              label: Text(tr('Verbindung testen')),
             ),
             SizedBox(height: 6),
             Text(tr('Ein Abruf ist eine bezahlte Tesla-Anfrage (Bruchteil eines Cents, vom Monatsguthaben gedeckt).'),

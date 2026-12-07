@@ -1,3 +1,7 @@
+## 0.44.0 – 2026-12-07
+
+- Nur die Handy-App ändert sich (Modus „Nur Handy“, ohne Server); die App in Home Assistant ist unverändert.
+
 ## 0.43.0 – 2026-12-06
 
 - Mobile Statistikansicht erweitert: interaktiver Akku-Verlauf mit Zeitraumfilter sowie Diagramme für Temperaturvergleich, Jahreszeiten, Wochentage und Fahrtlängen.
