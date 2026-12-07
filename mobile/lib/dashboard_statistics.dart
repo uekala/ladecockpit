@@ -160,8 +160,6 @@ extension _DashboardStatistics on _DashboardPageState {
           final days = int.tryParse(_statisticsRange) ?? 365;
           return !date.isBefore(latest.subtract(Duration(days: days - 1)));
         }).toList();
-        final points = filteredWeeks.map((week) =>
-            (DateTime.parse(week['week'].toString()), (week['value'] as num).toDouble())).toList();
         final rows = <Widget>[
           _statisticsMetric(tr('Reichweite bei 100 %'), '${_statNumber(health['range_at_100'], 0)} ${_statisticsUnit()}',
             highlight: true),
@@ -194,26 +192,18 @@ extension _DashboardStatistics on _DashboardPageState {
               ],
             ),
             SizedBox(height: 14),
-            if (points.length >= 2)
-              SizedBox(
-                key: ValueKey('battery-chart-${_statisticsRange}'),
-                height: 150,
-                width: double.infinity,
-                child: CustomPaint(
-                  painter: _BatteryRangeChartPainter(
-                    points: points,
-                    lineColor: AppTheme.accentGreen,
-                    gridColor: AppTheme.textSecondary.withValues(alpha: 0.22),
-                    labelColor: AppTheme.textSecondary,
-                  ),
-                ),
+            if (filteredWeeks.length >= 2)
+              _BatteryHealthTrend(
+                key: ValueKey('battery-health-trend-$_statisticsRange'),
+                weeks: filteredWeeks,
+                unit: _statisticsUnit(),
               )
             else
               Text(tr('Für diesen Zeitraum liegen noch nicht genügend Messpunkte vor.'),
                 style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
             SizedBox(height: 6),
             Text(trf('{0} Messpunkte · geschätzte Reichweite im Wochenverlauf',
-                [points.length]),
+                [filteredWeeks.length]),
               style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
           ],
         ];
@@ -454,87 +444,186 @@ extension _DashboardStatistics on _DashboardPageState {
 }
 
 
-/// Zeichnet die wöchentlichen Reichweitenmessungen ohne zusätzliche Chart-Abhängigkeit.
-class _BatteryRangeChartPainter extends CustomPainter {
-  _BatteryRangeChartPainter({
-    required this.points,
+/// Interaktiver Verlauf der vom Fahrzeug geschätzten 100-%-Reichweite.
+/// Die Rohwerte und Datumsangaben kommen unverändert aus dem Dashboard-Payload.
+class _BatteryHealthTrend extends StatefulWidget {
+  const _BatteryHealthTrend({super.key, required this.weeks, required this.unit});
+
+  final List<Map> weeks;
+  final String unit;
+
+  @override
+  State<_BatteryHealthTrend> createState() => _BatteryHealthTrendState();
+}
+
+class _BatteryHealthTrendState extends State<_BatteryHealthTrend> {
+  int? _selectedIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final points = widget.weeks
+        .where((week) => week['value'] is num)
+        .toList(growable: false);
+    if (points.length < 2) return SizedBox.shrink();
+
+    final selected = (_selectedIndex ?? points.length - 1)
+        .clamp(0, points.length - 1);
+    final selectedPoint = points[selected];
+    final selectedDate = DateTime.tryParse(
+      selectedPoint['week']?.toString() ?? selectedPoint['date']?.toString() ?? '',
+    )?.toLocal();
+    final dateLabel = selectedDate == null
+        ? '–'
+        : '${selectedDate.day.toString().padLeft(2, '0')}.${selectedDate.month.toString().padLeft(2, '0')}.${selectedDate.year}';
+    final value = selectedPoint['value'] as num;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(height: 8),
+        Text(
+          '${formatNumber(value, 0)} ${widget.unit} · $dateLabel',
+          key: ValueKey('battery-health-selected-value'),
+          style: TextStyle(
+            color: AppTheme.accentGreen,
+            fontWeight: FontWeight.w800,
+            fontSize: 13,
+          ),
+        ),
+        SizedBox(height: 8),
+        SizedBox(
+          height: 112,
+          width: double.infinity,
+          child: LayoutBuilder(
+            builder: (context, constraints) => GestureDetector(
+              key: ValueKey('battery-health-trend'),
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (details) {
+                final width = constraints.maxWidth;
+                if (width <= 0) return;
+                final index = ((details.localPosition.dx / width) *
+                        points.length)
+                    .floor()
+                    .clamp(0, points.length - 1);
+                setState(() => _selectedIndex = index);
+              },
+              child: CustomPaint(
+                painter: _BatteryHealthTrendPainter(
+                  values: points.map((point) => (point['value'] as num).toDouble()).toList(),
+                  selectedIndex: selected,
+                  lineColor: AppTheme.accentGreen,
+                  gridColor: AppTheme.textSecondary.withValues(alpha: 0.2),
+                ),
+                child: SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+        Text(
+          tr('Geschätzte Reichweite im Wochenverlauf · Tippe auf den Verlauf'),
+          style: TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+        ),
+      ],
+    );
+  }
+}
+
+class _BatteryHealthTrendPainter extends CustomPainter {
+  const _BatteryHealthTrendPainter({
+    required this.values,
+    required this.selectedIndex,
     required this.lineColor,
     required this.gridColor,
-    required this.labelColor,
   });
 
-  final List<(DateTime, double)> points;
+  final List<double> values;
+  final int selectedIndex;
   final Color lineColor;
   final Color gridColor;
-  final Color labelColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (points.length < 2 || size.width <= 0 || size.height <= 0) return;
-    const left = 8.0, right = 8.0, top = 12.0, bottom = 25.0;
-    final plot = Rect.fromLTRB(left, top, size.width - right, size.height - bottom);
-    final values = points.map((point) => point.$2);
+    if (values.length < 2 || size.isEmpty) return;
+    const inset = 8.0;
+    final chart = Rect.fromLTWH(
+      inset,
+      inset,
+      size.width - inset * 2,
+      size.height - inset * 2,
+    );
     final minValue = values.reduce((a, b) => a < b ? a : b);
     final maxValue = values.reduce((a, b) => a > b ? a : b);
-    final span = (maxValue - minValue).abs() < 0.1 ? 1.0 : maxValue - minValue;
-    final gridPaint = Paint()..color = gridColor..strokeWidth = 1;
+    final span = maxValue - minValue;
+    double yFor(double value) => chart.bottom -
+        (span == 0 ? 0.5 : (value - minValue) / span) * chart.height;
+    final points = List<Offset>.generate(values.length, (index) {
+      final x = chart.left + chart.width * index / (values.length - 1);
+      return Offset(x, yFor(values[index]));
+    });
+
+    final gridPaint = Paint()
+      ..color = gridColor
+      ..strokeWidth = 1;
     for (var i = 0; i < 3; i++) {
-      final y = plot.top + plot.height * i / 2;
-      canvas.drawLine(Offset(plot.left, y), Offset(plot.right, y), gridPaint);
+      final y = chart.top + chart.height * i / 2;
+      canvas.drawLine(Offset(chart.left, y), Offset(chart.right, y), gridPaint);
     }
-    final path = Path();
-    final positions = <Offset>[];
-    for (var i = 0; i < points.length; i++) {
-      final x = plot.left + plot.width * i / (points.length - 1);
-      final y = plot.bottom - ((points[i].$2 - minValue) / span) * plot.height;
-      final point = Offset(x, y);
-      positions.add(point);
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
+
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length; i++) {
+      path.lineTo(points[i].dx, points[i].dy);
     }
-    final fillPath = Path.from(path)
-      ..lineTo(positions.last.dx, plot.bottom)
-      ..lineTo(positions.first.dx, plot.bottom)
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = lineColor
+        ..strokeWidth = 2.5
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    final area = Path.from(path)
+      ..lineTo(points.last.dx, chart.bottom)
+      ..lineTo(points.first.dx, chart.bottom)
       ..close();
-    canvas.drawPath(fillPath, Paint()
-      ..shader = LinearGradient(
-        colors: [lineColor.withValues(alpha: 0.24), lineColor.withValues(alpha: 0.01)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ).createShader(plot));
-    canvas.drawPath(path, Paint()
-      ..color = lineColor
-      ..strokeWidth = 2.5
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round);
-    for (final point in positions) {
-      canvas.drawCircle(point, 3.5, Paint()..color = lineColor);
-      canvas.drawCircle(point, 1.5, Paint()..color = const Color(0xFF07110D));
-    }
-    final first = points.first.$1;
-    final last = points.last.$1;
-    final labels = [
-      '${first.day.toString().padLeft(2, '0')}.${first.month.toString().padLeft(2, '0')}.',
-      '${last.day.toString().padLeft(2, '0')}.${last.month.toString().padLeft(2, '0')}.',
-    ];
-    for (var i = 0; i < labels.length; i++) {
-      final painter = TextPainter(
-        text: TextSpan(text: labels[i], style: TextStyle(color: labelColor, fontSize: 10)),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      painter.paint(canvas, Offset(
-        i == 0 ? plot.left : plot.right - painter.width,
-        plot.bottom + 7,
-      ));
-    }
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            lineColor.withValues(alpha: 0.24),
+            lineColor.withValues(alpha: 0.01),
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ).createShader(chart),
+    );
+
+    final selected = points[selectedIndex.clamp(0, points.length - 1)];
+    canvas.drawLine(
+      Offset(selected.dx, chart.top),
+      Offset(selected.dx, chart.bottom),
+      Paint()
+        ..color = lineColor.withValues(alpha: 0.55)
+        ..strokeWidth = 1,
+    );
+    canvas.drawCircle(
+      selected,
+      5,
+      Paint()..color = lineColor,
+    );
+    canvas.drawCircle(
+      selected,
+      2,
+      Paint()..color = Colors.black,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _BatteryRangeChartPainter oldDelegate) =>
-      oldDelegate.points != points || oldDelegate.lineColor != lineColor ||
-      oldDelegate.gridColor != gridColor || oldDelegate.labelColor != labelColor;
+  bool shouldRepaint(covariant _BatteryHealthTrendPainter oldDelegate) =>
+      oldDelegate.values != values ||
+      oldDelegate.selectedIndex != selectedIndex ||
+      oldDelegate.lineColor != lineColor ||
+      oldDelegate.gridColor != gridColor;
 }

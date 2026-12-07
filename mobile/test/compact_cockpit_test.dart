@@ -95,7 +95,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('battery-range-30')));
     await tester.pumpAndSettle();
     expect(find.text('5 Messpunkte · geschätzte Reichweite im Wochenverlauf'), findsOneWidget);
-    expect(find.byKey(const ValueKey('battery-chart-30')), findsOneWidget);
+    expect(find.byKey(const ValueKey('battery-health-trend-30')), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const ValueKey('battery-range-90')));
     await tester.tap(find.byKey(const ValueKey('battery-range-90')));
