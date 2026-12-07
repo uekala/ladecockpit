@@ -166,3 +166,11 @@ def test_charge_refresh_setting(monkeypatch):
         assert load_settings().charge_refresh_seconds == expected
     monkeypatch.delenv("CHARGE_REFRESH_SECONDS")
     assert load_settings().charge_refresh_seconds == 120
+
+
+def test_old_api_calls_are_pruned(db):
+    db.log_call("/charging/history", "data", 200)
+    db._conn.execute("UPDATE api_calls SET ts='2025-01-01T00:00:00+00:00'")
+    db.log_call("/charging/history", "data", 200)
+    db.prune_readings(datetime(2025, 6, 1, tzinfo=UTC))
+    assert db._conn.execute("SELECT COUNT(*) FROM api_calls").fetchone()[0] == 1

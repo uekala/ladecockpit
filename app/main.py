@@ -838,11 +838,14 @@ async def logbook_csv(period: str):
     start, end = span
     if settings.demo:
         odo = demo.demo_readings(settings, demo.demo_sessions(settings, datetime.now(UTC)), datetime.now(UTC))["odometer"]
+        shift = []
         unit = "km"
     else:
         odo = db.readings_since("odometer", start.astimezone(UTC) - timedelta(days=1))
+        shift = db.readings_since("st_shift", start.astimezone(UTC) - timedelta(days=1))
         unit = analytics.distance_unit((await _live()).get("units", {}))
-    rows = logbook.entries([p for p in odo if p[0] < end + timedelta(days=1)], start, end)
+    rows = logbook.entries([p for p in odo if p[0] < end + timedelta(days=1)], start, end,
+                           [p for p in shift if p[0] < end + timedelta(days=1)])
     name = f"ladecockpit-{'fahrtenbuch' if settings.lang == 'de' else 'logbook'}-{period}.csv"
     return Response(logbook.csv_text(rows, settings.lang, settings.tz, unit), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
