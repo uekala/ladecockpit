@@ -44,7 +44,7 @@ extension _DashboardAnalysis on _DashboardPageState {
     final per100 = month?['per_100'];
     String euro(num value) => '${formatNumber(value, 2)} €';
     final priceText = price is num ? formatNumber(price, 3) : '–';
-    final consumptionText = consumption is num ? formatNumber(consumption, 1) : '–';
+    final consumptionText = consumption is num ? formatNumber(consumption, 2) : '–';
     final carLine = dailyPrice is num
         ? trf('Verbrenner ({0} L/100 km · Ø {1} €/L je Tag)', [consumptionText, priceText])
         : fuel['source'] == 'paid'
