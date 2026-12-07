@@ -58,8 +58,13 @@ def main() -> None:
                             route.fulfill(response=response, json=payload)
 
                         page.route("**/api/dashboard", without_home_assistant)
-                        page.goto(base_url, wait_until="networkidle")
-                        page.locator("#h-ops").wait_for()
+                        # Avoid networkidle: the dashboard schedules periodic refresh (10–30 s).
+                        page.goto(base_url, wait_until="domcontentloaded")
+                        page.locator("#h-last").wait_for(state="attached", timeout=60_000)
+                        ops = page.locator("#h-ops")
+                        ops.wait_for(state="attached", timeout=60_000)
+                        ops.scroll_into_view_if_needed()
+                        ops.wait_for(state="visible", timeout=15_000)
 
                         # Nur-HA-Bereiche müssen im eigenständigen Betrieb fehlen.
                         for selector in ("#h-batt", "#h-next", "#h-health", "#h-climate", "#h-rec"):
