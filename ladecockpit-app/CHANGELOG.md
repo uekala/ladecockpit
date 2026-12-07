@@ -1,3 +1,7 @@
+## 0.43.2 – 2026-12-07
+
+- Verbrenner-Vergleich korrigiert: Kosten pro 100 km = Verbrauch (aus bis zu einem Jahr) × Ladepreis des Monats statt Ladesumme durch Monatsstrecke.
+
 ## 0.43.0 – 2026-12-06
 
 - Mobile Statistikansicht erweitert: interaktiver Akku-Verlauf mit Zeitraumfilter sowie Diagramme für Temperaturvergleich, Jahreszeiten, Wochentage und Fahrtlängen.

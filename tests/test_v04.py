@@ -99,7 +99,31 @@ def test_idle_fees_are_not_counted_as_vehicle_energy_cost(settings):
                         settings=dataclasses.replace(settings, lang="de"), meta={}, now=NOW)
     october = [x for x in sessions if x["start_ts"].startswith("2026-10")]
     assert d["month"]["cost"] == round(sum(x["total"] for x in october), 2)
-    assert d["month"]["distance_cost"] == round(sum(x["charge_cost"] for x in october), 2)
+    # Kosten der Strecke: Verbrauch zum Ladepreis ohne Blockiergebühr
+    m = d["month"]
+    price = sum(x["charge_cost"] for x in october) / sum(x["kwh"] for x in october)
+    assert abs(m["distance_cost"] - m["kwh_per_100"] * m["distance"] / 100 * price) < 0.5
+
+
+def test_month_cost_per_100_uses_consumption_not_charged_energy(settings):
+    """Eine große Ladung am Monatsanfang ist nicht der Preis der ersten paar Kilometer im Monat."""
+    s = dataclasses.replace(settings, fuel_consumption=8.3, fuel_price=1.813, lang="de")
+    now = datetime(2026, 12, 5, 21, tzinfo=UTC)
+    sessions = [_s(str(i), datetime(2026, 10, 2, 12, tzinfo=UTC) + timedelta(days=3 * i), 40.0, 0.40)
+                for i in range(20)]                                    # Okt./Nov.: 800 kWh
+    sessions += [_s("d1", datetime(2026, 12, 1, 9, tzinfo=UTC), 30.0, 0.45),
+                 _s("d2", datetime(2026, 12, 5, 10, tzinfo=UTC), 22.5, 0.477)]
+    odo = [(datetime(2026, 10, 1, 8, tzinfo=UTC) + timedelta(days=i), 200.0 + 60 * i) for i in range(61)]
+    odo += [(datetime(2026, 12, 1, 8, tzinfo=UTC), 3860.0), (datetime(2026, 12, 5, 20, tzinfo=UTC), 3980.0)]
+    readings = {"soc": [], "soc_last": None, "range_last": None, "odometer": odo}
+    live = {"values": {"soc": 50.0}, "units": {"odometer": "km"}}
+    m = build_dashboard(sessions=sessions, live=live, readings=readings, settings=s, meta={}, now=now)["month"]
+    assert m["distance"] == 120 and m["cost"] == round(30 * 0.45 + 22.5 * 0.477, 2)
+    # vorher: 52,5 kWh auf 120 km = 43,8 kWh/100 km und über 20 €/100 km
+    assert 20 < m["kwh_per_100"] < 24
+    price = m["cost"] / 52.5
+    assert m["per_100"] == round(m["kwh_per_100"] * price, 2)
+    assert m["savings"] > 0 and m["distance_cost"] < m["fuel_equivalent"]
 
 
 def test_plan_picks_cheapest_site_and_window_before_floor(settings):
