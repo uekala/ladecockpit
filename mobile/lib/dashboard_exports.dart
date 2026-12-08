@@ -120,7 +120,7 @@ extension _DashboardExports on _DashboardPageState {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(year ? tr('JAHRESÜBERSICHT') : tr('MONATSAUSWERTUNG'),
-                                style: TextStyle(fontSize: 10, letterSpacing: 1.1,
+                                style: TextStyle(fontSize: 12, letterSpacing: 1.1,
                                   color: AppTheme.textSecondary, fontWeight: FontWeight.w700)),
                               SizedBox(height: 3),
                               Text(year ? tr('Deine Ladekosten im Jahr') : tr('Dein Ladebericht'),
@@ -204,7 +204,7 @@ extension _DashboardExports on _DashboardPageState {
             child: SingleChildScrollView(
               child: SelectableText(
                 trf('{0}{1} Zeilen insgesamt', [rows.length > 8 ? '$preview\n…\n' : '$preview\n', rows.length]),
-                style: TextStyle(fontFamily: 'monospace', fontSize: 11),
+                style: TextStyle(fontFamily: 'monospace', fontSize: 12),
               ),
             ),
           ),
@@ -481,7 +481,7 @@ extension _DashboardExports on _DashboardPageState {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(tr('LADERECHNUNG'),
-                                style: TextStyle(fontSize: 10, letterSpacing: 1.1,
+                                style: TextStyle(fontSize: 12, letterSpacing: 1.1,
                                   color: AppTheme.textSecondary, fontWeight: FontWeight.w700)),
                               SizedBox(height: 3),
                               Text(site, maxLines: 1, overflow: TextOverflow.ellipsis,

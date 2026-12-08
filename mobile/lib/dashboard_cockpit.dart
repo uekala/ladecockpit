@@ -85,7 +85,7 @@ extension _DashboardCockpit on _DashboardPageState {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: AppTheme.textSecondary,
-                      fontSize: 9,
+                      fontSize: 12,
                       height: 1.25,
                       letterSpacing: 0.8,
                       fontWeight: FontWeight.w700,
@@ -151,7 +151,7 @@ extension _DashboardCockpit on _DashboardPageState {
                 Text(energy, style: TextStyle(fontWeight: FontWeight.w700)),
                 SizedBox(height: 2),
                 Text(cost, style: TextStyle(
-                  color: AppTheme.textSecondary, fontSize: 11)),
+                  color: AppTheme.textSecondary, fontSize: 12)),
               ],
             ),
           ],
@@ -531,7 +531,7 @@ extension _DashboardCockpit on _DashboardPageState {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF172B30), Color(0xFF101820), Color(0xFF0D1218)],
+            colors: AppTheme.heroGradient,
           ),
         ),
         child: Column(
@@ -556,7 +556,7 @@ extension _DashboardCockpit on _DashboardPageState {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(tr('FAHRZEUGSTATUS'),
-                        style: TextStyle(fontSize: 11, letterSpacing: 1.5,
+                        style: TextStyle(fontSize: 12, letterSpacing: 1.5,
                           color: AppTheme.textSecondary, fontWeight: FontWeight.w700)),
                       SizedBox(height: 3),
                       Text(vehicleName == null || vehicleName.isEmpty
@@ -579,7 +579,7 @@ extension _DashboardCockpit on _DashboardPageState {
                       children: [
                         Icon(Icons.bolt, color: AppTheme.accentGreen, size: 15),
                         SizedBox(width: 4),
-                        Text(tr('LÄDT'), style: TextStyle(fontSize: 10,
+                        Text(tr('LÄDT'), style: TextStyle(fontSize: 12,
                           letterSpacing: 0.8, color: AppTheme.accentGreen,
                           fontWeight: FontWeight.w800)),
                       ],
@@ -594,9 +594,9 @@ extension _DashboardCockpit on _DashboardPageState {
                 width: double.infinity,
                 padding: EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.025),
+                  color: AppTheme.textPrimary.withValues(alpha: 0.025),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.045)),
+                  border: Border.all(color: AppTheme.textPrimary.withValues(alpha: 0.045)),
                 ),
                 child: Image.network(
                   vehicleImage,
@@ -614,7 +614,7 @@ extension _DashboardCockpit on _DashboardPageState {
               Text(vehicleDetails.join('  ·  '),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
             ],
             SizedBox(height: compactCard ? 15 : 22),
             LayoutBuilder(
@@ -636,7 +636,7 @@ extension _DashboardCockpit on _DashboardPageState {
                               value: level,
                               strokeWidth: compact ? 8 : 10,
                               strokeCap: StrokeCap.round,
-                              backgroundColor: Colors.white.withValues(alpha: 0.07),
+                              backgroundColor: AppTheme.textPrimary.withValues(alpha: 0.07),
                               valueColor: AlwaysStoppedAnimation<Color>(
                                 soc == null ? AppTheme.border : AppTheme.accentGreen,
                               ),
@@ -651,7 +651,7 @@ extension _DashboardCockpit on _DashboardPageState {
                                   letterSpacing: -1.2)),
                               SizedBox(height: 5),
                               Text(tr('BATTERIE'),
-                                style: TextStyle(fontSize: 9, letterSpacing: 1.2,
+                                style: TextStyle(fontSize: 12, letterSpacing: 1.2,
                                   color: AppTheme.textSecondary, fontWeight: FontWeight.w700)),
                             ],
                           ),
@@ -664,7 +664,7 @@ extension _DashboardCockpit on _DashboardPageState {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(tr('REICHWEITE'),
-                            style: TextStyle(fontSize: 10, letterSpacing: 1.3,
+                            style: TextStyle(fontSize: 12, letterSpacing: 1.3,
                               color: AppTheme.textSecondary, fontWeight: FontWeight.w700)),
                           SizedBox(height: 5),
                           Text(range == null ? '–' : trf('{0} km', [range]),
@@ -707,7 +707,7 @@ extension _DashboardCockpit on _DashboardPageState {
                   Container(
                     padding: EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.06),
+                      color: AppTheme.textPrimary.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(trf('{0} kW', [formatNumber(power, 1)]),
@@ -725,7 +725,7 @@ extension _DashboardCockpit on _DashboardPageState {
                     size: 14, color: readingColor),
                   SizedBox(width: 6),
                   Expanded(child: Text(readingLabel,
-                    style: TextStyle(fontSize: 10, letterSpacing: 0.8,
+                    style: TextStyle(fontSize: 12, letterSpacing: 0.8,
                       color: readingColor, fontWeight: FontWeight.w700))),
                   if (asOf != null)
                     Flexible(
@@ -733,7 +733,7 @@ extension _DashboardCockpit on _DashboardPageState {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.end,
-                        style: TextStyle(fontSize: 10,
+                        style: TextStyle(fontSize: 12,
                           color: AppTheme.textSecondary)),
                     ),
                 ],
@@ -798,7 +798,7 @@ extension _DashboardCockpit on _DashboardPageState {
                           if (rate != null) ...[
                             if (finish is String) SizedBox(height: 3),
                             Text(trf('Ladegeschwindigkeit · {0} % pro Stunde', [formatNumber(rate, 1)]),
-                              style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
                           ],
                         ],
                       ),
@@ -842,7 +842,7 @@ extension _DashboardCockpit on _DashboardPageState {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                      style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
                     SizedBox(height: 2),
                     Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),

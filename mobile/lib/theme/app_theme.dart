@@ -4,22 +4,108 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Dieses Theme betrifft nur die Darstellung: API-Verhalten und Dashboard-Daten
 /// gehören weiter den bestehenden Bildschirmen und dem Client.
-abstract final class AppTheme {
-  static const background = Color(0xFF070B10);
-  static const surface = Color(0xFF111820);
-  static const surfaceElevated = Color(0xFF182329);
-  static const border = Color(0xFF27333A);
-  static const textPrimary = Color(0xFFF2F6FA);
-  static const textSecondary = Color(0xFF8D9AAF);
-  static const accentGreen = Color(0xFF39E6A5);
-  static const accentTeal = Color(0xFF22C9C3);
-  static const warning = Color(0xFFF5B85B);
-  static const error = Color(0xFFFF6B70);
+/// Die Farben eines Schemas. Dunkel ist das ursprüngliche Erscheinungsbild,
+/// Hell kommt für helle Systemeinstellung und Sonnenlicht dazu.
+class _Palette {
+  const _Palette({
+    required this.background,
+    required this.surface,
+    required this.surfaceElevated,
+    required this.border,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.accentGreen,
+    required this.accentTeal,
+    required this.warning,
+    required this.error,
+    required this.heroGradient,
+  });
 
-  static ThemeData get dark {
+  final Color background;
+  final Color surface;
+  final Color surfaceElevated;
+  final Color border;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color accentGreen;
+  final Color accentTeal;
+  final Color warning;
+  final Color error;
+  final List<Color> heroGradient;
+}
+
+const _darkPalette = _Palette(
+  background: Color(0xFF070B10),
+  surface: Color(0xFF111820),
+  surfaceElevated: Color(0xFF182329),
+  border: Color(0xFF27333A),
+  textPrimary: Color(0xFFF2F6FA),
+  textSecondary: Color(0xFF8D9AAF),
+  accentGreen: Color(0xFF39E6A5),
+  accentTeal: Color(0xFF22C9C3),
+  warning: Color(0xFFF5B85B),
+  error: Color(0xFFFF6B70),
+  heroGradient: [Color(0xFF172B30), Color(0xFF101820), Color(0xFF0D1218)],
+);
+
+// Textfarben und Akzente erreichen auf Weiß mindestens 4,5:1.
+const _lightPalette = _Palette(
+  background: Color(0xFFF3F6F8),
+  surface: Color(0xFFFFFFFF),
+  surfaceElevated: Color(0xFFE9EFF2),
+  border: Color(0xFFC9D3DA),
+  textPrimary: Color(0xFF0E1620),
+  textSecondary: Color(0xFF4E5C6C),
+  accentGreen: Color(0xFF0A7553),
+  accentTeal: Color(0xFF0A7674),
+  warning: Color(0xFF875800),
+  error: Color(0xFFC0262D),
+  heroGradient: [Color(0xFFDFF1EC), Color(0xFFEDF4F6), Color(0xFFF7FAFB)],
+);
+
+abstract final class AppTheme {
+  static _Palette _palette = _darkPalette;
+
+  /// Stellt die Farben auf das gerade aktive Schema um. Die App ruft das im
+  /// `builder` von MaterialApp auf, bevor die Bildschirme gebaut werden.
+  static void use(Brightness brightness) {
+    _palette = brightness == Brightness.dark ? _darkPalette : _lightPalette;
+  }
+
+  static Color get background => _palette.background;
+  static Color get surface => _palette.surface;
+  static Color get surfaceElevated => _palette.surfaceElevated;
+  static Color get border => _palette.border;
+  static Color get textPrimary => _palette.textPrimary;
+  static Color get textSecondary => _palette.textSecondary;
+  static Color get accentGreen => _palette.accentGreen;
+  static Color get accentTeal => _palette.accentTeal;
+  static Color get warning => _palette.warning;
+  static Color get error => _palette.error;
+
+  /// Verlauf hinter der Fahrzeugkarte.
+  static List<Color> get heroGradient => _palette.heroGradient;
+
+  static ThemeData get dark => _build(_darkPalette, Brightness.dark);
+
+  static ThemeData get light => _build(_lightPalette, Brightness.light);
+
+  static ThemeData _build(_Palette palette, Brightness brightness) {
+    final background = palette.background;
+    final surface = palette.surface;
+    final surfaceElevated = palette.surfaceElevated;
+    final border = palette.border;
+    final textPrimary = palette.textPrimary;
+    final textSecondary = palette.textSecondary;
+    final accentGreen = palette.accentGreen;
+    final accentTeal = palette.accentTeal;
+    final error = palette.error;
+    final base = brightness == Brightness.dark
+        ? ThemeData.dark().textTheme
+        : ThemeData.light().textTheme;
     final scheme = ColorScheme.fromSeed(
       seedColor: accentTeal,
-      brightness: Brightness.dark,
+      brightness: brightness,
     ).copyWith(
       primary: accentTeal,
       secondary: accentGreen,
@@ -31,28 +117,28 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
       canvasColor: background,
       dividerColor: border,
-      textTheme: ThemeData.dark().textTheme.apply(
+      textTheme: base.apply(
         bodyColor: textPrimary,
         displayColor: textPrimary,
       ).copyWith(
-        bodySmall: ThemeData.dark().textTheme.bodySmall?.copyWith(
+        bodySmall: base.bodySmall?.copyWith(
           color: textSecondary,
         ),
-        labelMedium: ThemeData.dark().textTheme.labelMedium?.copyWith(
+        labelMedium: base.labelMedium?.copyWith(
           color: textSecondary,
           letterSpacing: 0.2,
         ),
-        titleMedium: ThemeData.dark().textTheme.titleMedium?.copyWith(
+        titleMedium: base.titleMedium?.copyWith(
           color: textPrimary,
           fontWeight: FontWeight.w700,
         ),
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: background,
         foregroundColor: textPrimary,
         surfaceTintColor: Colors.transparent,
@@ -66,39 +152,39 @@ abstract final class AppTheme {
         margin: const EdgeInsets.symmetric(vertical: 7),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: border, width: 1),
+          side: BorderSide(color: border, width: 1),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surfaceElevated,
-        labelStyle: const TextStyle(color: textSecondary),
-        hintStyle: const TextStyle(color: textSecondary),
+        labelStyle: TextStyle(color: textSecondary),
+        hintStyle: TextStyle(color: textSecondary),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: border),
+          borderSide: BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: border),
+          borderSide: BorderSide(color: border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: accentTeal, width: 1.5),
+          borderSide: BorderSide(color: accentTeal, width: 1.5),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: surfaceElevated,
-        contentTextStyle: const TextStyle(color: textPrimary),
+        contentTextStyle: TextStyle(color: textPrimary),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
-      dividerTheme: const DividerThemeData(
+      dividerTheme: DividerThemeData(
         color: border,
         thickness: 1,
         space: 1,
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
+      progressIndicatorTheme: ProgressIndicatorThemeData(
         color: accentGreen,
         linearTrackColor: border,
       ),
@@ -116,7 +202,7 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: textPrimary,
           minimumSize: const Size(48, 48),
-          side: const BorderSide(color: border),
+          side: BorderSide(color: border),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -141,13 +227,13 @@ abstract final class AppTheme {
           ),
         ),
       ),
-      navigationBarTheme: const NavigationBarThemeData(
+      navigationBarTheme: NavigationBarThemeData(
         height: 72,
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: Color(0x2639E6A5),
-        labelTextStyle: WidgetStatePropertyAll<TextStyle>(
-          TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+        indicatorColor: accentGreen.withValues(alpha: 0.15),
+        labelTextStyle: const WidgetStatePropertyAll<TextStyle>(
+          TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         ),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         elevation: 0,

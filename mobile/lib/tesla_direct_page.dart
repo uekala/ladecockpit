@@ -135,7 +135,7 @@ class _TeslaDirectPageState extends State<TeslaDirectPage> {
     } on TimeoutException {
       if (mounted) setState(() => _info = tr('Keine Weiterleitung angekommen. Füge die Adresse aus dem Browser unten ein.'));
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = teslaErrorText(e));
     } finally {
       if (mounted) setState(() => _waiting = false);
     }
@@ -162,7 +162,7 @@ class _TeslaDirectPageState extends State<TeslaDirectPage> {
         _info = tr('Angemeldet. Jetzt „Ladecockpit nur auf dem Handy nutzen“ einschalten oder die Verbindung testen.');
       });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = teslaErrorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -179,7 +179,7 @@ class _TeslaDirectPageState extends State<TeslaDirectPage> {
       final history = await _client.chargingHistory();
       if (mounted) setState(() => _history = history);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = teslaErrorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -212,7 +212,7 @@ class _TeslaDirectPageState extends State<TeslaDirectPage> {
         padding: EdgeInsets.only(top: 18, bottom: 8),
         child: Text(text,
             style: TextStyle(
-                color: AppTheme.accentGreen, fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w800)),
+                color: AppTheme.accentGreen, fontSize: 12, letterSpacing: 1.1, fontWeight: FontWeight.w800)),
       );
 
   String _money(double? value, String? currency) {
@@ -355,7 +355,7 @@ class _TeslaDirectPageState extends State<TeslaDirectPage> {
                 _signedIn || _phoneMode
                     ? tr('Das Cockpit kommt dann von Tesla statt von deinem Server. Ausschalten verbindet wieder mit dem Server.')
                     : tr('Zuerst bei Tesla anmelden.'),
-                style: TextStyle(fontSize: 11, height: 1.35),
+                style: TextStyle(fontSize: 12, height: 1.35),
               ),
             ),
             if (!_phoneMode)
@@ -376,7 +376,7 @@ class _TeslaDirectPageState extends State<TeslaDirectPage> {
             ),
             SizedBox(height: 6),
             Text(tr('Ein Abruf ist eine bezahlte Tesla-Anfrage (Bruchteil eines Cents, vom Monatsguthaben gedeckt).'),
-                style: TextStyle(color: AppTheme.textSecondary, fontSize: 11, height: 1.35)),
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.35)),
             if (_busy)
               Padding(padding: EdgeInsets.only(top: 14), child: LinearProgressIndicator()),
             if (_info != null)
@@ -420,4 +420,20 @@ class _TeslaDirectPageState extends State<TeslaDirectPage> {
       ),
     );
   }
+}
+
+/// Macht aus einer Ausnahme einen Satz, der sagt, was los ist und was hilft.
+/// Meldungen von [TeslaDirectException] sind schon für Menschen geschrieben.
+String teslaErrorText(Object error) {
+  if (error is TeslaDirectException) return error.message;
+  if (error is TimeoutException) {
+    return tr('Tesla hat nicht rechtzeitig geantwortet. Bitte gleich noch einmal versuchen.');
+  }
+  if (error is SocketException || error is TlsException || error is HttpException) {
+    return tr('Keine Verbindung zu Tesla. Bitte die Internetverbindung prüfen und erneut versuchen.');
+  }
+  if (error is FormatException) {
+    return tr('Tesla hat unerwartet geantwortet. Bitte später erneut versuchen.');
+  }
+  return tr('Das hat nicht geklappt. Bitte erneut versuchen oder neu bei Tesla anmelden.');
 }

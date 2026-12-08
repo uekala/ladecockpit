@@ -332,7 +332,7 @@ extension _DashboardAnalysis on _DashboardPageState {
                     children: [
                       for (final month in months)
                         Expanded(child: Text(label(month['key'].toString()), textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 10, color: AppTheme.textSecondary))),
+                          style: TextStyle(fontSize: 12, color: AppTheme.textSecondary))),
                     ],
                   ),
                 ),
@@ -376,7 +376,7 @@ extension _DashboardAnalysis on _DashboardPageState {
     Widget price(String label, dynamic value, Color color) => Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(label, style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+            Text(label, style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
             Text(value is num ? '${formatNumber(value, 2)} €' : '–',
               style: TextStyle(fontWeight: FontWeight.w800, color: color)),
           ],
@@ -509,7 +509,7 @@ extension _DashboardAnalysis on _DashboardPageState {
         Padding(
           padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
           child: Text(tr('Historische Durchschnittswerte aus deinen erfassten Ladevorgängen – keine Live-Tarife.'),
-            style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+            style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
         ),
         _sectionHeading(tr('Preisradar')),
         if (siteRadar.isNotEmpty)
@@ -714,7 +714,7 @@ extension _DashboardAnalysis on _DashboardPageState {
       Container(width: 9, height: 9, decoration: BoxDecoration(
         color: color, borderRadius: BorderRadius.circular(2))),
       SizedBox(width: 6),
-      Text(label, style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+      Text(label, style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
     ],
   );
 
@@ -918,13 +918,13 @@ extension _DashboardAnalysis on _DashboardPageState {
                             visualDensity: VisualDensity.compact,
                             title: Text(
                               trf('{0} kWh · {1} öffentliche Ladevorgänge', [formatNumber(publicEnergy + (homeEnergyKnown ? homeEnergy : 0), 1), amount(month['sessions']).round()]),
-                              style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
                             children: [
                               Align(
                                 alignment: Alignment.centerLeft,
                                 child: Text(
                                   trf('Öffentlich: {0} € · Zuhause: {1}\nEnergie: öffentlich {2} kWh · zuhause {3}', [formatNumber(publicCost, 2), homeCostLabel, formatNumber(publicEnergy, 1), homeEnergyKnown ? trf('{0} kWh', [formatNumber(homeEnergy, 1)]) : tr('nicht erfasst')]),
-                                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
                               ),
                               if (comparison != null)
                                 Align(
@@ -932,7 +932,7 @@ extension _DashboardAnalysis on _DashboardPageState {
                                   child: Padding(
                                     padding: EdgeInsets.only(top: 6),
                                     child: Text(comparison,
-                                      style: TextStyle(color: comparisonColor, fontSize: 11)),
+                                      style: TextStyle(color: comparisonColor, fontSize: 12)),
                                   ),
                                 ),
                             ],
@@ -955,7 +955,7 @@ extension _DashboardAnalysis on _DashboardPageState {
                 SizedBox(height: 8),
                 Align(alignment: Alignment.centerLeft,
                   child: Text(tr('Nicht erfasste Heimladekosten werden nicht als 0 € gewertet. Balken zeigen nur bekannte Kosten; Vergleiche berücksichtigen nur die erfassten Beträge.'),
-                    style: TextStyle(color: AppTheme.textSecondary, fontSize: 11))),
+                    style: TextStyle(color: AppTheme.textSecondary, fontSize: 12))),
               ],
             ),
           ),
