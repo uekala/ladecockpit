@@ -295,13 +295,21 @@ extension _DashboardSettings on _DashboardPageState {
           ),
           title: Text(tr('Verbindungen'),
             style: TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Row(
+          // Zusammenfassung und Datenstand stehen untereinander: nebeneinander
+          // reicht der Platz auf schmalen Handys nicht für beide.
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(width: 7, height: 7, decoration: BoxDecoration(
-                color: summaryColor, shape: BoxShape.circle)),
-              SizedBox(width: 7),
-              Expanded(child: Text(summaryLabel,
-                style: TextStyle(color: summaryColor, fontSize: 12))),
+              Row(
+                children: [
+                  Container(width: 7, height: 7, decoration: BoxDecoration(
+                    color: summaryColor, shape: BoxShape.circle)),
+                  SizedBox(width: 7),
+                  Expanded(child: Text(summaryLabel,
+                    style: TextStyle(color: summaryColor, fontSize: 12))),
+                ],
+              ),
+              SizedBox(height: 5),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
@@ -309,6 +317,8 @@ extension _DashboardSettings on _DashboardPageState {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(vehicleDataLabel,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: vehicleDataColor, fontSize: 12,
                     fontWeight: FontWeight.w700)),
               ),
