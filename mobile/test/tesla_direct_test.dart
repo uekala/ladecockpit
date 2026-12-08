@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:ladecockpit_mobile/phone_client.dart';
 import 'package:ladecockpit_mobile/tesla_direct.dart';
 import 'package:ladecockpit_mobile/tesla_direct_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -183,6 +184,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('direct-count')), findsOneWidget);
       expect(find.text('Bergstadt, Germany'), findsOneWidget);
+    });
+
+    testWidgets('the phone-only switch needs a sign-in and sets the mode', (tester) async {
+      tall(tester);
+      final mode = AppMode();
+      await tester.pumpWidget(MaterialApp(home: TeslaDirectPage(mode: mode, launch: (_) async => true)));
+      await tester.pumpAndSettle();
+      final off = tester.widget<SwitchListTile>(find.byKey(const ValueKey('phone-mode-switch')));
+      expect(off.onChanged, isNull);
+
+      FlutterSecureStorage.setMockInitialValues({'tesla_direct_refresh': 'r', 'tesla_direct_client_id': 'cid'});
+      await tester.pumpWidget(MaterialApp(home: TeslaDirectPage(key: const ValueKey('again'), mode: mode)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('phone-mode-switch')));
+      await tester.pumpAndSettle();
+      expect(await mode.isPhone, isTrue);
+      await tester.tap(find.byKey(const ValueKey('phone-mode-switch')));
+      await tester.pumpAndSettle();
+      expect(await mode.isPhone, isFalse);
     });
   });
 }

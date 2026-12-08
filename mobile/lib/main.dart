@@ -18,6 +18,7 @@ import 'dashboard_cache.dart';
 import 'format.dart';
 import 'home_widget_bridge.dart';
 import 'l10n.dart';
+import 'phone_client.dart';
 import 'tesla_direct_page.dart';
 import 'theme/app_theme.dart';
 import 'update_check.dart';
@@ -77,7 +78,11 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserver {
-  late final CockpitClient _client = widget.client ?? CockpitClient();
+  late final CockpitClient _server = widget.client ?? CockpitClient();
+  // Der Server oder, im Modus „Nur Handy“, das Handy selbst (phone_client.dart).
+  late CockpitClient _client = _server;
+  PhoneCockpitClient? _phone;
+  final AppMode _mode = AppMode();
   late final UpdateChecker _updates = widget.updates ?? UpdateChecker();
   late final DashboardCache _cache = widget.cache ?? DashboardCache();
   late final AppLock _lock = widget.lock ?? AppLock();
@@ -192,6 +197,12 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       setState(() { _loading = true; _error = null; });
     }
     try {
+      if (widget.client == null) {
+        _client = await _mode.isPhone ? (_phone ??= PhoneCockpitClient()) : _server;
+      }
+      final client = _client;
+      // Ein Ziehen zum Aktualisieren fragt im Modus „Nur Handy“ gleich bei Tesla nach.
+      if (!silent && client is PhoneCockpitClient) client.wantFresh = true;
       final data = await _client.dashboard();
       final now = DateTime.now();
       if (mounted) {
