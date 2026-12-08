@@ -476,6 +476,17 @@ class _BatteryHealthTrendState extends State<_BatteryHealthTrend> {
         ? '–'
         : '${selectedDate.day.toString().padLeft(2, '0')}.${selectedDate.month.toString().padLeft(2, '0')}.${selectedDate.year}';
     final value = selectedPoint['value'] as num;
+    // Für die Sprachausgabe: der Wert eines Punkts samt Datum.
+    String spoken(int index) {
+      final point = points[index];
+      final date = DateTime.tryParse(
+        point['week']?.toString() ?? point['date']?.toString() ?? '',
+      )?.toLocal();
+      final day = date == null
+          ? '–'
+          : '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
+      return '${formatNumber(point['value'] as num, 0)} ${widget.unit} · $day';
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -498,7 +509,10 @@ class _BatteryHealthTrendState extends State<_BatteryHealthTrend> {
             builder: (context, constraints) => Semantics(
               // Ohne Sehen bedienbar: Wert vorlesen, mit Wischen zum Nachbarpunkt.
               label: tr('Verlauf der geschätzten Reichweite'),
-              value: '${formatNumber(value, 0)} ${widget.unit} · $dateLabel',
+              value: spoken(selected),
+              // Wer „erhöhen“ oder „verringern“ anbietet, muss auch sagen, wohin es führt.
+              increasedValue: selected < points.length - 1 ? spoken(selected + 1) : null,
+              decreasedValue: selected > 0 ? spoken(selected - 1) : null,
               onIncrease: selected < points.length - 1
                   ? () => setState(() => _selectedIndex = selected + 1)
                   : null,
