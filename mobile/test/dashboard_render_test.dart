@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:ladecockpit_mobile/dashboard_cache.dart';
 import 'package:ladecockpit_mobile/l10n.dart';
 import 'package:ladecockpit_mobile/main.dart';
+import 'package:ladecockpit_mobile/phone_dashboard.dart';
 import 'package:ladecockpit_mobile/theme/app_theme.dart';
 import 'package:ladecockpit_mobile/update_check.dart';
 
@@ -114,6 +115,17 @@ void main() {
       expect(errors, isEmpty, reason: errors.join('\n'));
     });
   }
+
+  testWidgets('the phone-only dashboard renders without errors', (tester) async {
+    final raws = (jsonDecode(File('test/fixtures/tesla_history_raw.json').readAsStringSync()) as List)
+        .cast<Map<String, dynamic>>();
+    final data = buildPhoneDashboard(raws, now: DateTime.utc(2026, 12, 7, 12),
+        setup: {'tesla_configured': true, 'tesla_connected': true, 'ha_configured': false, 'phone_mode': true},
+        sync: {'last': '2026-12-07T11:00:00Z', 'error': null});
+    // Wie vom Server: einmal durch JSON, damit nur JSON-Typen ankommen.
+    final errors = await _renderAll(tester, jsonDecode(jsonEncode(data)) as Map<String, dynamic>);
+    expect(errors, isEmpty, reason: errors.join('\n'));
+  });
 
   testWidgets('dashboard without any sessions renders without errors', (tester) async {
     final data = _demo();

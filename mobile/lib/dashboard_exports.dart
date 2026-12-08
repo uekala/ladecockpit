@@ -425,6 +425,8 @@ extension _DashboardExports on _DashboardPageState {
   }
 
   Future<void> _showInvoice(String sessionId, String site) async {
+    // Ohne Server gibt es keine Seitenbilder: die PDF selbst öffnen oder teilen.
+    if (_client is PhoneCockpitClient) return _shareInvoicePdf(sessionId, site);
     try {
       final metadata = await _client.invoicePages(sessionId);
       final pages = metadata['pages'] as int;

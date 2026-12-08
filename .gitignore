@@ -25,3 +25,8 @@ Thumbs.db
 *.jks
 *.keystore
 mobile/android/key.properties
+
+# Flutter-Build der Handy-App (lokal erzeugt)
+mobile/.dart_tool/
+mobile/build/
+mobile/pubspec.lock

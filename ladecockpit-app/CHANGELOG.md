@@ -1,3 +1,7 @@
+## 0.44.0 – 2026-12-07
+
+- Nur die Handy-App ändert sich (Modus „Nur Handy“, ohne Server); die App in Home Assistant ist unverändert.
+
 ## 0.43.2 – 2026-12-07
 
 - Verbrenner-Vergleich korrigiert: Kosten pro 100 km = Verbrauch (aus bis zu einem Jahr) × Ladepreis des Monats statt Ladesumme durch Monatsstrecke.

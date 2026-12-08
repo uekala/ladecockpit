@@ -179,11 +179,10 @@ extension _DashboardSettings on _DashboardPageState {
                   style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
                   onPressed: () {
                     Navigator.pop(context, false);
-                    Navigator.of(this.context).push(MaterialPageRoute<void>(
-                      builder: (_) => TeslaDirectPage()));
+                    _openPhoneMode();
                   },
-                  icon: Icon(Icons.science_outlined, size: 16),
-                  label: Text(tr('Test: Tesla direkt, ohne Server'), style: TextStyle(fontSize: 12)),
+                  icon: Icon(Icons.phone_android_outlined, size: 16),
+                  label: Text(tr('Nur Handy, ohne Server (Vorschau)'), style: TextStyle(fontSize: 12)),
                 ),
               ],
             ),
@@ -222,6 +221,19 @@ extension _DashboardSettings on _DashboardPageState {
       secondUrlController.dispose();
       passwordController.dispose();
     }
+  }
+
+  /// Die Seite für den Modus „Nur Handy“. Wechselt der Modus, gehören die alten Zahlen nicht mehr dazu.
+  Future<void> _openPhoneMode() async {
+    final before = await _mode.isPhone;
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TeslaDirectPage()));
+    final after = await _mode.isPhone;
+    if (after != before) {
+      await _cache.clear();
+      if (mounted) _update(() => _data = null);
+    }
+    await _load();
   }
 
   Widget _connectionStatus() {
@@ -330,6 +342,8 @@ extension _DashboardSettings on _DashboardPageState {
                 child: Text(trf('Tesla-Fehler: {0}', [teslaError]),
                   style: TextStyle(color: AppTheme.warning, fontSize: 12, height: 1.35)),
               ),
+            if (setup['phone_mode'] == true)
+              _statusLine(Icons.phone_android_outlined, tr('Modus'), tr('Nur Handy, ohne Server')),
             _statusLine(
               !haConfigured || haOk ? Icons.home_outlined : Icons.warning_amber_rounded,
               tr('Home Assistant'), haLabel, color: haColor),

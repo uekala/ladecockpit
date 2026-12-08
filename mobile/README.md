@@ -14,9 +14,13 @@ Flutter-App für den bestehenden FastAPI-Dienst von Ladecockpit.
 
 `lib/home_widget_bridge.dart` schickt nach jedem Laden die Werte über den Kanal `ladecockpit/widget` an Android. Den nativen Teil (MainActivity mit dem Kanal, `LadecockpitWidget`, Layout, Texte) liegt in `android_widget/`; die CI baut ihn mit `tool/add-android-widget.py` in das von `flutter create` erzeugte Projekt ein. Lokal nach `flutter create` und dem Schritt für die App-Sperre ebenfalls `python3 tool/add-android-widget.py` ausführen.
 
-## Testmodus „Tesla direkt, ohne Server“
+## Modus „Nur Handy“ (ohne Server, Vorschau)
 
-Ein Prototyp für eine App ohne Server: `lib/tesla_direct.dart` (Anmeldung per PKCE, Abruf von `/api/1/dx/charging/history`) und `lib/tesla_direct_page.dart` (Seite, erreichbar über die Verbindungseinstellungen). Ist die Weiterleitungs-Adresse `http://localhost:<Port>/…`, lauscht die App während der Anmeldung kurz auf diesem Port und nimmt den Code selbst an; sonst fügt man die Adresse aus dem Browser ein. Die Tokens liegen unter eigenen Schlüsseln (`tesla_direct_*`) im sicheren Speicher und sind von der Serververbindung getrennt. Es wird nur gelesen.
+Die App kann ohne Ladecockpit-Server laufen. Die Seite *Nur Handy, ohne Server* (aus den Verbindungseinstellungen) meldet sich per PKCE bei Tesla an (`lib/tesla_direct.dart`; Rücksprung über `http://localhost:<Port>/…`, auf dem die App kurz lauscht, oder eingefügte Adresse) und schaltet den Modus ein.
+
+- `lib/phone_client.dart`: `PhoneCockpitClient` ersetzt im Modus den Server-Client. Er holt die Ladehistorie (alle Seiten, danach die letzten 30 Tage; höchstens stündlich, beim Ziehen zum Aktualisieren höchstens alle 2 Minuten), speichert Rohdaten und Rechnungs-PDFs unter `nur-handy/` im Dokumente-Ordner der App und lädt Rechnungen beim ersten Öffnen.
+- `lib/phone_dashboard.dart`: rechnet daraus das Dashboard-JSON in der Form von `/api/dashboard` (Teile von `app/analytics.py`, `app/networks.py`, `app/pricing.py`), damit die Oberfläche dieselbe bleibt. Was Akku- oder Kilometerstand braucht, bleibt `null`.
+- Tokens und Modus liegen im sicheren Speicher (`tesla_direct_*`, `app_mode`), getrennt von der Serververbindung. Es wird nur gelesen.
 
 ## Lokale Entwicklung
 

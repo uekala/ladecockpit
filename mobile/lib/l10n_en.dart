@@ -1015,12 +1015,6 @@ const Map<String, String> english = {
       '1 phase',
   'Ladelimit {0} % (Auto)':
       'Charge limit {0} % (car)',
-  'Test: Tesla direkt, ohne Server':
-      'Test: Tesla directly, without a server',
-  'Tesla direkt (Test)':
-      'Tesla directly (test)',
-  'Testmodus: Die App meldet sich ohne Ladecockpit-Server direkt bei Tesla an und ruft die Ladehistorie ab. Es wird nur gelesen. Die Anmeldung liegt geschützt auf diesem Handy und hat nichts mit deinem Server zu tun.':
-      'Test mode: the app signs in to Tesla directly, without a Ladecockpit server, and fetches the charging history. It only reads. The sign-in is stored securely on this phone and is separate from your server.',
   'TESLA-DEVELOPER-APP':
       'TESLA DEVELOPER APP',
   'Client ID':
@@ -1059,8 +1053,6 @@ const Map<String, String> english = {
       'Finish sign-in',
   'LADEHISTORIE':
       'CHARGING HISTORY',
-  'Ladehistorie abrufen':
-      'Fetch charging history',
   'Ein Abruf ist eine bezahlte Tesla-Anfrage (Bruchteil eines Cents, vom Monatsguthaben gedeckt).':
       'Each fetch is a paid Tesla request (a fraction of a cent, covered by the monthly credit).',
   '{0} Ladungen bei Tesla, die neuesten {1} abgerufen.':
@@ -1077,8 +1069,38 @@ const Map<String, String> english = {
       'No redirect arrived. Paste the address from the browser below.',
   'Bitte zuerst auf „Bei Tesla anmelden“ tippen.':
       'Please tap "Sign in to Tesla" first.',
-  'Angemeldet. Jetzt die Ladehistorie abrufen.':
-      'Signed in. Now fetch the charging history.',
+  'Angemeldet. Jetzt „Ladecockpit nur auf dem Handy nutzen“ einschalten oder die Verbindung testen.':
+      'Signed in. Now turn on "Use Ladecockpit on the phone only" or test the connection.',
   'Der Vergleich mit einem Verbrenner wird ab {0} km Fahrstrecke angezeigt. Aktuell erfasst: {1} km.':
       'The comparison with a combustion car is shown from {0} km driven. Currently recorded: {1} km.',
+  'Nur Handy, ohne Server (Vorschau)':
+      'Phone only, without a server (preview)',
+  'Modus':
+      'Mode',
+  'Nur Handy, ohne Server':
+      'Phone only, without a server',
+  'Nur Handy (Vorschau)':
+      'Phone only (preview)',
+  'Ladecockpit ohne Server: Die App meldet sich direkt bei Tesla an, holt Ladehistorie und Rechnungen und rechnet das Cockpit selbst. Es wird nur gelesen. Anmeldung und Ladungen bleiben geschützt auf diesem Handy. Ohne Server und Home Assistant fehlen Akku, Kilometerstand und alles, was einen Verlauf braucht.':
+      'Ladecockpit without a server: the app signs in to Tesla directly, fetches the charging history and invoices and works out the cockpit itself. It only reads. The sign-in and your charges stay protected on this phone. Without a server and Home Assistant there is no battery level, no odometer and nothing that needs a history.',
+  'NUR HANDY':
+      'PHONE ONLY',
+  'Ladecockpit nur auf dem Handy nutzen':
+      'Use Ladecockpit on the phone only',
+  'Das Cockpit kommt dann von Tesla statt von deinem Server. Ausschalten verbindet wieder mit dem Server.':
+      'The cockpit then comes from Tesla instead of your server. Turn it off to connect to the server again.',
+  'Zuerst bei Tesla anmelden.':
+      'Sign in to Tesla first.',
+  'Auf dem Handy gespeicherte Ladungen löschen':
+      'Delete the charges stored on the phone',
+  'Die auf dem Handy gespeicherten Ladungen und Rechnungen sind gelöscht.':
+      'The charges and invoices stored on the phone have been deleted.',
+  'Verbindung testen':
+      'Test the connection',
+  'Im Modus „Nur Handy“ bei Tesla anmelden (Verbindungseinstellungen).':
+      'In phone-only mode, sign in to Tesla (connection settings).',
+  'Zu dieser Ladung gibt es noch keine Rechnung.':
+      'There is no invoice for this charge yet.',
+  'Im Modus „Nur Handy“ noch nicht verfügbar.':
+      'Not available in phone-only mode yet.',
 };

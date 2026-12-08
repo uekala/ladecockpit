@@ -139,7 +139,9 @@ def test_labels_in_export_and_home_assistant(tmp_path):
     sessions = db.sessions()
     stations.describe(sessions)
     assert sessions[0]["_operator"] == "Electra"
-    settings = dataclasses.replace(load(), data_dir=tmp_path, lang="de", locale="de-DE", tz=BERLIN)
+    # Die Beispielrechnung ist vom 05.12.2026: Ohne lange Frist wäre sie ab dem 08.12. zu alt zum Melden.
+    settings = dataclasses.replace(load(), data_dir=tmp_path, lang="de", locale="de-DE", tz=BERLIN,
+                                   push_max_age_h=24 * 365 * 100)
     assert ";Electra;" in sessions_csv(db.sessions(), settings)
 
     class _HA:
