@@ -35,7 +35,7 @@ class ChargeCurve extends StatelessWidget {
       if (from is num && to is num) '${formatNumber(from, 0)}–${formatNumber(to, 0)} %',
     ].join(' · ');
     final hasSoc = points.any((p) => p.soc != null);
-    final small = TextStyle(fontSize: 11, color: AppTheme.textSecondary);
+    final small = TextStyle(fontSize: 12, color: AppTheme.textSecondary);
     return Card(
       key: ValueKey('charge-curve'),
       margin: EdgeInsets.only(top: 14),
@@ -44,7 +44,7 @@ class ChargeCurve extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(tr('LADEKURVE'), style: TextStyle(fontSize: 11, letterSpacing: 1.1,
+            Text(tr('LADEKURVE'), style: TextStyle(fontSize: 12, letterSpacing: 1.1,
               fontWeight: FontWeight.w800, color: AppTheme.accentGreen)),
             SizedBox(height: 3),
             Text(caption, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),

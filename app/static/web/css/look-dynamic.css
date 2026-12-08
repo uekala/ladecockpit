@@ -493,7 +493,7 @@ td.n { font-stretch: 105%; }
   background: linear-gradient(90deg, transparent, var(--state), transparent); opacity: .8;
 }
 .kpi b, .fact b { font-weight: 500; font-stretch: 108%; font-size: clamp(1.05rem, 4.2vw, 1.35rem); color: #fff; }
-.kpi span, .fact span { text-transform: uppercase; letter-spacing: .08em; font-size: .64rem; }
+.kpi span, .fact span { text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; }
 
 .tip { background: var(--good-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 25%, transparent); border-radius: 12px; }
 .tip svg { color: var(--good); filter: drop-shadow(0 0 6px var(--good)); }
@@ -574,7 +574,7 @@ td.n { font-stretch: 105%; }
   text-shadow: 0 0 18px color-mix(in srgb, var(--state) 40%, transparent);
 }
 .charge-facts b { font-weight: inherit; }
-.charge-facts small { font-family: var(--f-body); color: var(--mute); font-size: .64rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; text-shadow: none; }
+.charge-facts small { font-family: var(--f-body); color: var(--mute); font-size: .75rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; text-shadow: none; }
 
 /* --- Preis-Radar: beleuchtete Balken, das Zeitfenster von jetzt markiert -------------------- */
 .radar-track { height: 24px; }
@@ -592,7 +592,7 @@ td.n { font-stretch: 105%; }
 .radar-row.now { background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
 .now-pill {
   display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; vertical-align: 1px;
-  font-size: .62rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
   color: var(--on-accent); background: var(--accent); box-shadow: 0 0 12px var(--accent);
   animation: dyn-glow 2s ease-in-out infinite;
 }

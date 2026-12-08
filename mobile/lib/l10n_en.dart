@@ -1103,4 +1103,14 @@ const Map<String, String> english = {
       'There is no invoice for this charge yet.',
   'Im Modus „Nur Handy“ noch nicht verfügbar.':
       'Not available in phone-only mode yet.',
+  'Verlauf der geschätzten Reichweite':
+      'Estimated range over time',
+  'Tesla hat nicht rechtzeitig geantwortet. Bitte gleich noch einmal versuchen.':
+      'Tesla did not answer in time. Please try again in a moment.',
+  'Keine Verbindung zu Tesla. Bitte die Internetverbindung prüfen und erneut versuchen.':
+      'No connection to Tesla. Please check your internet connection and try again.',
+  'Tesla hat unerwartet geantwortet. Bitte später erneut versuchen.':
+      'Tesla sent an unexpected answer. Please try again later.',
+  'Das hat nicht geklappt. Bitte erneut versuchen oder neu bei Tesla anmelden.':
+      'That did not work. Please try again or sign in to Tesla again.',
 };
