@@ -52,3 +52,22 @@ def test_endpoint():
     r = client.get(f"/api/logbook/{month}.csv")
     assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
     assert client.get("/api/logbook/abc.csv").status_code in (400, 404)
+
+
+def test_gear_gives_exact_departure_and_arrival():
+    """Der Kilometerstand kommt nur alle paar Minuten; die Fahrstufe zeigt Abfahrt und Ankunft genau."""
+    odo = [(T(6, 7), 3000.0), (T(6, 7, 20), 3010.0), (T(6, 7, 40), 3020.0)]
+    shift = [(T(6, 6), 1.0), (T(6, 7, 3), 0.0), (T(6, 7, 15), 1.0), (T(6, 7, 16), 0.0), (T(6, 7, 36), 1.0)]
+    rows = logbook.entries(odo, *logbook.bounds("2026-11", TZ), shift)
+    assert len(rows) == 1
+    assert rows[0]["start"] == T(6, 7, 3) and rows[0]["end"] == T(6, 7, 36)   # kurzer Halt gehört dazu
+    line = logbook.csv_text(rows, "de", TZ).lstrip("﻿").splitlines()[1]
+    assert line.startswith("06.11.2026;08:03;08:36;3000,0;3020,0;20,0")
+
+
+def test_single_reading_trip_gets_its_departure_from_the_gear():
+    odo = [(T(5, 6), 2000.0), (T(5, 20), 2100.0)]
+    shift = [(T(5, 5), 1.0), (T(5, 18, 30), 0.0), (T(5, 19, 58), 1.0)]
+    rows = logbook.entries(odo, *logbook.bounds("2026-11", TZ), shift)
+    line = logbook.csv_text(rows, "de", TZ).lstrip("﻿").splitlines()[1]
+    assert line.startswith("05.11.2026;19:30;20:58;2000,0;2100,0")

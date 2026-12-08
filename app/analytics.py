@@ -77,9 +77,14 @@ def _home_sum(home: list, start: datetime | None = None, end: datetime | None = 
             "avg_price": round(cost / priced_kwh, 4) if priced_kwh else None}
 
 
-def _distance(odo: list[tuple[datetime, float]], items: list[dict], home: list | None = None) -> dict:
+def _distance(odo: list[tuple[datetime, float]], items: list[dict], home: list | None = None,
+              ref_kwh_per_100: float | None = None) -> dict:
     """Strecke aus den Kilometerständen und Kosten/Energie allen Ladens im selben Zeitraum
-    (Rechnungen plus Laden zu Hause)."""
+    (Rechnungen plus Laden zu Hause).
+
+    Mit ref_kwh_per_100 kosten 100 km diesen Verbrauch zum Durchschnittspreis der Ladungen im Zeitraum.
+    In kurzen Zeiträumen passt geladene Energie nicht zur gefahrenen Strecke: Eine Ladung am Monatsanfang
+    reicht für Fahrten danach, und gefahren wird mit Strom aus dem Vormonat."""
     out = {"distance": None, "distance_since": None, "per_100": None, "kwh_per_100": None, "distance_cost": None}
     if len(odo) < 2:
         return out
@@ -93,10 +98,28 @@ def _distance(odo: list[tuple[datetime, float]], items: list[dict], home: list |
         # Laufende Energiekosten: Blockiergebühren sind keine Kosten für die gefahrene Strecke.
         cost = sum(x["charge_cost"] if x.get("charge_cost") is not None else x["total"] for x in covered) + (at_home["cost"] or 0.0)
         kwh = sum(x["kwh"] for x in covered) + at_home["kwh"]
+        kwh_100 = kwh / dist * 100
+        if ref_kwh_per_100 and kwh:
+            kwh_100 = ref_kwh_per_100
+            cost = kwh_100 * dist / 100 * (cost / kwh)
         out["per_100"] = round(cost / dist * 100, 2)
         out["distance_cost"] = round(cost, 2)    # what the distance cost, unrounded per 100 km
-        out["kwh_per_100"] = round(kwh / dist * 100, 1)
+        out["kwh_per_100"] = round(kwh_100, 1)
     return out
+
+
+CONSUMPTION_DAYS = 365          # Verbrauch aus bis zu einem Jahr Laden und Fahren
+CONSUMPTION_MIN_DISTANCE = 500  # darunter gleichen sich Ladungen und Fahrten nicht genug aus
+
+
+def _consumption(odo: list[tuple[datetime, float]], items: list[dict], home: list | None,
+                 end: datetime) -> float | None:
+    """Verbrauch in kWh/100 km aus allem Laden und Fahren in den CONSUMPTION_DAYS Tagen vor end."""
+    window = [p for p in odo if end - timedelta(days=CONSUMPTION_DAYS) <= p[0] < end]
+    if len(window) < 2 or window[-1][1] - window[0][1] < CONSUMPTION_MIN_DISTANCE:
+        return None
+    covered = [x for x in items if x["_local"] < end]
+    return _distance(window, covered, [h for h in (home or []) if h[0] < end])["kwh_per_100"]
 
 
 SEASON_DAYS = 365          # Sommer- und Winterzeit aus den letzten zwölf Monaten
@@ -714,7 +737,8 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     def month_distance(key: str) -> dict:
         start, end = _month_bounds(key, tz)
         odo = [p for p in odo_all if start <= p[0] < end]
-        return _distance(odo, by_month.get(key, []), home)
+        ref = _consumption(odo_all, priced, home, min(end, now_utc + timedelta(seconds=1)))
+        return _distance(odo, by_month.get(key, []), home, ref)
 
     def month_home(key: str) -> dict | None:
         if not home:
@@ -725,7 +749,8 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     # Gleitende 30 Tage: Am Monatsanfang hat der Monat kaum Strecke, und eine Ladung kurz vor dem
     # Monatswechsel zählt sonst nur für die Fahrten danach.
     since_30 = now_utc - timedelta(days=30)
-    last_30 = _distance([p for p in odo_all if p[0] >= since_30], [x for x in priced if x["_local"] >= since_30], home)
+    last_30 = _distance([p for p in odo_all if p[0] >= since_30], [x for x in priced if x["_local"] >= since_30], home,
+                        _consumption(odo_all, priced, home, now_utc + timedelta(seconds=1)))
     dist = month_distance(cur_key)
     month.update(dist, distance_since=_iso(dist["distance_since"].astimezone(tz)) if dist["distance_since"] else None)
     month["avg_kw"] = _avg_kw(by_month.get(cur_key, []))
