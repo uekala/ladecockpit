@@ -233,8 +233,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         indicatorColor: accentGreen.withValues(alpha: 0.15),
         labelTextStyle: const WidgetStatePropertyAll<TextStyle>(
-          // 11 statt 12: Bei 12 passt „Ladevorgänge“ auf schmalen Handys nicht mehr in sein Feld.
-          TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+          TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         ),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         elevation: 0,
