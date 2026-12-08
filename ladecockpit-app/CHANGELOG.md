@@ -1,3 +1,7 @@
+## 0.45.0 – 2026-12-08
+
+- Handy-App: helles Thema, verständliche Fehler bei der Tesla-Anmeldung, größere Schrift. In der Weboberfläche sind die drei kleinsten Textstile etwas größer; sonst ist die App in Home Assistant unverändert.
+
 ## 0.44.0 – 2026-12-07
 
 - Nur die Handy-App ändert sich (Modus „Nur Handy“, ohne Server); die App in Home Assistant ist unverändert.
