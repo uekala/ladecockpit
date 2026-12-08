@@ -76,7 +76,7 @@ extension _DashboardSettings on _DashboardPageState {
                 Text(tr('SERVERZUGRIFF'),
                   style: TextStyle(
                     color: AppTheme.accentGreen,
-                    fontSize: 10,
+                    fontSize: 12,
                     letterSpacing: 1.1,
                     fontWeight: FontWeight.w800,
                   )),
@@ -115,7 +115,7 @@ extension _DashboardSettings on _DashboardPageState {
                 Text(tr('ANMELDUNG'),
                   style: TextStyle(
                     color: AppTheme.accentGreen,
-                    fontSize: 10,
+                    fontSize: 12,
                     letterSpacing: 1.1,
                     fontWeight: FontWeight.w800,
                   )),
@@ -142,7 +142,7 @@ extension _DashboardSettings on _DashboardPageState {
                     title: Text(tr('Nach Updates suchen')),
                     subtitle: Text(
                       tr('Fragt beim Start bei GitHub nach der neuesten Version. Es werden keine Ladedaten übertragen.'),
-                      style: TextStyle(fontSize: 11, height: 1.35),
+                      style: TextStyle(fontSize: 12, height: 1.35),
                     ),
                   ),
                 ],
@@ -155,7 +155,7 @@ extension _DashboardSettings on _DashboardPageState {
                     title: Text(tr('App sperren')),
                     subtitle: Text(
                       tr('Fragt beim Öffnen nach Fingerabdruck, Gesicht oder der Geräte-PIN.'),
-                      style: TextStyle(fontSize: 11, height: 1.35),
+                      style: TextStyle(fontSize: 12, height: 1.35),
                     ),
                   ),
                 SizedBox(height: 10),
@@ -167,7 +167,7 @@ extension _DashboardSettings on _DashboardPageState {
                     Expanded(
                       child: Text(
                         tr('Die Zugangsdaten werden geschützt auf diesem Gerät gespeichert. Die Verbindung erfolgt direkt zu deinem Server.'),
-                        style: TextStyle(color: AppTheme.textSecondary, fontSize: 11, height: 1.35),
+                        style: TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.35),
                       ),
                     ),
                   ],
@@ -309,7 +309,7 @@ extension _DashboardSettings on _DashboardPageState {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(vehicleDataLabel,
-                  style: TextStyle(color: vehicleDataColor, fontSize: 10,
+                  style: TextStyle(color: vehicleDataColor, fontSize: 12,
                     fontWeight: FontWeight.w700)),
               ),
             ],
@@ -334,7 +334,7 @@ extension _DashboardSettings on _DashboardPageState {
               Padding(
                 padding: EdgeInsets.only(left: 28, bottom: 5),
                 child: Text(teslaHint,
-                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 11, height: 1.35)),
+                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.35)),
               ),
             if (hasTeslaError)
               Padding(
@@ -351,7 +351,7 @@ extension _DashboardSettings on _DashboardPageState {
               Padding(
                 padding: EdgeInsets.only(left: 28, bottom: 5),
                 child: Text(haHint,
-                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 11, height: 1.35)),
+                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.35)),
               ),
             if (haConfigured && !haOk && haError != null && haError.isNotEmpty)
               Padding(

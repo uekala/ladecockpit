@@ -79,7 +79,7 @@ extension _DashboardStatistics on _DashboardPageState {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label, style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-                if (detail != null) Text(detail, style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                if (detail != null) Text(detail, style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
               ],
             ),
           ),
@@ -118,7 +118,7 @@ extension _DashboardStatistics on _DashboardPageState {
             child: Row(
               children: [
                 SizedBox(width: 76, child: Text(item.$1,
-                  style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                  style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
                   maxLines: 1, overflow: TextOverflow.ellipsis)),
                 SizedBox(width: 8),
                 Expanded(child: ClipRRect(
@@ -132,7 +132,7 @@ extension _DashboardStatistics on _DashboardPageState {
                 )),
                 SizedBox(width: 8),
                 SizedBox(width: 68, child: Text(item.$3, textAlign: TextAlign.end,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700))),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
               ],
             ),
           ),
@@ -173,7 +173,7 @@ extension _DashboardStatistics on _DashboardPageState {
           if (allWeeks.isNotEmpty) ...[
             SizedBox(height: 12),
             Text(tr('Zeitraum der Messreihe'), style: TextStyle(
-              color: AppTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.w600)),
+              color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
             SizedBox(height: 8),
             Wrap(
               spacing: 6,
@@ -204,7 +204,7 @@ extension _DashboardStatistics on _DashboardPageState {
             SizedBox(height: 6),
             Text(trf('{0} Messpunkte · geschätzte Reichweite im Wochenverlauf',
                 [filteredWeeks.length]),
-              style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+              style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
           ],
         ];
         return _statisticsCard(tr('Akku-Gesundheit'), Icons.battery_full_rounded, rows,
@@ -495,7 +495,17 @@ class _BatteryHealthTrendState extends State<_BatteryHealthTrend> {
           height: 112,
           width: double.infinity,
           child: LayoutBuilder(
-            builder: (context, constraints) => GestureDetector(
+            builder: (context, constraints) => Semantics(
+              // Ohne Sehen bedienbar: Wert vorlesen, mit Wischen zum Nachbarpunkt.
+              label: tr('Verlauf der geschätzten Reichweite'),
+              value: '${formatNumber(value, 0)} ${widget.unit} · $dateLabel',
+              onIncrease: selected < points.length - 1
+                  ? () => setState(() => _selectedIndex = selected + 1)
+                  : null,
+              onDecrease: selected > 0
+                  ? () => setState(() => _selectedIndex = selected - 1)
+                  : null,
+              child: GestureDetector(
               key: ValueKey('battery-health-trend'),
               behavior: HitTestBehavior.opaque,
               onTapDown: (details) {
@@ -516,12 +526,13 @@ class _BatteryHealthTrendState extends State<_BatteryHealthTrend> {
                 ),
                 child: SizedBox.expand(),
               ),
+              ),
             ),
           ),
         ),
         Text(
           tr('Geschätzte Reichweite im Wochenverlauf · Tippe auf den Verlauf'),
-          style: TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+          style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
         ),
       ],
     );
@@ -616,7 +627,7 @@ class _BatteryHealthTrendPainter extends CustomPainter {
     canvas.drawCircle(
       selected,
       2,
-      Paint()..color = Colors.black,
+      Paint()..color = AppTheme.background,
     );
   }
 

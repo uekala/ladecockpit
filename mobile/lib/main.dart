@@ -57,8 +57,20 @@ class LadecockpitApp extends StatelessWidget {
     return MaterialApp(
       title: tr('Ladecockpit'),
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
-      builder: (context, child) => AppLockGate(child: child ?? SizedBox.shrink()),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      builder: (context, child) {
+        // Die Bildschirme lesen ihre Farben aus AppTheme. Wechselt das System
+        // zwischen hell und dunkel, werden sie mit den neuen Farben neu aufgebaut.
+        final brightness = Theme.of(context).brightness;
+        AppTheme.use(brightness);
+        return AppLockGate(
+          child: KeyedSubtree(
+            key: ValueKey(brightness),
+            child: child ?? SizedBox.shrink(),
+          ),
+        );
+      },
       home: DashboardPage(),
     );
   }
@@ -350,7 +362,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                         ),
                         SizedBox(width: 8),
                         Text(tr('Daten werden aktualisiert'),
-                          style: TextStyle(color: AppTheme.accentTeal, fontSize: 11,
+                          style: TextStyle(color: AppTheme.accentTeal, fontSize: 12,
                             fontWeight: FontWeight.w600)),
                       ] else ...[
                         Icon(_fromCache ? Icons.history_rounded : Icons.check_circle_outline,
@@ -365,7 +377,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                                     : trf('Aktualisiert · {0}', [_fetchTimeLabel(_lastSuccessfulFetch)]),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+                            style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
                           ),
                         ),
                       ],
