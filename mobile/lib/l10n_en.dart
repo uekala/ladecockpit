@@ -1071,6 +1071,36 @@ const Map<String, String> english = {
       'Winter until',
   'Ladefenster gespeichert':
       'Charge window saved',
+  'Wächter-Einstellung konnte nicht geladen werden (HTTP {0}).':
+      'Could not load the Sentry Mode setting (HTTP {0}).',
+  'Wächter-Einstellung konnte nicht gespeichert werden (HTTP {0}).':
+      'Could not save the Sentry Mode setting (HTTP {0}).',
+  'Wächter-Modus aus bei {0}, sonst an':
+      'Sentry Mode off at {0}, on elsewhere',
+  'Wächter-Modus je Ort: aus':
+      'Sentry Mode by place: off',
+  'Wächter-Modus je Ort':
+      'Sentry Mode by place',
+  'Wächter-Modus automatisch schalten':
+      'Switch Sentry Mode automatically',
+  'Aus in diesen Zonen':
+      'Off in these zones',
+  'Home Assistant hat noch keine Zonen. Orte wie Zuhause oder die Tiefgarage bei der Arbeit legst du unter Einstellungen → Bereiche & Zonen an.':
+      'Home Assistant has no zones yet. Add places such as home or the car park at work under Settings → Areas & zones.',
+  'Bei jedem Abstellen schaltet Ladecockpit den Wächter-Modus in diesen Zonen aus und überall sonst ein – über die Tesla-Integration in Home Assistant, meist innerhalb von 10 Minuten nach dem Parken. Schaltest du von Hand um, bleibt das bis zum nächsten Abstellen. Ohne Empfang (Tiefgarage) erreicht kein Befehl das Auto: Ladecockpit holt es nach, sobald das Auto sich wieder meldet und noch dort steht. Damit es dort auch ohne Empfang sicher aus ist, den Ort zusätzlich in der Tesla-App ausschließen (Wächter-Modus → Zuhause/Arbeit/Favoriten ausschließen).':
+      'Each time the car is parked, Ladecockpit switches Sentry Mode off in these zones and on everywhere else, through the Tesla integration in Home Assistant (usually within 10 minutes of parking). If you switch it by hand, that stays until the next stop. Without reception (underground car park) no command reaches the car: Ladecockpit tries once the car is back, if it is still parked there. To be safe there without reception, also exclude the place in the Tesla app (Sentry Mode → Exclude Home/Work/Favorites).',
+  'Das Auto steht gerade: {0}.':
+      'The car is at: {0}.',
+  'außerhalb aller Zonen':
+      'outside all zones',
+  'Gespeichert. Wächter-Modus eingeschaltet':
+      'Saved. Sentry Mode switched on',
+  'Gespeichert. Wächter-Modus ausgeschaltet':
+      'Saved. Sentry Mode switched off',
+  'Gespeichert. Das Auto ist gerade nicht erreichbar; Ladecockpit schaltet, sobald es sich wieder meldet.':
+      'Saved. The car cannot be reached right now; Ladecockpit switches once it is back.',
+  'Wächter-Einstellung gespeichert':
+      'Sentry Mode setting saved',
   'Der Server kann das Ladefenster noch nicht speichern. Bitte Ladecockpit aktualisieren.':
       'The server cannot save the charge window yet. Please update Ladecockpit.',
   'Ladefenster konnte nicht gespeichert werden (HTTP {0}).':
