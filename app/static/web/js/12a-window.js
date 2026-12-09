@@ -6,6 +6,40 @@
       : `<span>${label}</span>`;
   };
 
+  // --- Reise-Knopf: Ladelimit im Auto auf 100 %, nach der Abfahrt zurück (app/trip.py) -----------------
+  const suitcase = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>`;
+  const tripButton = (s) => {
+    if (state.preview) return "";
+    const t = s.trip;
+    if (t) {
+      return `<span class="trip-on">${suitcase} ${esc(T(t.phase === "ending" ? "tripEnding" : "tripOn", { t: t.target, b: t.back }))}
+        ${t.phase === "ending" ? "" : `<button class="link-btn" type="button" data-trip="stop">${esc(T("tripStop"))}</button>`}</span>`;
+    }
+    return s.trip_available
+      ? `<button class="link-btn trip-btn" type="button" data-trip="start" title="${esc(T("tripHint"))}">${suitcase} ${esc(T("tripStart"))}</button>`
+      : "";
+  };
+
+  let tripBusy = false;
+  async function tripAction(action) {
+    if (tripBusy) return;
+    tripBusy = true;
+    try {
+      const r = await fetch("api/trip", { method: action === "start" ? "POST" : "DELETE" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const res = await r.json();
+      if (res.car === "failed") toast(T(action === "start" ? "tripStartLater" : "tripStopLater"), true);
+      else if (action === "start") toast(T("tripStarted", { b: res.trip?.back ?? "" }));
+      else toast(T("tripStopped", { b: res.back }));
+      await load();
+      render();
+    } catch (err) {
+      toast(T("tripFailed", { e: err.message }), true);
+    } finally {
+      tripBusy = false;
+    }
+  }
+
   function openWindowDialog() {
     const w = state.data?.status?.window;
     if (!w) return;

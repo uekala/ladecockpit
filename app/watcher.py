@@ -17,7 +17,7 @@ import json
 import logging
 from datetime import UTC, datetime, timedelta
 
-from . import carlimit, carstate, curve, drain, i18n
+from . import carlimit, carstate, curve, drain, i18n, trip
 from .config import Settings
 from .db import DB
 from .homeassistant import INVALID_STATES, HAClient, as_float
@@ -96,6 +96,7 @@ class Watcher:
         self._refresh_started: datetime | None = None
         self._last_refresh: datetime | None = None
         self.limit_tried: datetime | None = None   # letzter Fehlschlag beim Setzen des Ladelimits
+        self.trip_tried: datetime | None = None    # dasselbe für den Reise-Knopf
 
     async def run_forever(self) -> None:
         try:
@@ -163,6 +164,14 @@ class Watcher:
                 self.limit_tried = now if failed else None
         except Exception:
             log.exception("Setting the charge limit of the car failed")
+        try:
+            # Reise-Knopf: 100 % setzen, falls das Auto beim Tipp nicht erreichbar war, und nach der Abfahrt
+            # zurückstellen. Ohne Empfang wartet es wie oben, bis das Auto sich wieder meldet.
+            if trip.active(self.db) and carlimit.due(self.trip_tried, self.db, now):
+                failed = await trip.tick(self.s, self.db, self.ha, now) == "failed"
+                self.trip_tried = now if failed else None
+        except Exception:
+            log.exception("Updating the trip failed")
         self._track_home(values, live.get("units", {}), now)
 
         if self._last_prune is None or now - self._last_prune > timedelta(days=1):
