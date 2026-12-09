@@ -547,6 +547,7 @@ extension _DashboardCockpit on _DashboardPageState {
           'route' => Icons.navigation_outlined,
           'unplug' || 'unplug_live' => Icons.power_off_outlined,
           'preheat' => Icons.ac_unit_outlined,
+          'drift' => Icons.trending_up_rounded,
           _ => Icons.bolt,
         };
     Widget? actionOf(Map<String, dynamic> tip) {

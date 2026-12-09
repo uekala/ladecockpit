@@ -96,6 +96,19 @@
     </section>`;
   }
 
+  // Mehrverbrauch ohne Grund: die letzten Wochen gegen das, was die Temperatur erwarten ließ (drift.py)
+  function driftBox(d) {
+    const x = d.drift;
+    if (!x) return "";
+    const kwh = x.kwh_actual != null;
+    const val = (v, k) => kwh ? num(k, 1) + " kWh" : num(v, 1) + " %";
+    const line = T("driftLine", { d: x.days, a: val(x.actual, x.kwh_actual), e: val(x.expected, x.kwh_expected), unit: unit(),
+      p: (x.more_pct > 0 ? "+" : "") + num(x.more_pct, 0), t: num(x.temp, 0) });
+    const tip = x.flag ? (d.insights || []).find((i) => i.kind === "drift") : null;
+    return `<h3>${T("driftTitle")}</h3><p>${esc(line)}</p>${tip ? `<div class="tip">${ico.bolt}<span>${esc(tip.text)}</span></div>` : ""}
+      <p class="sub">${esc(T("driftSub", { n: x.base_days }))}</p>`;
+  }
+
   function climatePanel(d) {
     const c = d.climate;
     if (!c) return "";
@@ -108,6 +121,7 @@
         <tbody>${c.bands.map((b) => `<tr><td>${esc(bandLabel(b))}</td><td class="n">${b.days}</td><td class="n">${num(b.distance, 0)}</td><td class="n">${num(b.pct_per_100, 1)}</td><td class="n">${b.kwh_per_100 == null ? "–" : num(b.kwh_per_100, 1)}</td></tr>`).join("")}</tbody>
       </table></div>
       ${tip ? `<div class="tip">${ico.bolt}<span>${esc(tip.text)}</span></div>` : ""}
+      ${driftBox(d)}
       <p class="sub">${T("climateSub")}</p>
     </section>`;
   }
