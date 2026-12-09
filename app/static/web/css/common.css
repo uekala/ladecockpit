@@ -153,4 +153,7 @@ section.folded > :not(.fold-head) { display: none !important; }
 .win-dialog fieldset label.win-check { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); font-size: .92rem; }
 .window-edit { color: inherit; font-size: inherit; display: inline-flex; align-items: center; gap: 6px; text-align: left; }
 .window-edit svg { width: 14px; height: 14px; opacity: .75; }
+.trip-btn, .trip-on { color: inherit; font-size: inherit; display: inline-flex; align-items: center; gap: 6px; text-align: left; }
+.trip-btn svg, .trip-on svg { width: 14px; height: 14px; opacity: .75; flex: none; }
+.trip-on { color: var(--ink); flex-wrap: wrap; }
 .win-dialog .win-note { margin: 2px 2px 10px 26px; font-size: .8rem; }

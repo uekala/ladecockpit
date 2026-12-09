@@ -105,6 +105,13 @@ def test_charge_window_is_saved_and_reset():
         assert client.get("/api/dashboard").json()["status"]["window"] == before
 
 
+def test_trip_needs_home_assistant():
+    with TestClient(app) as client:
+        assert client.post("/api/trip").status_code == 409            # Demo: kein Home Assistant
+        assert client.delete("/api/trip").json()["car"] == "none"
+        assert client.get("/api/dashboard").json()["status"].get("trip") is None
+
+
 def test_book_invoice_text_fits_the_input_text():
     bp = yaml.load((ROOT / "blueprints/automation/ladecockpit/book_invoice.yaml").read_text(), Loader=_Loader)
     branch = next(a for a in bp["actions"] if "if" in a)
