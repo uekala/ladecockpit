@@ -549,6 +549,7 @@ extension _DashboardCockpit on _DashboardPageState {
           'preheat' => Icons.ac_unit_outlined,
           'drift' => Icons.trending_up_rounded,
           'tomorrow' => Icons.event_outlined,
+          'calendar' => Icons.event_available_outlined,
           _ => Icons.bolt,
         };
     Widget? actionOf(Map<String, dynamic> tip) {

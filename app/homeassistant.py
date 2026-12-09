@@ -311,6 +311,21 @@ class HAClient:
             return None
         return body.get("service_response") if isinstance(body, dict) else None
 
+    async def calendar_events(self, entity_id: str, start: datetime, end: datetime) -> list[dict] | None:
+        """Die Termine eines Kalenders zwischen start und end (GET /api/calendars); None, wenn es nicht klappt."""
+        if not self._http or not entity_id:
+            return None
+        try:
+            r = await self._http.get(f"/api/calendars/{entity_id}",
+                                     params={"start": start.isoformat(), "end": end.isoformat()})
+            if r.status_code >= 400:
+                self.last_error = f"Home Assistant answered HTTP {r.status_code} for {entity_id}"
+                return None
+            body = r.json()
+        except (httpx.HTTPError, ValueError):
+            return None
+        return body if isinstance(body, list) else None
+
     async def set_state(self, entity_id: str, state: str, attributes: dict) -> bool:
         """Eine eigene Entität anlegen oder aktualisieren (siehe entities.py)."""
         if not self._http:

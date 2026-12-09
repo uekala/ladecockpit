@@ -51,6 +51,7 @@ from . import (
 )
 from .alerts import StandbyAlerter
 from .analytics import build_dashboard
+from .calendarplan import Calendar, CalendarNotifier
 from .config import settings
 from .db import DB
 from .entities import EntityPublisher
@@ -114,6 +115,7 @@ async def lifespan(_app: FastAPI):
             tasks.append(asyncio.create_task(MonthReporter(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(StandbyAlerter(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(TomorrowNotifier(settings, db, ha, dashboard).run_forever()))
+            tasks.append(asyncio.create_task(CalendarNotifier(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(UnplugNotifier(settings, db, ha, dashboard, _charging_now).run_forever()))
     log.info("Ladecockpit %s started (%s, language %s)", __version__,
              "demo mode" if settings.demo else "live", settings.lang)
@@ -206,6 +208,7 @@ async def healthz():
 
 
 _forecast = Forecast(settings, ha)
+_calendar = Calendar(settings, db, ha)
 
 
 def _charging_now() -> bool:
@@ -251,6 +254,7 @@ async def _readings(now: datetime) -> dict:
         "drain_sources": drain.load_sources(db.kv_get("drain_entities")),
         "power": db.readings_since("st_power", now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS)),
         "forecast_temp": await _forecast.temp(now),
+        "calendar": await _calendar.events(now),
         "heater_long": db.readings_since(drain.READING["heater"], now - timedelta(days=365)),
         "shift": db.readings_since("st_shift", now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS)),
         "vehicle": carstate.view(carstate.load(db.kv_get("vehicle_state")), now),

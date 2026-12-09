@@ -1,5 +1,5 @@
 name: Ladecockpit
-version: "0.52.0"
+version: "0.53.0"
 slug: ladecockpit
 description: Charging costs and invoices for Tesla Model S, 3, X and Y in Home Assistant – price radar, next charging stop and a small web app.
 url: https://github.com/uekala/ladecockpit
@@ -40,6 +40,7 @@ options:
   unplug_notify: true
   tomorrow_notify: true
   tomorrow_hour: 20
+  calendar_notify: true
   charge_refresh_seconds: 120
   operator_lookup: true
   map_lookup: true
@@ -91,6 +92,9 @@ schema:
   tomorrow_notify: bool?
   tomorrow_hour: int(0,23)?
   entity_weather: str?
+  entity_calendar: str?
+  calendar_days: int(1,14)?
+  calendar_notify: bool?
   car_offline_alert_hours: float(0,720)?
   charge_refresh_seconds: int(0,600)?
   multipass_min_price: float(0,5)?

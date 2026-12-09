@@ -264,6 +264,25 @@ extension _DashboardStatistics on _DashboardPageState {
   }
 
   /// Mehrverbrauch, den die Außentemperatur nicht erklärt (letzte Wochen gegen eigene Tage mit gleicher Temperatur).
+  // Ladeplan aus dem Kalender: Termine mit Strecke und Akku (calendarplan.py).
+  Widget _calendarTrips(Map<String, dynamic> calendar) {
+    final trips = calendar['trips'] is List ? (calendar['trips'] as List).whereType<Map>().take(3).toList() : <Map>[];
+    final unit = calendar['unit']?.toString() ?? 'km';
+    return _statisticsCard(tr('Termine mit Fahrt'), Icons.event_available_outlined, [
+      for (final t in trips)
+        _statisticsMetric(
+          '${_shortDateLabel(t['start'])}${t['all_day'] == true ? '' : ' ${t['time']}'} · ${t['place'] ?? t['title'] ?? ''}',
+          '−${_statNumber(t['pct'], 0)} %',
+          detail: trf('{0} {1} hin und zurück · {2} % → {3} %', [
+            _statNumber(t['km'] is num ? (t['km'] as num) * 2 : null, 0), unit, t['soc_before'],
+            t['end_soc'] is num ? ((t['end_soc'] as num) < 0 ? 0 : t['end_soc']) : '–',
+          ]) + (t['stop'] == true ? ' · ${tr('Ladestopp')}'
+              : t['low'] == true ? ' · ${trf('auf {0} % laden', [t['need']])}' : ''),
+          highlight: t['low'] == true,
+        ),
+    ], subtitle: tr('Aus deinem Kalender in Home Assistant, ohne Laden zwischendurch.'));
+  }
+
   Widget _driftStats(Map<String, dynamic> drift) {
     final kwh = drift['kwh_actual'] is num;
     String val(String k) => kwh ? '${_statNumber(drift['kwh_$k'])} kWh' : '${_statNumber(drift[k])} %';
