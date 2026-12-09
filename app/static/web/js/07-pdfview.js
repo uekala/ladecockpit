@@ -81,6 +81,7 @@
     const opBtn = e.target.closest("[data-op-site]");
     if (opBtn) { openOperatorDialog(opBtn); return; }
     if (e.target.closest("[data-window-edit]")) { openWindowDialog(); return; }
+    if (e.target.closest("[data-sentry-edit]")) { openSentryDialog(); return; }
     if (pdfView) {
       const act = e.target.closest("[data-pdf]")?.dataset.pdf;
       if (act === "close") closePdfView();

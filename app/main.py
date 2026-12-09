@@ -42,6 +42,7 @@ from . import (
     networks,
     pdfview,
     providers,
+    sentry,
     stations,
     stats,
     web,
@@ -317,6 +318,10 @@ async def dashboard():
     # Der Schalter „Ladelimit auch im Auto setzen“ erscheint nur, wenn Home Assistant die Entität hat.
     if (d.get("status") or {}).get("window"):
         d["status"]["window"]["car_available"] = bool(ha.configured and carlimit.entity(db))
+    # Wächter-Modus je Ort: nur anbieten, wenn Home Assistant Schalter und Standort des Autos hat.
+    if ha.configured and sentry.entity(db) and sentry.has_location(db):
+        opts = sentry.options(settings, db)
+        d["sentry_auto"] = {"on": opts["on"], "zones": opts["zones"]}
     d["car"] = _car(sessions)
     d["look"] = _look()
     d["years"] = yearpdf.years(sessions, settings.tz)
@@ -363,6 +368,35 @@ async def charge_window_reset():
     """Zurück zu den Werten aus den Einstellungen des Servers (SOC_FLOOR, SOC_TARGET, …)."""
     db.kv_set(_WINDOW_KEY, "")
     return config.window_values(settings)
+
+
+# --- Wächter-Modus je Ort (an sicheren Zonen aus, sonst an) -------------------------------------------
+@app.get("/api/sentry-auto")
+async def sentry_auto_get():
+    """Einstellung, Zonen von Home Assistant und was zuletzt geschaltet wurde (siehe sentry.py)."""
+    zones = await ha.zones() if ha.configured and hasattr(ha, "zones") else []
+    return sentry.view(settings, db, zones)
+
+
+class SentryIn(BaseModel):
+    on: bool = False
+    zones: list[str] = []
+
+
+@app.put("/api/sentry-auto")
+async def sentry_auto_save(body: SentryIn):
+    """Wächter-Modus automatisch schalten ein/aus und die sicheren Zonen. Eingeschaltet wird sofort für den
+    aktuellen Ort geschaltet; ``result`` sagt, was daraus wurde (siehe sentry.apply)."""
+    try:
+        opts = sentry.clean(body.model_dump())
+    except ValueError as err:
+        raise HTTPException(400, str(err)) from err
+    db.kv_set(sentry.SETTINGS_KEY, json.dumps(opts))
+    result = "disabled"
+    if opts["on"] and not settings.demo:
+        result = await sentry.apply(settings, db, ha, datetime.now(UTC), force=True)
+        watcher.sentry_tried = datetime.now(UTC) if result == "failed" else None
+    return {**sentry.view(settings, db), "result": result}
 
 
 # --- Design der Web-App -----------------------------------------------------------------------------
