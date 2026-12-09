@@ -192,3 +192,17 @@ def test_pending_tip_only_until_the_limit_was_applied(settings):
     d = build_dashboard(sessions=[], live={"values": {}, "units": {}}, readings={**readings, "limit_applied": 80},
                         settings=s, meta={}, now=DEC)
     assert d["status"]["limit_hint"] is None
+
+
+def test_after_a_failure_the_watcher_waits_until_the_car_is_back(db):
+    import json
+    from datetime import timedelta
+
+    from app import carlimit
+    assert carlimit.due(None, db, DEC)
+    db.kv_set("vehicle_state", json.dumps({"charge_limit": 75}))               # Tiefgarage: kein Wachzustand
+    assert not carlimit.due(DEC, db, DEC + timedelta(hours=3))
+    assert carlimit.due(DEC, db, DEC + timedelta(hours=12))
+    db.kv_set("vehicle_state", json.dumps({"charge_limit": 75, "awake": True}))  # wieder da
+    assert not carlimit.due(DEC, db, DEC + timedelta(minutes=2))
+    assert carlimit.due(DEC, db, DEC + timedelta(minutes=5))

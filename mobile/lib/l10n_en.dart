@@ -1023,12 +1023,12 @@ const Map<String, String> english = {
       'Below the lower bound Ladecockpit says "Charge soon". In the display the charge limit set in the car takes precedence.',
   'Ladelimit auch im Auto setzen':
       'Also set the charge limit in the car',
-  'Über die Tesla-Integration in Home Assistant: beim Speichern und beim Wechsel der Jahreszeit. Die Tesla-App zeigt dann dasselbe Limit. Ein zwischendurch von Hand gewähltes Limit bleibt.':
-      'Through the Tesla integration in Home Assistant: when you save and when the season changes. The Tesla app then shows the same limit. A limit you set by hand in between stays.',
+  'Über die Tesla-Integration in Home Assistant: beim Speichern und beim Wechsel der Jahreszeit. Die Tesla-App zeigt dann dasselbe Limit. Ein zwischendurch von Hand gewähltes Limit bleibt. Steht das Auto ohne Empfang, holt Ladecockpit es nach, sobald es sich wieder meldet.':
+      'Through the Tesla integration in Home Assistant: when you save and when the season changes. The Tesla app then shows the same limit. A limit you set by hand in between stays. If the car has no reception, Ladecockpit catches up when it is back.',
   'Gespeichert. Ladelimit im Auto auf {0} % gesetzt':
       'Saved. Charge limit in the car set to {0} %',
-  'Gespeichert, aber das Auto war nicht erreichbar. Ladecockpit versucht es erneut.':
-      'Saved, but the car could not be reached. Ladecockpit will try again.',
+  'Gespeichert. Das Auto ist gerade nicht erreichbar; Ladecockpit setzt das Limit, sobald es sich wieder meldet.':
+      'Saved. The car cannot be reached right now; Ladecockpit sets the limit as soon as it is back.',
   'Ganzes Jahr':
       'All year',
   'Untergrenze':
