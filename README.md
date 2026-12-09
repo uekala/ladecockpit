@@ -152,6 +152,7 @@ cp .env.example .env
 | `STANDBY_ALERT_PCT` | `3` | Standverlust-Alarm ab so viel Prozent am Tag (bei der letzten Standzeit); `0` schaltet ab |
 | `SOC_TARGET`, `SOC_FLOOR` | `80`, `10` | Ladelimit und Untergrenze für die Prognose; das Ladelimit aus dem Auto hat Vorrang, wenn die Integration es liefert |
 | `SOC_TARGET_WINTER`, `SOC_FLOOR_WINTER`, `WINTER_MONTHS`, `SOC_TARGET_TO_CAR` | `80`, `20`, `11-3`, `1` | eigenes Ladefenster für den Winter (Standard November bis März, auch `12,1,2`); außerhalb gelten `SOC_TARGET`/`SOC_FLOOR` als Sommerfenster. Die Untergrenze steuert „Bald laden“, die Ladestopp-Prognose und die Warnung unterwegs. Steht im Auto ein anderes Ladelimit, zeigt Ladecockpit einen Hinweis. Mit `SOC_TARGET_TO_CAR=1` (oder dem Schalter im Dialog) setzt es das Limit über die Tesla-Integration von Home Assistant auch im Auto: beim Ändern und beim Jahreszeitwechsel, ein von Hand gewähltes Limit bleibt dazwischen stehen. Einfacher geht es in der App: ein Tipp auf das Ladefenster unter der Akkuanzeige öffnet den Dialog; dort gespeicherte Werte gehen vor diesen Variablen |
+| `SENTRY_AUTO`, `SENTRY_SAFE_ZONES` | `1`, `home, Arbeit` | Wächter-Modus je Ort: an sicheren Orten (Zonen von Home Assistant) aus, sonst an – über die Tesla-Integration von Home Assistant, einmal je Abstellen; von Hand Umgeschaltetes bleibt bis zum nächsten Abstellen. Einfacher in der App: Statistik → Akku-Verlust im Stand → *Wächter-Modus je Ort*; dort Gespeichertes geht vor diesen Variablen. Standard aus |
 
 Bei `HA_URL` die IP von Home Assistant eintragen, denn `.local`-Namen werden im Container oft nicht aufgelöst. Ohne `HA_URL` und `HA_TOKEN` bleiben die eigenständigen Tesla-Funktionen verfügbar; HA-spezifische Anzeigen und Live-Messwerte stehen dann nicht zur Verfügung. Alle Einstellungen stehen in [.env.example](.env.example).
 
@@ -330,7 +331,7 @@ Ladecockpit liest (ohne zusätzliche Tesla-Abfragen; geschrieben wird nur das La
 - **Reifendruck** (`vehicle_state_tpms_soft_warning_*`, `vehicle_state_tpms_pressure_*`): Warnt das Auto, gibt es oben in den Tipps einen Hinweis mit Reifen und Druck.
 - **Vorkonditionierung** (`climate_state_is_preconditioning`, `charge_state_battery_heater_on`, Klima-Entität, `climate_state_inside_temp`, `vehicle_state_is_user_present`, Status): Heizt das Auto im Stand den Akku vor oder klimatisiert es den Innenraum, steht im Cockpit z. B. „Akku und Innenraum werden vorkonditioniert · innen 15 → 21 °C“. Nur solange das Auto wach ist und in P steht.
 
-Navigation, Ladestrom und Vorkonditionierung erscheinen nur, solange der Stand höchstens 15 Minuten alt ist. Das Dashboard-JSON hat dafür `vehicle` und `status.target_source`. Knöpfe, Fenster, Sitzheizung, Hupe und Mediaplayer nutzt Ladecockpit bewusst nicht: Es schickt dem Auto keine Befehle.
+Navigation, Ladestrom und Vorkonditionierung erscheinen nur, solange der Stand höchstens 15 Minuten alt ist. Das Dashboard-JSON hat dafür `vehicle` und `status.target_source`. Knöpfe, Fenster, Sitzheizung, Hupe und Mediaplayer nutzt Ladecockpit bewusst nicht. Befehle ans Auto gibt es nur zwei, beide standardmäßig aus und nur über Home Assistant: das Ladelimit des Ladefensters (`SOC_TARGET_TO_CAR`) und den Wächter-Modus je Ort (`SENTRY_AUTO`).
 
 ### MultiPass
 

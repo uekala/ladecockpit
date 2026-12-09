@@ -1,3 +1,7 @@
+## 0.48.0 – 2026-12-09
+
+- Wächter-Modus je Ort: in der Weboberfläche unter „Akku-Verlust im Stand“ → „Wächter-Modus je Ort“ die Zonen von Home Assistant wählen, in denen der Wächter aus sein soll; überall sonst schaltet Ladecockpit ihn über die Tesla-Integration ein, einmal je Abstellen (standardmäßig aus). Ohne Empfang (Tiefgarage) holt es das Schalten nach, sobald das Auto sich meldet und noch dort steht.
+
 ## 0.47.0 – 2026-12-09
 
 - Reise-Knopf: In der Weboberfläche unter der Akkuanzeige *Reise: auf 100 % laden* antippen. Ladecockpit stellt das Ladelimit über die Tesla-Integration auf 100 % und nach der Abfahrt mit vollem Akku von selbst zurück (spätestens nach 3 Tagen ohne Abfahrt, oder mit *Reise beenden*). Ohne Empfang holt es beides nach, sobald das Auto sich meldet.
