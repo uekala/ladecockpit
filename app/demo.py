@@ -239,6 +239,10 @@ def build_demo(settings: Settings) -> dict:
                        "live": unplug.live(prof, soc=soc_now, charging=True, power=104.0, target=st["target"],
                                            floor=st["floor"], route=None, now=now)}
         d["insights"] = _unplug_insights(settings.lang, d["unplug"], settings.tz) + d["insights"]
+    if not d.get("drift"):
+        d["drift"] = {"days": 21, "distance": 812, "temp": 3.0, "actual": 26.8, "expected": 24.1, "more_pct": 11,
+                      "kwh_actual": 20.1, "kwh_expected": 18.1, "extra_cost_100": 0.84, "base_days": 96,
+                      "base_since": "2026-06-01", "flag": True}
     if not d.get("preheat"):
         d["preheat"] = preheat.demo()
     d["car"] = carimage.describe(carimage.normalize(None), settings.lang, auto=True)

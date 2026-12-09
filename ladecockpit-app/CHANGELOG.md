@@ -1,3 +1,7 @@
+## 0.51.0 – 2026-12-09
+
+- Mehrverbrauch ohne Grund: Tipp, wenn das Auto in den letzten drei Wochen mindestens 8 % mehr braucht, als die Außentemperatur erklärt (verglichen mit deinen eigenen Tagen bei gleicher Temperatur).
+
 ## 0.50.0 – 2026-12-09
 
 - Neuer Bereich *Hat sich das Vorheizen gelohnt?*: Schnellladungen bei Kälte mit und ohne vorgeheizten Akku im Vergleich, gesparte Minuten und Kosten des Heizens.

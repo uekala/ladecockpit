@@ -33,6 +33,7 @@ extension _DashboardStatistics on _DashboardPageState {
           ),
         if (health != null) _batteryHealthStats(health),
         if (climate != null) _temperatureStats(climate, data['insights']),
+        if (_map(data['drift']) != null) _driftStats(_map(data['drift'])!),
         if (seasons != null) _seasonStats(seasons, data['insights']),
         if (unplug != null) _unplugStats(unplug),
         if (preheat != null) _preheatStats(preheat),
@@ -260,6 +261,26 @@ extension _DashboardStatistics on _DashboardPageState {
         ],
       ],
       subtitle: tr('Wie sich dein Energieverbrauch abhängig von der Außentemperatur verändert.'));
+  }
+
+  /// Mehrverbrauch, den die Außentemperatur nicht erklärt (letzte Wochen gegen eigene Tage mit gleicher Temperatur).
+  Widget _driftStats(Map<String, dynamic> drift) {
+    final kwh = drift['kwh_actual'] is num;
+    String val(String k) => kwh ? '${_statNumber(drift['kwh_$k'])} kWh' : '${_statNumber(drift[k])} %';
+    final more = drift['more_pct'] is num ? drift['more_pct'] as num : 0;
+    final insights = _data?['insights'] is List ? (_data!['insights'] as List).whereType<Map>().toList() : <Map>[];
+    final tips = insights.where((i) => i['kind'] == 'drift').toList();
+    final tip = drift['flag'] == true && tips.isNotEmpty ? tips.first : null;
+    return _statisticsCard(tr('Mehr, als die Kälte erklärt?'), Icons.trending_up_rounded, [
+      _statisticsMetric(trf('Letzte {0} Tage', [drift['days']]), '${val('actual')} / 100 ${_statisticsUnit()}',
+        detail: trf('erwartet {0} · {1} % · im Schnitt {2} °C',
+          [val('expected'), '${more > 0 ? '+' : ''}${_statNumber(more, 0)}', _statNumber(drift['temp'], 0)]),
+        highlight: drift['flag'] == true),
+      if (tip != null) ...[
+        SizedBox(height: 8),
+        Text(tip['text']?.toString() ?? '', style: TextStyle(color: AppTheme.warning, fontSize: 12)),
+      ],
+    ], subtitle: trf('Erwartet aus deinen eigenen Tagen mit derselben Außentemperatur ({0} Tage davor).', [drift['base_days']]));
   }
 
   Widget _seasonStats(Map<String, dynamic> seasons, dynamic rawInsights) {
