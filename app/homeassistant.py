@@ -278,6 +278,19 @@ class HAClient:
             return False
         return r.status_code < 400
 
+    async def service_response(self, domain: str, service: str, data: dict) -> dict | None:
+        """Einen Dienst mit Antwort aufrufen (z. B. weather.get_forecasts); die service_response oder None."""
+        if not self._http:
+            return None
+        try:
+            r = await self._http.post(f"/api/services/{domain}/{service}?return_response", json=data)
+            if r.status_code >= 400:
+                return None
+            body = r.json()
+        except (httpx.HTTPError, ValueError):
+            return None
+        return body.get("service_response") if isinstance(body, dict) else None
+
     async def set_state(self, entity_id: str, state: str, attributes: dict) -> bool:
         """Eine eigene Entität anlegen oder aktualisieren (siehe entities.py)."""
         if not self._http:

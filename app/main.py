@@ -58,6 +58,7 @@ from .homeassistant import HAClient
 from .reports import MonthReporter
 from .sync import SyncService
 from .tesla import TeslaClient, TeslaError
+from .tomorrow import Forecast, TomorrowNotifier
 from .unplug import UnplugNotifier
 from .watcher import Watcher, car_stale_alert, car_stale_since
 
@@ -111,6 +112,7 @@ async def lifespan(_app: FastAPI):
         if ha.configured:
             tasks.append(asyncio.create_task(MonthReporter(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(StandbyAlerter(settings, db, ha, dashboard).run_forever()))
+            tasks.append(asyncio.create_task(TomorrowNotifier(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(UnplugNotifier(settings, db, ha, dashboard, _charging_now).run_forever()))
     log.info("Ladecockpit %s started (%s, language %s)", __version__,
              "demo mode" if settings.demo else "live", settings.lang)
@@ -202,6 +204,9 @@ async def healthz():
     return {"ok": True, "version": __version__, "mode": "demo" if settings.demo else "live"}
 
 
+_forecast = Forecast(settings, ha)
+
+
 def _charging_now() -> bool:
     state = ((watcher.latest or {}).get("raw") or {}).get("charging") or ""
     return state.strip().lower() == settings.charging_value.strip().lower()
@@ -244,6 +249,7 @@ async def _readings(now: datetime) -> dict:
                    for k in drain.STATES},
         "drain_sources": drain.load_sources(db.kv_get("drain_entities")),
         "power": db.readings_since("st_power", now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS)),
+        "forecast_temp": await _forecast.temp(now),
         "heater_long": db.readings_since(drain.READING["heater"], now - timedelta(days=365)),
         "shift": db.readings_since("st_shift", now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS)),
         "vehicle": carstate.view(carstate.load(db.kv_get("vehicle_state")), now),

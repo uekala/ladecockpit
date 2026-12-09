@@ -131,6 +131,15 @@ configuration:
   unplug_notify:
     name: Beim Schnellladen ans Abstecken erinnern
     description: Lädt das Auto am Schnelllader und hat es den Punkt erreicht, ab dem es deutlich langsamer lädt (oder mit Navigationsziel genug Akku für das Ziel), gibt es einmal je Ladung eine Benachrichtigung in Home Assistant und das Event ladecockpit_notice (kind unplug).
+  tomorrow_notify:
+    name: Abends melden, wenn der Akku morgen nicht reicht
+    description: Fällt der Akku mit deiner üblichen Strecke am nächsten Wochentag und der Temperaturvorhersage voraussichtlich unter die Untergrenze, gibt es einmal am Abend eine Benachrichtigung in Home Assistant und das Event ladecockpit_notice (kind tomorrow).
+  tomorrow_hour:
+    name: Uhrzeit dafür
+    description: Ab dieser Stunde (0–23, Standard 20) prüft Ladecockpit den nächsten Tag.
+  entity_weather:
+    name: Wetter-Entität für die Vorhersage
+    description: "Eine weather.-Entität, aus deren Tagesvorhersage die Temperatur für morgen kommt. Leer: die Entität für die Außentemperatur, wenn sie eine weather.-Entität ist, sonst der Durchschnitt der letzten 24 Stunden."
   charge_refresh_seconds:
     name: Beim Schnellladen abfragen alle (Sekunden)
     description: Die Tesla-Integration fragt das Auto nur alle 10 Minuten ab, daher kam das Ladeende spät an. Beim Schnellladen (ab 25 kW) bittet Ladecockpit Home Assistant so oft um eine Abfrage, höchstens 2 Stunden je Ladung. Jede Abfrage kostet bei Tesla etwa 0,002 $ (eine halbe Stunde am Supercharger bei 120 s etwa 0,03 $). 0 schaltet ab.
