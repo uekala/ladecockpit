@@ -323,6 +323,55 @@ extension _DashboardCockpit on _DashboardPageState {
     }
   }
 
+  /// Reise-Knopf: ein Tipp stellt das Ladelimit im Auto auf 100 %, nach der Abfahrt stellt der Server es
+  /// zurück (Ladelimit der Jahreszeit oder das von vorher). Läuft eine Reise, steht hier „Reise beenden“.
+  Widget _tripRow(Map<String, dynamic>? trip) {
+    final back = trip?['back'];
+    final ending = trip?['phase'] == 'ending';
+    final text = trip == null
+        ? tr('Reise: auf 100 % laden')
+        : ending
+            ? trf('Reise vorbei: wieder {0} %, sobald das Auto erreichbar ist', [back])
+            : trf('Reise: {0} %, nach der Abfahrt wieder {1} %', [trip['target'] ?? 100, back]);
+    return Row(
+      key: ValueKey('trip'),
+      children: [
+        Icon(Icons.luggage_outlined, size: 16,
+          color: trip == null ? AppTheme.textSecondary : AppTheme.accentTeal),
+        SizedBox(width: 8),
+        Expanded(child: Text(text, style: TextStyle(fontSize: 13, height: 1.3))),
+        if (!ending)
+          TextButton(
+            key: ValueKey(trip == null ? 'trip-start' : 'trip-stop'),
+            onPressed: () => _toggleTrip(start: trip == null),
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            child: Text(trip == null ? tr('Starten') : tr('Reise beenden')),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _toggleTrip({required bool start}) async {
+    try {
+      final result = await _client.trip(start: start);
+      if (!mounted) return;
+      final failed = result['car'] == 'failed';
+      final back = start ? (_map(result['trip']) ?? {})['back'] : result['back'];
+      final message = start
+          ? failed
+              ? tr('Das Auto ist gerade nicht erreichbar; Ladecockpit setzt 100 %, sobald es sich wieder meldet.')
+              : trf('Ladelimit im Auto auf 100 % gesetzt. Nach der Abfahrt wieder {0} %.', [back])
+          : failed
+              ? tr('Reise beendet. Das Auto ist gerade nicht erreichbar; Ladecockpit stellt das Limit zurück, sobald es sich wieder meldet.')
+              : trf('Reise beendet, Ladelimit wieder {0} %', [back]);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(error))));
+    }
+  }
+
   /// Blendet einen Tipp der Einrichtungsprüfung aus (ID null: zeigt die ausgeblendeten Tipps wieder) und lädt neu.
   Future<void> _hideHint(String? id) async {
     try {
@@ -662,6 +711,7 @@ extension _DashboardCockpit on _DashboardPageState {
     final target = data['target'] is num ? (data['target'] as num).round() : null;
     final season = data['season']?.toString();
     final window = _map(data['window']);
+    final trip = _map(data['trip']);
     final seasonTarget = data['season_target'] is num ? (data['season_target'] as num).round() : null;
     final socSource = data['soc_source']?.toString();
     final asOf = data['as_of']?.toString();
@@ -971,6 +1021,10 @@ extension _DashboardCockpit on _DashboardPageState {
                     style: TextStyle(fontSize: 13, height: 1.3))),
                 ],
               ),
+            ],
+            if (trip != null || data['trip_available'] == true) ...[
+              SizedBox(height: 11),
+              _tripRow(trip),
             ],
             if (charging == true && (rate != null || finish is String)) ...[
               SizedBox(height: 12),

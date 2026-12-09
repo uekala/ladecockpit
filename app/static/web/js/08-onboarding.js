@@ -92,7 +92,7 @@
           <span style="left:0">0</span><span style="left:${floor}%">${floor}</span><span style="left:${target}%">${target}</span><span style="left:100%">100 %</span>
         </div>
       </div>
-      <div class="stamp">${stamp}${windowButton(d, s, floor, target)}</div>
+      <div class="stamp">${stamp}${windowButton(d, s, floor, target)}${tripButton(s)}</div>
       ${carExtras(d)}
     </div>`;
   }

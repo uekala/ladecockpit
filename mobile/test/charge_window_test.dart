@@ -76,4 +76,55 @@ void main() {
     ]);
     expect(find.text('Gespeichert. Ladelimit im Auto auf 80 % gesetzt'), findsOneWidget);
   });
+
+  testWidgets('the trip button sets 100 % and can end the trip', (tester) async {
+    final data = jsonDecode(File('test/fixtures/dashboard_demo.json').readAsStringSync())
+        as Map<String, dynamic>;
+    final status = data['status'] as Map<String, dynamic>;
+    status['trip_available'] = true;
+    status['trip'] = null;
+    final calls = <String>[];
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final client = CockpitClient(
+      httpClient: MockClient((request) async {
+        if (request.url.path == '/api/trip') {
+          calls.add(request.method);
+          if (request.method == 'POST') {
+            status['trip'] = {'active': true, 'target': 100, 'back': 80, 'phase': 'charging'};
+            return http.Response(jsonEncode({'car': 'set', 'trip': status['trip']}), 200,
+                headers: {'content-type': 'application/json; charset=utf-8'});
+          }
+          status['trip'] = null;
+          return http.Response(jsonEncode({'car': 'set', 'back': 80, 'trip': null}), 200,
+              headers: {'content-type': 'application/json; charset=utf-8'});
+        }
+        return http.Response(jsonEncode(data), 200,
+            headers: {'content-type': 'application/json; charset=utf-8'});
+      }),
+      serverUrlProvider: () async => 'http://192.168.1.20:8077',
+      passwordProvider: () async => 'secret',
+    );
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.dark,
+      home: DashboardPage(client: client, updates: UpdateChecker(isAndroid: false)),
+    ));
+    await _settle(tester);
+
+    expect(find.text('Reise: auf 100 % laden'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('trip-start')));
+    await tester.tap(find.byKey(const ValueKey('trip-start')));
+    await _settle(tester);
+    expect(calls, ['POST']);
+    expect(find.text('Ladelimit im Auto auf 100 % gesetzt. Nach der Abfahrt wieder 80 %.'), findsOneWidget);
+    expect(find.text('Reise: 100 %, nach der Abfahrt wieder 80 %'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('trip-stop')));
+    await tester.tap(find.byKey(const ValueKey('trip-stop')));
+    await _settle(tester);
+    expect(calls, ['POST', 'DELETE']);
+    expect(find.text('Reise: auf 100 % laden'), findsOneWidget);
+  });
 }

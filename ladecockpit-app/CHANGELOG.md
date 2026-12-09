@@ -1,3 +1,7 @@
+## 0.47.0 – 2026-12-09
+
+- Reise-Knopf: In der Weboberfläche unter der Akkuanzeige *Reise: auf 100 % laden* antippen. Ladecockpit stellt das Ladelimit über die Tesla-Integration auf 100 % und nach der Abfahrt mit vollem Akku von selbst zurück (spätestens nach 3 Tagen ohne Abfahrt, oder mit *Reise beenden*). Ohne Empfang holt es beides nach, sobald das Auto sich meldet.
+
 ## 0.46.0 – 2026-12-09
 
 - Ladefenster nach Jahreszeit: in der Weboberfläche unter der Akkuanzeige auf das Ladefenster tippen und Untergrenze, Ladelimit und auf Wunsch ein Winterfenster einstellen. Alternativ die neuen Optionen „Untergrenze Akku im Winter“, „Ladelimit im Winter“ und „Wintermonate“ (Standard 11-3). Weicht das Ladelimit im Auto ab, gibt es einen Tipp. Mit „Ladelimit auch im Auto setzen“ stellt Ladecockpit es über die Tesla-Integration selbst um (standardmäßig aus).
