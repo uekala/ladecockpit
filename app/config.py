@@ -20,7 +20,7 @@ AUTH_TOKEN_URL_OPEN_SOURCE = "https://auth.tesla.com/oauth2/v3/token"
 # Nur, was gebraucht wird: Anmeldung, Refresh-Token und die Ladehistorie samt Rechnungen.
 # Tesla fasst Ladehistorie und Ladebefehle im selben Scope zusammen.
 # Bei Tesla ruft Ladecockpit nur lesende Endpunkte auf (siehe tesla.py) – es gibt keinen Code für Tesla-Befehle.
-# Die einzige Ausnahme vom Nur-Lesen läuft über Home Assistant und ist standardmäßig aus: carlimit.py.
+# Die Ausnahmen vom Nur-Lesen laufen über Home Assistant und sind standardmäßig aus: carlimit.py, sentry.py.
 SCOPES = "openid offline_access vehicle_charging_cmds"
 
 DEFAULT_LOCALES = {"de": "de-DE", "en": "en-US"}
@@ -286,6 +286,10 @@ class Settings:
     # Meldet sich das Auto nicht (Tiefgarage ohne Empfang), ist das erst nach so vielen Stunden ein Problem
     # mit Benachrichtigung; bis dahin zeigt Ladecockpit ruhig den letzten Stand. 0 = nie melden.
     car_offline_alert_h: float = 24.0
+    # Wächter-Modus je Ort über Home Assistant schalten: an sicheren Orten (Zonen von HA) aus, sonst an.
+    # In der App einstellbar (sentry.py); die Variablen sind nur der Startwert.
+    sentry_auto: bool = False
+    sentry_safe_zones: str = "home"
     # Nur für die Entwicklung: die App auf einen Mock-Server zeigen lassen
     api_base_override: str = ""
     token_url_override: str = ""
@@ -443,6 +447,8 @@ def load() -> Settings:
         winter_months=_env("WINTER_MONTHS", "11-3"),
         limit_to_car=_bool("SOC_TARGET_TO_CAR", False),
         car_offline_alert_h=max(0.0, _float("CAR_OFFLINE_ALERT_H", 24.0) or 0.0),
+        sentry_auto=_bool("SENTRY_AUTO", False),
+        sentry_safe_zones=_env("SENTRY_SAFE_ZONES", "home"),
         sync_interval_h=_float("SYNC_INTERVAL_H", 6) or 6,
         burst_interval_min=_float("BURST_INTERVAL_MIN", 10) or 10,
         burst_duration_min=_float("BURST_DURATION_MIN", 180) or 180,

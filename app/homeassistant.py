@@ -103,6 +103,26 @@ class HAClient:
             return None
         return r.json()
 
+    async def zones(self) -> list[dict]:
+        """Die Zonen von Home Assistant: [{"id": "zone.home", "name": "Home"}, …] – für den Wächter-Modus."""
+        if not self._http:
+            return []
+        try:
+            r = await self._http.get("/api/states")
+        except httpx.HTTPError:
+            return []
+        if r.status_code >= 400:
+            return []
+        out = []
+        for item in r.json() or []:
+            eid = str(item.get("entity_id") or "")
+            if eid.startswith("zone."):
+                attrs = item.get("attributes") or {}
+                if attrs.get("passive"):
+                    continue          # passive Zonen setzen den Tracker nicht
+                out.append({"id": eid, "name": str(attrs.get("friendly_name") or eid.removeprefix("zone."))})
+        return sorted(out, key=lambda z: (z["id"] != "zone.home", z["name"].casefold()))
+
     async def live(self) -> dict:
         """Current values of all configured entities."""
         roles = self.entities()
