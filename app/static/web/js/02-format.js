@@ -2,6 +2,11 @@
   const locale = () => state.data?.locale || (lang() === "de" ? "de-DE" : "en-US");
   const nfCache = {};
   const nf = (d) => (nfCache[locale() + d] ||= new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }));
+  // Ladefenster unter der Akkuanzeige, mit Jahreszeit, wenn ein Winterfenster eingestellt ist.
+  const windowLabel = (s, a, b) => {
+    const base = T(s.target_source === "car" ? "windowTextCar" : "windowText", { a, b });
+    return s.season ? `${T(s.season === "winter" ? "quarterWinter" : "quarterSummer")}: ${base}` : base;
+  };
   const num = (v, d = 1) => (v == null || Number.isNaN(v) ? "–" : nf(d).format(v));
   const cfCache = {};
   const money = (v, d = 2) => {

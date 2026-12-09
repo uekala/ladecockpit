@@ -1015,6 +1015,44 @@ const Map<String, String> english = {
       '1 phase',
   'Ladelimit {0} % (Auto)':
       'Charge limit {0} % (car)',
+  'Ladefenster':
+      'Charge window',
+  'Ladefenster ändern':
+      'Change the charge window',
+  'Unter der Untergrenze meldet Ladecockpit „Bald laden“. In der Anzeige hat das im Auto eingestellte Ladelimit Vorrang.':
+      'Below the lower bound Ladecockpit says "Charge soon". In the display the charge limit set in the car takes precedence.',
+  'Ladelimit auch im Auto setzen':
+      'Also set the charge limit in the car',
+  'Über die Tesla-Integration in Home Assistant: beim Speichern und beim Wechsel der Jahreszeit. Die Tesla-App zeigt dann dasselbe Limit. Ein zwischendurch von Hand gewähltes Limit bleibt. Steht das Auto ohne Empfang, holt Ladecockpit es nach, sobald es sich wieder meldet.':
+      'Through the Tesla integration in Home Assistant: when you save and when the season changes. The Tesla app then shows the same limit. A limit you set by hand in between stays. If the car has no reception, Ladecockpit catches up when it is back.',
+  'Gespeichert. Ladelimit im Auto auf {0} % gesetzt':
+      'Saved. Charge limit in the car set to {0} %',
+  'Gespeichert. Das Auto ist gerade nicht erreichbar; Ladecockpit setzt das Limit, sobald es sich wieder meldet.':
+      'Saved. The car cannot be reached right now; Ladecockpit sets the limit as soon as it is back.',
+  'Ganzes Jahr':
+      'All year',
+  'Untergrenze':
+      'Lower bound',
+  'Im Winter ein anderes Fenster':
+      'A different window in winter',
+  'Winter':
+      'Winter',
+  'Sommer':
+      'Summer',
+  'Winter von':
+      'Winter from',
+  'Winter bis':
+      'Winter until',
+  'Ladefenster gespeichert':
+      'Charge window saved',
+  'Der Server kann das Ladefenster noch nicht speichern. Bitte Ladecockpit aktualisieren.':
+      'The server cannot save the charge window yet. Please update Ladecockpit.',
+  'Ladefenster konnte nicht gespeichert werden (HTTP {0}).':
+      'Could not save the charge window (HTTP {0}).',
+  'Winter {0}–{1} %':
+      'Winter {0}–{1} %',
+  'Sommer {0}–{1} %':
+      'Summer {0}–{1} %',
   'TESLA-DEVELOPER-APP':
       'TESLA DEVELOPER APP',
   'Client ID':

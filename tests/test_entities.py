@@ -66,6 +66,8 @@ def test_problem_when_home_assistant_has_no_car_values(settings):
     d["tz"] = "Europe/Berlin"
     d["setup"] = {**d.get("setup", {}), "missing_entities": [], "tesla_configured": False}
     d["sync"] = {**d.get("sync", {}), "problem": None, "car_stale_since": "2026-12-03T20:05:00+00:00"}
+    assert build_states(d, "de")["binary_sensor.ladecockpit_problem"][0] == "off"   # noch kein Problem: ohne Empfang
+    d["sync"]["car_stale_alert"] = True
     state, attrs = build_states(d, "de")["binary_sensor.ladecockpit_problem"]
     assert state == "on" and attrs["kind"] == "car_stale"
     assert "03.12. 21:05" in attrs["message"] and "Tesla-Integration" in attrs["message"]

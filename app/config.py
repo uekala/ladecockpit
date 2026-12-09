@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -19,7 +19,8 @@ AUTH_TOKEN_URL_OPEN_SOURCE = "https://auth.tesla.com/oauth2/v3/token"
 
 # Nur, was gebraucht wird: Anmeldung, Refresh-Token und die Ladehistorie samt Rechnungen.
 # Tesla fasst Ladehistorie und Ladebefehle im selben Scope zusammen.
-# Ladecockpit ruft nur lesende Endpunkte auf (siehe tesla.py) – es gibt keinen Code für Befehle.
+# Bei Tesla ruft Ladecockpit nur lesende Endpunkte auf (siehe tesla.py) – es gibt keinen Code für Tesla-Befehle.
+# Die einzige Ausnahme vom Nur-Lesen läuft über Home Assistant und ist standardmäßig aus: carlimit.py.
 SCOPES = "openid offline_access vehicle_charging_cmds"
 
 DEFAULT_LOCALES = {"de": "de-DE", "en": "en-US"}
@@ -58,6 +59,7 @@ ADDON_OPTION_MAP = {
     "fuel_price_daily": "FUEL_PRICE_DAILY",
     "month_report": "MONTH_REPORT",
     "standby_alert": "STANDBY_ALERT_PCT",
+    "car_offline_alert_hours": "CAR_OFFLINE_ALERT_H",
     "charge_refresh_seconds": "CHARGE_REFRESH_SECONDS",
     "multipass_min_price": "MULTIPASS_MIN_PRICE",
     "operator_lookup": "OPERATOR_LOOKUP",
@@ -69,6 +71,10 @@ ADDON_OPTION_MAP = {
     "entity_home_price": "HA_ENT_HOME_PRICE",
     "soc_floor": "SOC_FLOOR",
     "soc_target": "SOC_TARGET",
+    "soc_floor_winter": "SOC_FLOOR_WINTER",
+    "soc_target_winter": "SOC_TARGET_WINTER",
+    "winter_months": "WINTER_MONTHS",
+    "soc_target_to_car": "SOC_TARGET_TO_CAR",
     "notify_problems": "NOTIFY_PROBLEMS",
     "publish_entities": "PUBLISH_ENTITIES",
     "sync_interval_hours": "SYNC_INTERVAL_H",
@@ -143,6 +149,38 @@ def _int(name: str, default: int) -> int:
         return int(float(_env(name, str(default))))
     except ValueError:
         return default
+
+
+def _opt_int(name: str) -> int | None:
+    raw = _env(name)
+    if raw == "":
+        return None
+    try:
+        return int(float(raw.replace(",", ".")))
+    except ValueError:
+        return None
+
+
+def parse_months(text: str) -> frozenset[int]:
+    """Monate aus "11-3" (November bis März, über den Jahreswechsel), "12,1,2" oder "11-12,1-3".
+    Unlesbares ergibt eine leere Menge."""
+    months: set[int] = set()
+    for part in (text or "").replace(";", ",").split(","):
+        a, sep, b = part.strip().partition("-")
+        try:
+            start = int(a)
+            end = int(b) if sep else start
+        except ValueError:
+            continue
+        if not (1 <= start <= 12 and 1 <= end <= 12):
+            continue
+        m = start
+        while True:
+            months.add(m)
+            if m == end:
+                break
+            m = m % 12 + 1
+    return frozenset(months)
 
 
 @dataclass(frozen=True)
@@ -229,6 +267,15 @@ class Settings:
     imap_folder: str = "INBOX"
     mailbox_interval_min: float = 30
     mailbox_days: int = 120
+    # Ladefenster im Winter (None = wie das ganze Jahr: soc_floor/soc_target) und welche Monate Winter sind
+    soc_floor_winter: int | None = None
+    soc_target_winter: int | None = None
+    winter_months: str = "11-3"
+    # Das Ladelimit des Fensters über Home Assistant auch im Auto setzen (beim Ändern und beim Jahreszeitwechsel)
+    limit_to_car: bool = False
+    # Meldet sich das Auto nicht (Tiefgarage ohne Empfang), ist das erst nach so vielen Stunden ein Problem
+    # mit Benachrichtigung; bis dahin zeigt Ladecockpit ruhig den letzten Stand. 0 = nie melden.
+    car_offline_alert_h: float = 24.0
     # Nur für die Entwicklung: die App auf einen Mock-Server zeigen lassen
     api_base_override: str = ""
     token_url_override: str = ""
@@ -241,6 +288,23 @@ class Settings:
             if key.strip() and entity.strip():
                 out[key.strip()] = entity.strip()
         return out
+
+    @property
+    def seasonal(self) -> bool:
+        """Ein eigenes Ladefenster für den Winter ist eingestellt."""
+        return (self.soc_floor_winter is not None or self.soc_target_winter is not None) \
+            and bool(parse_months(self.winter_months))
+
+    def charge_window(self, when) -> tuple[int, int, str | None]:
+        """Untergrenze, Ladelimit und Jahreszeit ("winter"/"summer", ohne Wintereinstellung None)
+        für einen Zeitpunkt in der Zeitzone der Einstellungen."""
+        if not self.seasonal:
+            return self.soc_floor, self.soc_target, None
+        if when.astimezone(self.tz).month in parse_months(self.winter_months):
+            floor = self.soc_floor_winter if self.soc_floor_winter is not None else self.soc_floor
+            target = self.soc_target_winter if self.soc_target_winter is not None else self.soc_target
+            return floor, target, "winter"
+        return self.soc_floor, self.soc_target, "summer"
 
     @property
     def fleet_base(self) -> str:
@@ -268,6 +332,52 @@ class Settings:
     @property
     def demo(self) -> bool:
         return self.force_demo or not (self.tesla_configured or self.ha_configured)
+
+
+WINDOW_KEY = "charge_window"   # das in der App gespeicherte Ladefenster in der Datenbank (kv)
+
+
+def window_values(settings: Settings) -> dict:
+    """Das Ladefenster, wie es die Apps zum Bearbeiten zeigen."""
+    return {"floor": settings.soc_floor, "target": settings.soc_target,
+            "floor_winter": settings.soc_floor_winter, "target_winter": settings.soc_target_winter,
+            "winter_months": settings.winter_months, "to_car": settings.limit_to_car}
+
+
+def clean_window(raw: dict) -> dict:
+    """Ein in der App eingegebenes Ladefenster prüfen: Untergrenze 0–50 %, Ladelimit 50–100 %,
+    Winter ganz oder gar nicht. Wirft ValueError mit einem Satz für die Antwort."""
+    def pct(key: str, low: int, high: int) -> int:
+        value = raw.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
+            raise ValueError(f"{key} must be between {low} and {high}.")
+        return int(value)
+
+    out = {"floor": pct("floor", 0, 50), "target": pct("target", 50, 100),
+           "floor_winter": None, "target_winter": None, "winter_months": "11-3"}
+    if raw.get("floor_winter") is not None or raw.get("target_winter") is not None:
+        out["floor_winter"] = pct("floor_winter", 0, 50)
+        out["target_winter"] = pct("target_winter", 50, 100)
+    months = str(raw.get("winter_months") or "11-3").strip()
+    if len(months) > 40 or not parse_months(months) or len(parse_months(months)) == 12:
+        raise ValueError("winter_months must name some months, e.g. 11-3.")
+    out["winter_months"] = months
+    out["to_car"] = raw.get("to_car") is True
+    return out
+
+
+def with_window(settings: Settings, saved: str | None) -> Settings:
+    """Die Einstellungen mit dem in der App gespeicherten Ladefenster (JSON); es geht vor den
+    Umgebungsvariablen. Unlesbares wird übergangen."""
+    if not saved:
+        return settings
+    try:
+        w = clean_window(json.loads(saved))
+    except (ValueError, TypeError):
+        return settings
+    return replace(settings, soc_floor=w["floor"], soc_target=w["target"], soc_floor_winter=w["floor_winter"],
+                   soc_target_winter=w["target_winter"], winter_months=w["winter_months"],
+                   limit_to_car=w["to_car"])
 
 
 def load() -> Settings:
@@ -318,6 +428,11 @@ def load() -> Settings:
         ent_home_price=_env("HA_ENT_HOME_PRICE"),
         soc_floor=_int("SOC_FLOOR", 10),
         soc_target=_int("SOC_TARGET", 80),
+        soc_floor_winter=_opt_int("SOC_FLOOR_WINTER"),
+        soc_target_winter=_opt_int("SOC_TARGET_WINTER"),
+        winter_months=_env("WINTER_MONTHS", "11-3"),
+        limit_to_car=_bool("SOC_TARGET_TO_CAR", False),
+        car_offline_alert_h=max(0.0, _float("CAR_OFFLINE_ALERT_H", 24.0) or 0.0),
         sync_interval_h=_float("SYNC_INTERVAL_H", 6) or 6,
         burst_interval_min=_float("BURST_INTERVAL_MIN", 10) or 10,
         burst_duration_min=_float("BURST_DURATION_MIN", 180) or 180,

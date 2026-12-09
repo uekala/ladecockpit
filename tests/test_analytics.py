@@ -470,3 +470,21 @@ def test_last_30_days_and_stuck_integration_tip(settings):
     last_30 = d["month"]["last_30"]
     assert last_30["distance"] == 290 and last_30["kwh_per_100"] == round(60 / 290 * 100, 1)
     assert d["insights"][0]["kind"] == "car_stale" and "03.12. 09:05" in d["insights"][0]["text"]
+
+
+def test_car_without_reception_gets_a_calm_tip_with_an_estimated_battery(settings, monkeypatch):
+    from app import stats
+    now = datetime(2026, 12, 9, 8, tzinfo=UTC)
+    monkeypatch.setattr(stats, "standby", lambda **kw: {"pct_day": 1.0, "kwh_month": 20, "cost_month": None})
+    readings = {"soc": [], "soc_last": (now - timedelta(days=4), 22.0), "range_last": None}
+    s = dataclasses.replace(settings, lang="de", soc_floor=20)
+    calm = {"sync": {"car_stale_since": "2026-12-05T08:00:00+00:00", "car_stale_alert": False}}
+    d = build_dashboard(sessions=[], live={"values": {}, "units": {}}, readings=readings, settings=s, meta=calm, now=now)
+    tip = d["insights"][0]
+    assert tip["kind"] == "car_stale" and tip["calm"] is True
+    assert "vermutlich steht es ohne Empfang" in tip["text"] and "Tesla-Integration" not in tip["text"]
+    assert "Zuletzt 22 %" in tip["text"] and "jetzt etwa 18 %" in tip["text"] and "bald laden" in tip["text"]
+    assert d["status"]["soc_estimate"] == 18 and d["status"]["offline_since"] == "2026-12-05T08:00:00+00:00"
+    alarm = {"sync": {**calm["sync"], "car_stale_alert": True}}
+    d = build_dashboard(sessions=[], live={"values": {}, "units": {}}, readings=readings, settings=s, meta=alarm, now=now)
+    assert d["insights"][0]["calm"] is False and "Tesla-Integration" in d["insights"][0]["text"]

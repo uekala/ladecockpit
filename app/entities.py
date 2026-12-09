@@ -163,6 +163,7 @@ def build_states(d: dict, lang: str) -> dict[str, tuple[str, dict]]:
         "state_class": "measurement", "range": _round(st.get("range"), 0), "distance_unit": unit,
         "last_known": last_known, "as_of": st.get("as_of") if last_known else None,
         "target": st.get("target"),
+        "battery_floor": st.get("floor"), "season": st.get("season"), "season_target": st.get("season_target"),
         "range_at_100": (d.get("battery_health") or {}).get("range_at_100"),
         "range_at_100_change_pct": (d.get("battery_health") or {}).get("change_pct"),
     })
@@ -307,7 +308,8 @@ def build_states(d: dict, lang: str) -> dict[str, tuple[str, dict]]:
         kind = "not_connected"
     if not kind and setup.get("missing_entities"):
         kind = "entities"
-    if not kind and sync.get("car_stale_since"):
+    # Ein Auto ohne Empfang ist erst nach CAR_OFFLINE_ALERT_H ein Problem (siehe watcher.car_stale_alert).
+    if not kind and sync.get("car_stale_since") and sync.get("car_stale_alert"):
         kind = "car_stale"
     detail = {
         "auth": i18n.t(lang, "problem_auth"),

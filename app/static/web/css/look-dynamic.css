@@ -528,11 +528,13 @@ td.n { font-stretch: 105%; }
 .dyn-battery { display: contents; }
 .dyn-battery .ring { grid-column: 2; grid-row: 1 / span 3; align-self: center; justify-self: center; }
 .dyn-battery .charge-facts { grid-column: 1; grid-row: 2; }
-.dyn-battery .stamp { grid-column: 1; grid-row: 3; }
+.dyn-battery .stamps { grid-column: 1; grid-row: 3; display: grid; gap: 6px; }
+/* Dialoge brauchen einen deckenden Grund, die Karten sind hier durchscheinend */
+dialog.op-dialog { background: #0b111d; }
 .hero:not(:has(.car-panel)) .dyn-battery .ring { grid-column: 1 / -1; }
 @media (max-width: 760px) {
   .hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding: 18px 16px; border-radius: 22px; }
-  .hero > .car-panel, .dyn-battery .ring, .dyn-battery .charge-facts, .dyn-battery .stamp { grid-column: 1 / -1; grid-row: auto; }
+  .hero > .car-panel, .dyn-battery .ring, .dyn-battery .charge-facts, .dyn-battery .stamps { grid-column: 1 / -1; grid-row: auto; }
   .dyn-battery .charge-facts, .dyn-battery .stamp { justify-content: center; text-align: center; }
 }
 .ring { position: relative; width: min(100%, 320px); max-width: 100%; aspect-ratio: 1; }

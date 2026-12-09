@@ -28,8 +28,10 @@ from . import (
     analytics,
     backup,
     carimage,
+    carlimit,
     carstate,
     checks,
+    config,
     curve,
     demo,
     drain,
@@ -55,7 +57,7 @@ from .homeassistant import HAClient
 from .reports import MonthReporter
 from .sync import SyncService
 from .tesla import TeslaClient, TeslaError
-from .watcher import Watcher, car_stale_since
+from .watcher import Watcher, car_stale_alert, car_stale_since
 
 networks.configure(settings.multipass_min_price, settings.site_operators)
 
@@ -236,6 +238,7 @@ async def _readings(now: datetime) -> dict:
         "power": db.readings_since("st_power", now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS)),
         "shift": db.readings_since("st_shift", now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS)),
         "vehicle": carstate.view(carstate.load(db.kv_get("vehicle_state")), now),
+        "limit_applied": carlimit.applied(db),
     }
     if len(soc) < 3 and settings.ent_soc:
         # Neuinstallation: für die Prognose auf den eigenen Verlauf von Home Assistant zurückgreifen.
@@ -273,7 +276,7 @@ def _when(iso: str | None) -> str:
 async def dashboard():
     if settings.demo:
         years = yearpdf.years(demo.demo_sessions(settings, datetime.now(UTC)), settings.tz)
-        return {**demo.build_demo(settings), "car": _car(), "look": _look(), "years": years}
+        return {**demo.build_demo(_with_window()), "car": _car(), "look": _look(), "years": years}
     now = datetime.now(UTC)
     live = await _live() if ha.configured else {"available": False, "values": {}, "units": {}}
     meta = {
@@ -296,7 +299,8 @@ async def dashboard():
         "sync": {"last": sync.last_sync, "next": sync.next_sync,
                  "error": sync.last_error, "burst": sync.bursting,
                  "problem": db.kv_get("problem_kind"),
-                 "car_stale_since": _iso(car_stale_since(db, now))},
+                 "car_stale_since": _iso(car_stale_since(db, now)),
+                 "car_stale_alert": car_stale_alert(db, settings, now)},
         "api_calls": db.calls_this_month(),
         "mailbox": inbox.status(),
     }
@@ -309,11 +313,56 @@ async def dashboard():
         "when": _when(sync.last_sync), "car_when": _when(car_last[0].isoformat()) if car_last else None},
         hidden=_hidden_hints())
     d = build_dashboard(sessions=sessions, live=live, readings=await _readings(now),
-                        settings=settings, meta=meta, now=now)
+                        settings=_with_window(), meta=meta, now=now)
+    # Der Schalter „Ladelimit auch im Auto setzen“ erscheint nur, wenn Home Assistant die Entität hat.
+    if (d.get("status") or {}).get("window"):
+        d["status"]["window"]["car_available"] = bool(ha.configured and carlimit.entity(db))
     d["car"] = _car(sessions)
     d["look"] = _look()
     d["years"] = yearpdf.years(sessions, settings.tz)
     return d
+
+
+# --- Ladefenster (Untergrenze und Ladelimit, im Winter optional anders) --------------------------------
+_WINDOW_KEY = config.WINDOW_KEY
+
+
+def _with_window():
+    """Die Einstellungen mit dem in der App gespeicherten Ladefenster; es geht vor SOC_FLOOR und Co."""
+    return config.with_window(settings, db.kv_get(_WINDOW_KEY))
+
+
+class WindowIn(BaseModel):
+    floor: int
+    target: int
+    floor_winter: int | None = None
+    target_winter: int | None = None
+    winter_months: str | None = None
+    to_car: bool = False
+
+
+@app.put("/api/charge-window")
+async def charge_window_save(body: WindowIn):
+    """Das Ladefenster in der App einstellen. Ohne Winterwerte gilt ein Fenster fürs ganze Jahr.
+    Mit ``to_car`` setzt Ladecockpit das Ladelimit der Jahreszeit über Home Assistant auch im Auto;
+    ``car`` in der Antwort sagt, was daraus wurde (siehe carlimit.apply)."""
+    try:
+        window = config.clean_window(body.model_dump())
+    except ValueError as err:
+        raise HTTPException(400, str(err)) from err
+    db.kv_set(_WINDOW_KEY, json.dumps(window))
+    car = "off"
+    if window["to_car"] and not settings.demo:
+        car = await carlimit.apply(settings, db, ha, datetime.now(UTC), force=True)
+        watcher.limit_tried = datetime.now(UTC) if car == "failed" else None
+    return {**window, "car": car, "car_target": _with_window().charge_window(datetime.now(UTC))[1]}
+
+
+@app.delete("/api/charge-window")
+async def charge_window_reset():
+    """Zurück zu den Werten aus den Einstellungen des Servers (SOC_FLOOR, SOC_TARGET, …)."""
+    db.kv_set(_WINDOW_KEY, "")
+    return config.window_values(settings)
 
 
 # --- Design der Web-App -----------------------------------------------------------------------------

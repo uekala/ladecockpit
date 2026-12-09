@@ -17,7 +17,7 @@ import json
 import logging
 from datetime import UTC, datetime, timedelta
 
-from . import carstate, curve, drain, i18n
+from . import carlimit, carstate, curve, drain, i18n
 from .config import Settings
 from .db import DB
 from .homeassistant import INVALID_STATES, HAClient, as_float
@@ -52,8 +52,10 @@ BACKFILL_MIN_DELTA = 1.0
 BACKFILL_MAX_GAPS = 30
 # Wie oft das Entitätsregister nach Wächter, Klima usw. durchsucht wird (neu aktivierte Entitäten).
 DRAIN_DISCOVER_EVERY = timedelta(hours=1)
-# Liefert HA so lange für Akku, Reichweite und Kilometerstand nur „unbekannt“, hängt meist die
-# Tesla-Integration. Ein schlafendes Auto behält seine letzten Werte.
+# Liefert HA für Akku, Reichweite und Kilometerstand nur „unbekannt“, ist das Auto für Tesla nicht
+# erreichbar: meist steht es ohne Empfang (Tiefgarage), seltener hängt die Tesla-Integration. Ein
+# schlafendes Auto behält seine letzten Werte. Nach STALE_AFTER zeigt Ladecockpit das ruhig an (letzter
+# Stand, geschätzter Akku); ein Problem mit Benachrichtigung wird es erst nach CAR_OFFLINE_ALERT_H.
 STALE_ROLES = ("soc", "range", "odometer")
 STALE_AFTER = timedelta(hours=2)
 STALE_KEY = "car_stale_since"
@@ -68,6 +70,13 @@ def car_stale_since(db: DB, now: datetime) -> datetime | None:
         return None
     start = datetime.fromisoformat(since)
     return start if now - start >= STALE_AFTER else None
+
+
+def car_stale_alert(db: DB, settings: Settings, now: datetime) -> bool:
+    """Das Auto meldet sich schon so lange nicht, dass es ein Problem ist (CAR_OFFLINE_ALERT_H, 0 = nie)."""
+    since = car_stale_since(db, now)
+    hours = settings.car_offline_alert_h
+    return bool(since and hours > 0 and now - since >= max(STALE_AFTER, timedelta(hours=hours)))
 
 
 def _local(ts: datetime, settings: Settings) -> str:
@@ -86,6 +95,7 @@ class Watcher:
         self._last_discover: datetime | None = None
         self._refresh_started: datetime | None = None
         self._last_refresh: datetime | None = None
+        self.limit_tried: datetime | None = None   # letzter Fehlschlag beim Setzen des Ladelimits
 
     async def run_forever(self) -> None:
         try:
@@ -145,6 +155,14 @@ class Watcher:
             await self._refresh_while_charging(live, now)
         except Exception:
             log.exception("Asking Home Assistant to refresh the car failed")
+        try:
+            # Jahreszeitwechsel oder ein neues Ladefenster: das Limit auch im Auto setzen, wenn gewünscht.
+            # Steht es ohne Empfang, wartet Ladecockpit, bis es sich wieder meldet.
+            if carlimit.due(self.limit_tried, self.db, now):
+                failed = await carlimit.apply(self.s, self.db, self.ha, now) == "failed"
+                self.limit_tried = now if failed else None
+        except Exception:
+            log.exception("Setting the charge limit of the car failed")
         self._track_home(values, live.get("units", {}), now)
 
         if self._last_prune is None or now - self._last_prune > timedelta(days=1):
@@ -174,7 +192,7 @@ class Watcher:
         return added
 
     async def _track_stale(self, raw: dict, now: datetime) -> None:
-        """Merken, seit wann HA vom Auto nur „unbekannt“ liefert; nach STALE_AFTER einmal benachrichtigen."""
+        """Merken, seit wann HA vom Auto nur „unbekannt“ liefert; nach CAR_OFFLINE_ALERT_H einmal benachrichtigen."""
         present = [raw[r] for r in STALE_ROLES if r in raw]
         if not present:
             return
@@ -194,7 +212,7 @@ class Watcher:
             self.db.kv_set(STALE_KEY, now.isoformat(timespec="seconds"))
             return
         start = datetime.fromisoformat(since)
-        if now - start < STALE_AFTER or self.db.kv_get(STALE_NOTIFIED_KEY):
+        if not car_stale_alert(self.db, self.s, now) or self.db.kv_get(STALE_NOTIFIED_KEY):
             return
         self.db.kv_set(STALE_NOTIFIED_KEY, "1")
         log.warning("Home Assistant has had no values from the car since %s", since)
