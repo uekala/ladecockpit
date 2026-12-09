@@ -1181,4 +1181,28 @@ const Map<String, String> english = {
       'Tesla sent an unexpected answer. Please try again later.',
   'Das hat nicht geklappt. Bitte erneut versuchen oder neu bei Tesla anmelden.':
       'That did not work. Please try again or sign in to Tesla again.',
+  'Reise: auf 100 % laden':
+      'Trip: charge to 100 %',
+  'Reise vorbei: wieder {0} %, sobald das Auto erreichbar ist':
+      'Trip over: back to {0} % as soon as the car can be reached',
+  'Reise: {0} %, nach der Abfahrt wieder {1} %':
+      'Trip: {0} %, back to {1} % after setting off',
+  'Reise beenden':
+      'End trip',
+  'Das Auto ist gerade nicht erreichbar; Ladecockpit setzt 100 %, sobald es sich wieder meldet.':
+      'The car cannot be reached right now; Ladecockpit sets 100 % as soon as it is back.',
+  'Ladelimit im Auto auf 100 % gesetzt. Nach der Abfahrt wieder {0} %.':
+      'Charge limit in the car set to 100 %. Back to {0} % after setting off.',
+  'Reise beendet. Das Auto ist gerade nicht erreichbar; Ladecockpit stellt das Limit zurück, sobald es sich wieder meldet.':
+      'Trip ended. The car cannot be reached right now; Ladecockpit sets the limit back as soon as it is back.',
+  'Reise beendet, Ladelimit wieder {0} %':
+      'Trip ended, charge limit back to {0} %',
+  'Der Server kennt den Reise-Knopf noch nicht. Bitte Ladecockpit aktualisieren.':
+      'The server does not know the trip button yet. Please update Ladecockpit.',
+  'Home Assistant hat keine Ladelimit-Entität der Tesla-Integration.':
+      'Home Assistant has no charge limit entity of the Tesla integration.',
+  'Reise: hat nicht geklappt (HTTP {0}).':
+      'Trip: did not work (HTTP {0}).',
+  'Starten':
+      'Start',
 };

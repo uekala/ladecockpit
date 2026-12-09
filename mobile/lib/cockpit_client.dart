@@ -277,6 +277,29 @@ class CockpitClient {
     return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
   }
 
+  /// Reise-Knopf: `start` stellt das Ladelimit im Auto auf 100 %, sonst endet die Reise und das Limit geht
+  /// zurück. Die Antwort sagt unter `car`, was daraus wurde (set, unchanged, failed, none).
+  Future<Map<String, dynamic>> trip({required bool start}) async {
+    final uri = await _endpoint('/api/trip');
+    final headers = {...await _headers(json: true), 'Content-Type': 'application/json'};
+    final response = await (start ? _http.post(uri, headers: headers) : _http.delete(uri, headers: headers))
+        .timeout(Duration(seconds: 60));
+    if (response.statusCode == 401) {
+      throw CockpitException(tr('Anmeldung fehlgeschlagen. Bitte App-Passwort prüfen.'));
+    }
+    if (response.statusCode == 404 || response.statusCode == 405) {
+      throw CockpitException(tr('Der Server kennt den Reise-Knopf noch nicht. Bitte Ladecockpit aktualisieren.'));
+    }
+    if (response.statusCode == 409) {
+      throw CockpitException(tr('Home Assistant hat keine Ladelimit-Entität der Tesla-Integration.'));
+    }
+    if (response.statusCode != 200) {
+      throw CockpitException(trf('Reise: hat nicht geklappt (HTTP {0}).', [response.statusCode]));
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
+    return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+  }
+
   /// Wächter-Modus je Ort: Einstellung, die Zonen von Home Assistant und wo das Auto gerade steht.
   Future<Map<String, dynamic>> sentryAuto() async {
     final uri = await _endpoint('/api/sentry-auto');

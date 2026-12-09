@@ -665,8 +665,12 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
               "season": season, "season_target": season_target if season else None,
               "window": config.window_values(settings),
               # Das Auto lädt auf ein anderes Limit, als für die Jahreszeit eingestellt ist.
-              "limit_hint": None}
-    if car_limit and car_limit != season_target:
+              "limit_hint": None,
+              # Reise-Knopf: 100 % bis nach der Abfahrt (trip.view)
+              "trip": readings.get("trip")}
+    if status["trip"]:
+        pass  # die 100 % sind gewollt; der Tipp zur Reise steht unten
+    elif car_limit and car_limit != season_target:
         if settings.limit_to_car:
             # Ladecockpit setzt das Limit selbst: nur melden, solange das noch aussteht. Danach ist ein
             # anderes Limit im Auto von Hand gewählt (z. B. 100 % für eine Reise).
@@ -1048,6 +1052,12 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         status["offline_since"] = stale
         insights.insert(0, {"kind": "car_stale", "text": " ".join(parts),
                             "calm": not sync_meta.get("car_stale_alert")})
+    trip = status.get("trip")
+    if trip:
+        until = datetime.fromisoformat(trip["until"]).astimezone(tz)
+        insights.append({"kind": "trip", "text": i18n.t(
+            lang, f"in_trip_{trip['phase']}", target=trip["target"], back=trip["back"],
+            until=i18n.date_label(lang, until))})
     hint = status.get("limit_hint")
     if hint:
         insights.append({"kind": "limit_season", "text": i18n.t(

@@ -45,9 +45,10 @@ Ladecockpit holt deine echten Laderechnungen direkt über die Tesla Fleet API (a
 - **Wofür der Akku im Stand Strom braucht.** Der Verlust beim Parken aufgeteilt auf Wächter-Modus, Klima, Kabinenschutz, Akkuheizung, Schlaf und „wach ohne erkennbaren Grund“ (meist Apps, die das Auto wecken) – geschätzt aus den Zuständen in Home Assistant, siehe [Standverlust](#standverlust).
 - **Laden am Navigationsziel.** Liegt am Navi-Ziel ein Supercharger, an dem du schon warst, nennt ein Tipp seinen Preis und die günstigste Tageszeit; kommt das Auto unter der Untergrenze an, warnt er.
 - **Ladelimit, Navigation, Vorkonditionierung und Reifendruck aus dem Auto.** Ladelimit live statt fester Einstellung, Ladestrom und Phasen beim Laden, „Ankunft mit x %“ bei aktivem Navigationsziel, ein Hinweis, wenn das Auto vorkonditioniert, und ein Tipp, wenn der Reifendruck zu niedrig ist – siehe [Weitere Werte](#weitere-werte-aus-der-tesla-integration).
+- **Reise-Knopf.** Ein Tipp stellt das Ladelimit im Auto über Home Assistant auf 100 %; nach der Abfahrt mit vollem Akku stellt Ladecockpit es von selbst zurück – siehe [Reise-Knopf](#reise-knopf).
 - **Funktioniert auch offline.** Speichert einen eigenen Verlauf von Akkustand und Kilometerstand, z. B. für ein Auto in der Tiefgarage ohne Empfang.
 - **Sparsam bei der Tesla-API.** Live-Daten kommen aus Home Assistant. Tesla wird nur nach der Ladehistorie gefragt, etwa 150–200 Abfragen im Monat (≈ 0,40 $) – das liegt meist deutlich unter dem monatlichen Guthaben, das Tesla privaten Entwicklerkonten derzeit gibt.
-- **Nur lesend.** Es gibt keinen Code, der Befehle ans Auto schickt oder es weckt.
+- **Fast nur lesend.** Direkt an Tesla schickt Ladecockpit keine Befehle. Einzige Ausnahme ist das Ladelimit, und nur auf deinen Wunsch über die Tesla-Integration von Home Assistant (Ladefenster, Reise-Knopf).
 - **Läuft eigenständig mit Docker** auf NAS, Mini-PC oder Homeserver. Home Assistant ist optional und ergänzt Live-Fahrzeugdaten, Sensoren und Automationen.
 - **Kostenlos und Open Source.** Kein Kaufpreis, kein Abo, keine Werbung, kein Pflichtkonto und keine Ladecockpit-Cloud.
 - Deutsch und Englisch, Demo-Modus ohne Zugangsdaten, als App auf den Handy-Startbildschirm legbar.
@@ -309,6 +310,16 @@ Die letzten vier sind in der Tesla-Fleet-Integration standardmäßig deaktiviert
 Seit 0.31.0 nutzt Ladecockpit zwei weitere Werte der Integration, wenn sie eingeschaltet sind: die *Leistung* (`sensor` mit `drive_state_power`) und die *Fahrstufe* (`drive_state_shift_state`). Meldet das Auto im Stand mindestens dreimal eine Leistung, während nur Klima, Kabinenschutz oder Akkuheizung lief, ersetzt der gemessene Wert den Richtwert (in der Web-App „≈ x kW vom Auto gemessen“). Tesla meldet die Leistung in ganzen kW, für das wache Auto ohne Verbraucher (≈ 0,2 kW) reicht das nicht. Die Fahrstufe P zeigt Abstellen und Losfahren auf die Minute; ohne sie gelten die Zeiten der Kilometerstände.
 
 Grenzen: Der Akkustand kommt nur in ganzen Prozent, und bei Kälte sinkt die Anzeige auch ohne Verbrauch. Schläft das Auto, zählen Wächter, Klima und Heizung nicht, auch wenn Home Assistant noch den letzten Wert zeigt. Zeiten ohne Empfang (Tiefgarage) stehen als *Ohne Empfang* da. Das Dashboard-JSON hat dafür `standby.drain`, der Sensor `sensor.ladecockpit_consumption` das Attribut `standby_split_pct`.
+
+### Reise-Knopf
+
+Unter der Akkuanzeige steht *Reise: auf 100 % laden* (Web-App und Handy-App), sobald Home Assistant die Ladelimit-Entität der Tesla-Integration hat. Ein Tipp setzt das Ladelimit im Auto auf 100 %. Zurückgestellt wird von selbst:
+
+- **nach der Abfahrt:** Das Auto hat seit dem Tipp geladen (mindestens 3 Prozentpunkte mehr oder 97 %) und ist danach mindestens 5 km gefahren. Die 100 % gelten damit für die erste Etappe; am Supercharger unterwegs, über Nacht am Hotel und nach einer kurzen Fahrt wieder daheim lädt das Auto bis zum normalen Limit. Für eine lange Rückfahrt den Knopf noch einmal drücken.
+- **nach 3 Tagen ohne Abfahrt,** damit ein voller Akku nicht lange steht,
+- oder mit *Reise beenden*.
+
+Zurück geht es auf das Ladelimit der Jahreszeit, wenn *Ladelimit auch im Auto setzen* an ist, sonst auf das Limit, das vor der Reise im Auto stand. Ist das Auto nicht erreichbar (Tiefgarage), holt Ladecockpit Setzen und Zurückstellen nach, sobald es sich wieder meldet. Für Automationen: `POST /api/trip` und `DELETE /api/trip`, Attribut `trip` an `sensor.ladecockpit_battery`.
 
 ### Weitere Werte aus der Tesla-Integration
 

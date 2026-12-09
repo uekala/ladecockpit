@@ -61,7 +61,7 @@
       </div>
       ${facts.length ? `<div class="charge-facts">${facts.join("")}</div>` : ""}
       <div class="stamps">
-        <div class="stamp">${stamp}${windowButton(d, s, floor, target)}</div>
+        <div class="stamp">${stamp}${windowButton(d, s, floor, target)}${tripButton(s)}</div>
         ${carExtras(d)}
       </div>
     </div>`;

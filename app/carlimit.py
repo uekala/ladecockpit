@@ -47,11 +47,13 @@ async def apply(settings: Settings, db: DB, ha, now: datetime, *, force: bool = 
     Ladefenster (es wird hier gelesen). ``force``: der Nutzer hat gerade gespeichert – auch setzen, wenn
     dieses Limit schon einmal gesetzt und danach im Auto geändert wurde.
 
-    Ergebnis: "off" (nicht gewünscht), "no_entity", "unchanged" (steht schon so oder ist nicht fällig),
+    Ergebnis: "off" (nicht gewünscht), "trip" (eine Reise läuft, siehe trip.py), "no_entity", "unchanged" (steht schon so oder ist nicht fällig),
     "set" oder "failed" (Home Assistant oder das Auto nicht erreichbar; der Watcher holt es nach, siehe due)."""
     s = config.with_window(settings, db.kv_get(config.WINDOW_KEY))
     if not s.limit_to_car:
         return "off"
+    if db.kv_get("trip"):
+        return "trip"   # Reise-Knopf: 100 % bis nach der Abfahrt, danach stellt trip.py zurück
     wanted = s.charge_window(now)[1]
     if not force and applied(db) == wanted:
         return "unchanged"
