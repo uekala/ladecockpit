@@ -1,7 +1,7 @@
   // --- Zuklappen ----------------------------------------------------------------------------------
   // Die Seite ist lang. Bereiche, die man selten braucht, sind zu, bis man sie öffnet; jeder Bereich hier lässt
   // sich auf- und zuklappen, und der Browser merkt sich die Wahl. Die Sprungleiste und die Tipps öffnen ihr Ziel.
-  const FOLDABLE = ["h-list", "h-unplug", "h-standby", "h-health", "h-climate", "h-season", "h-records", "h-driving", "h-yoy", "h-mp", "h-ex", "h-rec", "h-ops"];
+  const FOLDABLE = ["h-list", "h-unplug", "h-preheat", "h-standby", "h-health", "h-climate", "h-season", "h-records", "h-driving", "h-yoy", "h-mp", "h-ex", "h-rec", "h-ops"];
   const FOLDED_FIRST = ["h-health", "h-climate", "h-season", "h-records", "h-driving", "h-yoy", "h-rec"];
   const FOLD_KEY = "ladecockpit-fold";
   function foldChoices() {

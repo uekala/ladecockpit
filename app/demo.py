@@ -5,7 +5,7 @@ import dataclasses
 import math
 from datetime import UTC, datetime, timedelta
 
-from . import carimage, checks, drain, unplug
+from . import carimage, checks, drain, preheat, unplug
 from .analytics import _unplug_insights, build_dashboard
 from .config import Settings
 
@@ -239,6 +239,8 @@ def build_demo(settings: Settings) -> dict:
                        "live": unplug.live(prof, soc=soc_now, charging=True, power=104.0, target=st["target"],
                                            floor=st["floor"], route=None, now=now)}
         d["insights"] = _unplug_insights(settings.lang, d["unplug"], settings.tz) + d["insights"]
+    if not d.get("preheat"):
+        d["preheat"] = preheat.demo()
     d["car"] = carimage.describe(carimage.normalize(None), settings.lang, auto=True)
     return d
 
