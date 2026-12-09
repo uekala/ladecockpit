@@ -1015,6 +1015,10 @@ const Map<String, String> english = {
       '1 phase',
   'Ladelimit {0} % (Auto)':
       'Charge limit {0} % (car)',
+  'Winter {0}–{1} %':
+      'Winter {0}–{1} %',
+  'Sommer {0}–{1} %':
+      'Summer {0}–{1} %',
   'TESLA-DEVELOPER-APP':
       'TESLA DEVELOPER APP',
   'Client ID':

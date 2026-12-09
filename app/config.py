@@ -69,6 +69,9 @@ ADDON_OPTION_MAP = {
     "entity_home_price": "HA_ENT_HOME_PRICE",
     "soc_floor": "SOC_FLOOR",
     "soc_target": "SOC_TARGET",
+    "soc_floor_winter": "SOC_FLOOR_WINTER",
+    "soc_target_winter": "SOC_TARGET_WINTER",
+    "winter_months": "WINTER_MONTHS",
     "notify_problems": "NOTIFY_PROBLEMS",
     "publish_entities": "PUBLISH_ENTITIES",
     "sync_interval_hours": "SYNC_INTERVAL_H",
@@ -143,6 +146,38 @@ def _int(name: str, default: int) -> int:
         return int(float(_env(name, str(default))))
     except ValueError:
         return default
+
+
+def _opt_int(name: str) -> int | None:
+    raw = _env(name)
+    if raw == "":
+        return None
+    try:
+        return int(float(raw.replace(",", ".")))
+    except ValueError:
+        return None
+
+
+def parse_months(text: str) -> frozenset[int]:
+    """Monate aus "11-3" (November bis März, über den Jahreswechsel), "12,1,2" oder "11-12,1-3".
+    Unlesbares ergibt eine leere Menge."""
+    months: set[int] = set()
+    for part in (text or "").replace(";", ",").split(","):
+        a, sep, b = part.strip().partition("-")
+        try:
+            start = int(a)
+            end = int(b) if sep else start
+        except ValueError:
+            continue
+        if not (1 <= start <= 12 and 1 <= end <= 12):
+            continue
+        m = start
+        while True:
+            months.add(m)
+            if m == end:
+                break
+            m = m % 12 + 1
+    return frozenset(months)
 
 
 @dataclass(frozen=True)
@@ -229,6 +264,10 @@ class Settings:
     imap_folder: str = "INBOX"
     mailbox_interval_min: float = 30
     mailbox_days: int = 120
+    # Ladefenster im Winter (None = wie das ganze Jahr: soc_floor/soc_target) und welche Monate Winter sind
+    soc_floor_winter: int | None = None
+    soc_target_winter: int | None = None
+    winter_months: str = "11-3"
     # Nur für die Entwicklung: die App auf einen Mock-Server zeigen lassen
     api_base_override: str = ""
     token_url_override: str = ""
@@ -241,6 +280,23 @@ class Settings:
             if key.strip() and entity.strip():
                 out[key.strip()] = entity.strip()
         return out
+
+    @property
+    def seasonal(self) -> bool:
+        """Ein eigenes Ladefenster für den Winter ist eingestellt."""
+        return (self.soc_floor_winter is not None or self.soc_target_winter is not None) \
+            and bool(parse_months(self.winter_months))
+
+    def charge_window(self, when) -> tuple[int, int, str | None]:
+        """Untergrenze, Ladelimit und Jahreszeit ("winter"/"summer", ohne Wintereinstellung None)
+        für einen Zeitpunkt in der Zeitzone der Einstellungen."""
+        if not self.seasonal:
+            return self.soc_floor, self.soc_target, None
+        if when.astimezone(self.tz).month in parse_months(self.winter_months):
+            floor = self.soc_floor_winter if self.soc_floor_winter is not None else self.soc_floor
+            target = self.soc_target_winter if self.soc_target_winter is not None else self.soc_target
+            return floor, target, "winter"
+        return self.soc_floor, self.soc_target, "summer"
 
     @property
     def fleet_base(self) -> str:
@@ -318,6 +374,9 @@ def load() -> Settings:
         ent_home_price=_env("HA_ENT_HOME_PRICE"),
         soc_floor=_int("SOC_FLOOR", 10),
         soc_target=_int("SOC_TARGET", 80),
+        soc_floor_winter=_opt_int("SOC_FLOOR_WINTER"),
+        soc_target_winter=_opt_int("SOC_TARGET_WINTER"),
+        winter_months=_env("WINTER_MONTHS", "11-3"),
         sync_interval_h=_float("SYNC_INTERVAL_H", 6) or 6,
         burst_interval_min=_float("BURST_INTERVAL_MIN", 10) or 10,
         burst_duration_min=_float("BURST_DURATION_MIN", 180) or 180,

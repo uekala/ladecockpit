@@ -92,7 +92,7 @@
           <span style="left:0">0</span><span style="left:${floor}%">${floor}</span><span style="left:${target}%">${target}</span><span style="left:100%">100 %</span>
         </div>
       </div>
-      <div class="stamp">${stamp}<span>${esc(T(s.target_source === "car" ? "windowTextCar" : "windowText", { a: floor, b: target }))}</span></div>
+      <div class="stamp">${stamp}<span>${esc(windowLabel(s, floor, target))}</span></div>
       ${carExtras(d)}
     </div>`;
   }

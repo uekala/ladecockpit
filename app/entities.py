@@ -163,6 +163,7 @@ def build_states(d: dict, lang: str) -> dict[str, tuple[str, dict]]:
         "state_class": "measurement", "range": _round(st.get("range"), 0), "distance_unit": unit,
         "last_known": last_known, "as_of": st.get("as_of") if last_known else None,
         "target": st.get("target"),
+        "battery_floor": st.get("floor"), "season": st.get("season"), "season_target": st.get("season_target"),
         "range_at_100": (d.get("battery_health") or {}).get("range_at_100"),
         "range_at_100_change_pct": (d.get("battery_health") or {}).get("change_pct"),
     })

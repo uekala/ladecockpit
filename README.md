@@ -149,6 +149,7 @@ cp .env.example .env
 | `CHARGE_REFRESH_SECONDS` | `120` | beim Schnellladen (ab 25 kW) Home Assistant so oft um eine Abfrage des Autos bitten, damit das Ladeende nach Minuten statt nach bis zu 10 Minuten ankommt; kostet bei Tesla etwa 0,002 $ je Abfrage, höchstens 2 Stunden je Ladung; `0` schaltet ab |
 | `STANDBY_ALERT_PCT` | `3` | Standverlust-Alarm ab so viel Prozent am Tag (bei der letzten Standzeit); `0` schaltet ab |
 | `SOC_TARGET`, `SOC_FLOOR` | `80`, `10` | Ladelimit und Untergrenze für die Prognose; das Ladelimit aus dem Auto hat Vorrang, wenn die Integration es liefert |
+| `SOC_TARGET_WINTER`, `SOC_FLOOR_WINTER`, `WINTER_MONTHS` | `80`, `20`, `11-3` | eigenes Ladefenster für den Winter (Standard November bis März, auch `12,1,2`); außerhalb gelten `SOC_TARGET`/`SOC_FLOOR` als Sommerfenster. Die Untergrenze steuert „Bald laden“, die Ladestopp-Prognose und die Warnung unterwegs. Steht im Auto ein anderes Ladelimit, zeigt Ladecockpit einen Hinweis – es stellt das Auto nicht selbst um |
 
 Bei `HA_URL` die IP von Home Assistant eintragen, denn `.local`-Namen werden im Container oft nicht aufgelöst. Ohne `HA_URL` und `HA_TOKEN` bleiben die eigenständigen Tesla-Funktionen verfügbar; HA-spezifische Anzeigen und Live-Messwerte stehen dann nicht zur Verfügung. Alle Einstellungen stehen in [.env.example](.env.example).
 
