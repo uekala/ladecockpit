@@ -20,7 +20,7 @@
         <div class="grid-2">${sitesPanel(d)}${historyPanel(d)}</div>
         ${multipassPanel(d)}
         ${(d.setup?.ha_configured && (d.battery_health || d.climate)) || d.seasons ? `<div class="grid-2">${d.setup?.ha_configured ? healthPanel(d) + climatePanel(d) : ""}${seasonPanel(d)}</div>` : ""}
-        ${d.unplug?.profile ? `<div class="grid-2">${unplugPanel(d)}</div>` : ""}
+        ${d.unplug?.profile || d.preheat ? `<div class="grid-2">${unplugPanel(d)}${preheatPanel(d)}</div>` : ""}
         ${d.standby || d.records ? `<div class="grid-2">${standbyPanel(d)}${recordsPanel(d)}</div>` : ""}
         ${d.driving || d.yoy ? `<div class="grid-2">${drivingPanel(d)}${yoyPanel(d)}</div>` : ""}
         ${sessionsPanel(d)}
@@ -46,7 +46,7 @@
   // Sprungleiste: Die Seite ist auf dem Handy über zehn Bildschirme lang. Die Leiste nennt die Bereiche, die es
   // gerade gibt, springt hin und zeigt beim Scrollen, wo man ist.
   const JUMPS = [["jumpCar", ["h-car", "h-batt"]], ["jumpMonth", ["h-month"]], ["jumpTips", ["h-tips"]], ["jumpPrices", ["h-radar"]],
-    ["jumpSites", ["h-sites"]], ["jumpCosts", ["h-hist"]], ["jumpBattery", ["h-health", "h-unplug", "h-standby", "h-climate"]],
+    ["jumpSites", ["h-sites"]], ["jumpCosts", ["h-hist"]], ["jumpBattery", ["h-health", "h-unplug", "h-preheat", "h-standby", "h-climate"]],
     ["jumpDriving", ["h-driving", "h-records", "h-season"]], ["jumpSessions", ["h-list"]], ["jumpSystem", ["h-rec", "h-ops"]]];
   let jumpKey = "", jumpQueued = false;
   function renderJump() {

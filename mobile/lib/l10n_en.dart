@@ -1,6 +1,30 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'noch keine':
+      'none yet',
+  '{0} Ladungen · {1} min pro 10 % · Ø {2} kW':
+      '{0} charges · {1} min per 10 % · Ø {2} kW',
+  'Noch zu wenige Schnellladungen mit und ohne Vorheizen für einen Vergleich.':
+      'Too few fast charges with and without preheating to compare yet.',
+  'Mit vorgeheiztem Akku ist eine Ladung von 20 auf 70 % etwa {0} min schneller.':
+      'With a preheated battery a charge from 20 to 70 % is about {0} min faster.',
+  'Bisher hat das Vorheizen das Laden kaum schneller gemacht.':
+      'So far preheating has hardly made charging faster.',
+  'Das Heizen kostete im Schnitt {0} kWh ({1}).':
+      'Heating cost {0} kWh ({1}) on average.',
+  'Hat sich das Vorheizen gelohnt?':
+      'Did preheating pay off?',
+  'Vorgeheizt':
+      'Preheated',
+  'Nicht vorgeheizt':
+      'Not preheated',
+  'Zum Vorheizen':
+      'To preheating',
+  'Schnellladungen (Ø ab 25 kW) unter {0} °C außen; vorgeheizt heißt: Die Akkuheizung lief in der Stunde vor dem Laden.':
+      'Fast charges (Ø from 25 kW) below {0} °C outside; preheated means the battery heater ran in the hour before charging.',
+  'Schnellladungen (Ø ab 25 kW); vorgeheizt heißt: Die Akkuheizung lief in der Stunde vor dem Laden.':
+      'Fast charges (Ø from 25 kW); preheated means the battery heater ran in the hour before charging.',
   'Abstecken':
       'Unplug',
   'reicht schon für {0}':
