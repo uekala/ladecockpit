@@ -11,7 +11,8 @@ extension _DashboardStatistics on _DashboardPageState {
     final records = _map(data['records']);
     final driving = _map(data['driving']);
     final unplug = _map(_map(data['unplug'])?['profile']) == null ? null : _map(data['unplug']);
-    final available = [health, climate, seasons, standby, records, driving, unplug]
+    final preheat = _map(data['preheat']);
+    final available = [health, climate, seasons, standby, records, driving, unplug, preheat]
         .where((value) => value != null).length;
 
     return Column(
@@ -34,6 +35,7 @@ extension _DashboardStatistics on _DashboardPageState {
         if (climate != null) _temperatureStats(climate, data['insights']),
         if (seasons != null) _seasonStats(seasons, data['insights']),
         if (unplug != null) _unplugStats(unplug),
+        if (preheat != null) _preheatStats(preheat),
         if (standby != null) _standby(standby),
         if (records != null) _recordStats(records, data['insights']),
         if (driving != null) _drivingStats(driving, data['slots']),
@@ -350,6 +352,36 @@ extension _DashboardStatistics on _DashboardPageState {
     return _statisticsCard(tr('Wann abstecken'), Icons.power_off_outlined, rows,
       subtitle: trf('Aus dem Akkustand während {0} deiner Schnellladungen (Ø ab 25 kW). Ladecockpit rechnet nur, es beendet kein Laden.',
         [profile['sessions']]));
+  }
+
+  /// Hat sich das Vorheizen gelohnt? Schnellladungen bei Kälte mit und ohne vorgeheizten Akku.
+  Widget _preheatStats(Map<String, dynamic> preheat) {
+    String group(Map<String, dynamic>? g) => g == null
+        ? tr('noch keine')
+        : trf('{0} Ladungen · {1} min pro 10 % · Ø {2} kW', [
+            g['sessions'], _statNumber(g['min_per_10']), _statNumber(g['avg_kw'], 0)]);
+    final saved = preheat['saved_min'];
+    final verdict = saved is! num
+        ? tr('Noch zu wenige Schnellladungen mit und ohne Vorheizen für einen Vergleich.')
+        : saved >= 2
+            ? trf('Mit vorgeheiztem Akku ist eine Ladung von 20 auf 70 % etwa {0} min schneller.', [saved])
+            : tr('Bisher hat das Vorheizen das Laden kaum schneller gemacht.');
+    final kwh = preheat['heat_kwh'];
+    final cost = preheat['heat_cost'];
+    return _statisticsCard(tr('Hat sich das Vorheizen gelohnt?'), Icons.ac_unit_outlined, [
+      _statisticsMetric(tr('Vorgeheizt'), '', detail: group(_map(preheat['with']))),
+      _statisticsMetric(tr('Nicht vorgeheizt'), '', detail: group(_map(preheat['without']))),
+      SizedBox(height: 8),
+      Text(
+        kwh is num
+            ? '$verdict ${trf('Das Heizen kostete im Schnitt {0} kWh ({1}).', [_statNumber(kwh), cost is num ? '${_statNumber(cost, 2)} €' : '–'])}'
+            : verdict,
+        style: TextStyle(color: AppTheme.accentGreen, fontSize: 12),
+      ),
+    ], subtitle: preheat['cold'] == true
+        ? trf('Schnellladungen (Ø ab 25 kW) unter {0} °C außen; vorgeheizt heißt: Die Akkuheizung lief in der Stunde vor dem Laden.',
+            [_statNumber(preheat['cold_c'], 0)])
+        : tr('Schnellladungen (Ø ab 25 kW); vorgeheizt heißt: Die Akkuheizung lief in der Stunde vor dem Laden.'));
   }
 
   Widget _recordStats(Map<String, dynamic> records, dynamic rawInsights) {

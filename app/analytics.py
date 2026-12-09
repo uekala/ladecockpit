@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
-from . import alerts, config, i18n, networks, route, stations, stats, unplug, vehicle
+from . import alerts, config, i18n, networks, preheat, route, stations, stats, unplug, vehicle
 from .config import Settings
 from .networks import MULTIPASS, SUPERCHARGER
 
@@ -20,6 +20,7 @@ SLOT_HOURS = [("night", 0, 6), ("morning", 6, 11), ("midday", 11, 16), ("afterno
 USD_PER_DATA_CALL = 0.002
 MONTHLY_CREDIT_USD = 10.0
 SLOW_RECENT = timedelta(days=45)  # ältere langsame Ladungen bekommen keinen Tipp mehr
+PREHEAT_TIP_MIN = 2               # so viele Minuten je Ladung muss das Vorheizen sparen, damit es sich „lohnt“
 REVIEW_TIP_MIN = 5                # Minuten je Ladung über dem Knick, ab denen der Rückblick ein Tipp ist
 
 
@@ -1121,6 +1122,18 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
                                                          site=_place(r.get("site") or i18n.t(lang, "unknown_site")))})
     drive = stats.driving(odo_all, tz, now_utc, SLOT_HOURS)
 
+    # Hat sich das Vorheizen gelohnt? Schnellladungen bei Kälte mit und ohne vorgeheizten Akku (preheat.py).
+    heater_kw = next((p.get("kw") for p in ((standby or {}).get("drain") or {}).get("parts") or []
+                      if p.get("key") == "heater"), None)
+    heat = preheat.compare(priced, readings.get("soc_long") or [], readings.get("heater_long") or [],
+                           readings.get("temp") or [], heater_kw=heater_kw, price=overall["avg_price"], now=now_utc)
+    if heat and heat.get("saved_min") is not None:
+        key = "in_preheat_worth" if heat["saved_min"] >= PREHEAT_TIP_MIN else "in_preheat_none"
+        insights.append({"kind": "preheat", "text": i18n.t(
+            lang, key, min=heat["saved_min"], w=i18n.num(lang, heat["with"]["min_per_10"], 1),
+            n=i18n.num(lang, heat["without"]["min_per_10"], 1), kwh=i18n.num(lang, heat["heat_kwh"] or 0, 1),
+            cost=money(heat["heat_cost"]) if heat.get("heat_cost") else "–"), "action": {"go": "preheat"}})
+
     # Rechtzeitig abstecken: ab wie viel Prozent das Weiterladen am Schnelllader kaum noch lohnt (unplug.py).
     unplug_info = None
     plug_profile = unplug.profile(priced, readings.get("soc_long") or [])
@@ -1218,6 +1231,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         "records": records,
         "driving": drive,
         "unplug": unplug_info,
+        "preheat": heat,
         "reconcile": reconcile,
         "totals": totals,
         "sessions": [_session_view(x, tz, lang, home_country) for x in sessions[:400]],

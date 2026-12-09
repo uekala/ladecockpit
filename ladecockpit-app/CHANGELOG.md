@@ -1,3 +1,7 @@
+## 0.50.0 – 2026-12-09
+
+- Neuer Bereich *Hat sich das Vorheizen gelohnt?*: Schnellladungen bei Kälte mit und ohne vorgeheizten Akku im Vergleich, gesparte Minuten und Kosten des Heizens.
+
 ## 0.49.0 – 2026-12-09
 
 - Rechtzeitig abstecken: Neuer Bereich *Wann abstecken* mit deinem Ladeprofil am Schnelllader (Minuten pro 10 % je Akkubereich), dem Punkt, ab dem es deutlich langsamer wird, und einem Rückblick auf die letzten 90 Tage. Beim Schnellladen ein Hinweis unter der Akkuanzeige und einmal je Ladung eine Benachrichtigung plus Event `ladecockpit_notice`, wenn sich Weiterladen kaum noch lohnt. Neue Option *Beim Schnellladen ans Abstecken erinnern* (Standard an).
