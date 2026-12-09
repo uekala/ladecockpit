@@ -1,6 +1,16 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'Termine mit Fahrt':
+      'Appointments with a trip',
+  '{0} {1} hin und zurück · {2} % → {3} %':
+      '{0} {1} there and back · {2} % → {3} %',
+  'Ladestopp':
+      'charging stop',
+  'auf {0} % laden':
+      'charge to {0} %',
+  'Aus deinem Kalender in Home Assistant, ohne Laden zwischendurch.':
+      'From your calendar in Home Assistant, without charging in between.',
   'Mehr, als die Kälte erklärt?':
       'More than the cold explains?',
   'Letzte {0} Tage':

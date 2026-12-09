@@ -193,6 +193,14 @@ def build_demo(settings: Settings) -> dict:
     soc_now = round(plugged + 12 * 1.9)
     readings["soc"] = readings["soc"] + rising
     readings["soc_long"] = readings["soc_long"] + rising
+    # Zwei Termine mit Ort für den Ladeplan aus dem Kalender (calendarplan.py)
+    day = now.astimezone(settings.tz).replace(hour=9, minute=30, second=0, microsecond=0)
+    readings["calendar"] = [
+        {"start": (day + timedelta(days=2)).astimezone(UTC).isoformat(), "all_day": False,
+         "title": "Kundentermin", "place": "Hamburg", "km": 118.0, "approx": False},
+        {"start": (day + timedelta(days=4, hours=5)).astimezone(UTC).isoformat(), "all_day": False,
+         "title": "Sport", "place": "Köln", "km": 42.0, "approx": False},
+    ]
     live = {
         "available": True,
         "raw": {"charging": "charging",
