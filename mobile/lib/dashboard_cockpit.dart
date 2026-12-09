@@ -546,6 +546,7 @@ extension _DashboardCockpit on _DashboardPageState {
           'tires' => Icons.tire_repair,
           'route' => Icons.navigation_outlined,
           'unplug' || 'unplug_live' => Icons.power_off_outlined,
+          'preheat' => Icons.ac_unit_outlined,
           _ => Icons.bolt,
         };
     Widget? actionOf(Map<String, dynamic> tip) {
@@ -593,6 +594,12 @@ extension _DashboardCockpit on _DashboardPageState {
             },
             child: Text(tr('Zum Standverlust')),
           ),
+        );
+      }
+      if (go == 'preheat' && _data?['preheat'] is Map) {
+        return TextButton(
+          onPressed: () => _update(() => _selectedTab = 3),
+          child: Text(tr('Zum Vorheizen')),
         );
       }
       if (go == 'unplug' && _data?['unplug'] is Map) {

@@ -132,6 +132,26 @@
     </section>`;
   }
 
+  // Hat sich das Vorheizen gelohnt? Schnellladungen bei Kälte mit und ohne vorgeheizten Akku (preheat.py)
+  function preheatPanel(d) {
+    const h = d.preheat;
+    if (!h) return "";
+    const col = (g) => g ? `<td class="n">${num(g.sessions, 0)}</td><td class="n">${g.min_per_10 != null ? num(g.min_per_10, 1) + " min" : "–"}</td><td class="n">${num(g.avg_kw, 0)} kW</td><td class="n">${g.temp != null ? num(g.temp, 0) + " °C" : "–"}</td>`
+      : `<td class="n" colspan="4">${T("preheatNone")}</td>`;
+    const verdict = h.saved_min == null ? T("preheatWait")
+      : h.saved_min >= 2 ? T("preheatSaved", { m: h.saved_min }) : T("preheatNoGain");
+    const cost = h.heat_kwh != null ? T("preheatCost", { k: num(h.heat_kwh, 1), c: h.heat_cost != null ? money(h.heat_cost) : "–" }) : "";
+    return `<section class="panel" aria-labelledby="h-preheat">
+      <div><span class="eyebrow">${T("preheat")}</span><h2 id="h-preheat">${T("preheatTitle")}</h2></div>
+      <div class="scroll"><table>
+        <thead><tr><th></th><th class="n">${T("preheatN")}</th><th class="n">${T("preheatPace")}</th><th class="n">${T("preheatKw")}</th><th class="n">${T("preheatTemp")}</th></tr></thead>
+        <tbody><tr><td>${T("preheatWith")}</td>${col(h.with)}</tr><tr><td>${T("preheatWithout")}</td>${col(h.without)}</tr></tbody>
+      </table></div>
+      <div class="tip">${ico.bolt}<span>${esc(verdict + (cost ? " " + cost : ""))}</span></div>
+      <p class="sub">${esc(h.cold ? T("preheatSubCold", { c: num(h.cold_c, 0) }) : T("preheatSub"))}</p>
+    </section>`;
+  }
+
   function standbyPanel(d) {
     const s = d.standby;
     if (!s) return "";

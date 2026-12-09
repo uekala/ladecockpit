@@ -245,6 +245,7 @@ async def _readings(now: datetime) -> dict:
                    for k in drain.STATES},
         "drain_sources": drain.load_sources(db.kv_get("drain_entities")),
         "power": db.readings_since("st_power", now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS)),
+        "heater_long": db.readings_since(drain.READING["heater"], now - timedelta(days=365)),
         "shift": db.readings_since("st_shift", now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS)),
         "vehicle": carstate.view(carstate.load(db.kv_get("vehicle_state")), now),
         "limit_applied": carlimit.applied(db),
