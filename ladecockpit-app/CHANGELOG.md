@@ -1,3 +1,7 @@
+## 0.49.0 – 2026-12-09
+
+- Rechtzeitig abstecken: Neuer Bereich *Wann abstecken* mit deinem Ladeprofil am Schnelllader (Minuten pro 10 % je Akkubereich), dem Punkt, ab dem es deutlich langsamer wird, und einem Rückblick auf die letzten 90 Tage. Beim Schnellladen ein Hinweis unter der Akkuanzeige und einmal je Ladung eine Benachrichtigung plus Event `ladecockpit_notice`, wenn sich Weiterladen kaum noch lohnt. Neue Option *Beim Schnellladen ans Abstecken erinnern* (Standard an).
+
 ## 0.47.0 – 2026-12-09
 
 - Reise-Knopf: In der Weboberfläche unter der Akkuanzeige *Reise: auf 100 % laden* antippen. Ladecockpit stellt das Ladelimit über die Tesla-Integration auf 100 % und nach der Abfahrt mit vollem Akku von selbst zurück (spätestens nach 3 Tagen ohne Abfahrt, oder mit *Reise beenden*). Ohne Empfang holt es beides nach, sobald das Auto sich meldet.

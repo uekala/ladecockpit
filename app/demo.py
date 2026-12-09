@@ -5,8 +5,8 @@ import dataclasses
 import math
 from datetime import UTC, datetime, timedelta
 
-from . import carimage, checks, drain
-from .analytics import build_dashboard
+from . import carimage, checks, drain, unplug
+from .analytics import _unplug_insights, build_dashboard
 from .config import Settings
 
 # Preis je Zeitfenster und Aufschlag je Standort (Annahmen der Demo, keine echten Tesla-Preise)
@@ -229,6 +229,16 @@ def build_demo(settings: Settings) -> dict:
     }
     d = build_dashboard(sessions=sessions, live=live, readings=readings,
                         settings=demo_settings, meta=meta, now=now)
+    if not d.get("unplug"):
+        # Die Demo hat zu wenige Akkuwerte beim Laden für ein eigenes Profil: ein typisches nehmen.
+        prof = unplug.demo_profile()
+        st = d["status"]
+        d["unplug"] = {"profile": prof,
+                       "review": {"sessions": 11, "over": 6, "knee": prof["knee"], "over_min": 14, "over_pct": 17,
+                                  "fast_min": 4, "extra_min": 10},
+                       "live": unplug.live(prof, soc=soc_now, charging=True, power=104.0, target=st["target"],
+                                           floor=st["floor"], route=None, now=now)}
+        d["insights"] = _unplug_insights(settings.lang, d["unplug"], settings.tz) + d["insights"]
     d["car"] = carimage.describe(carimage.normalize(None), settings.lang, auto=True)
     return d
 

@@ -112,6 +112,26 @@
     </section>`;
   }
 
+  // Rechtzeitig abstecken: Minuten für 10 % je Bereich des Akkus, der Knick und der Rückblick (unplug.py)
+  function unplugPanel(d) {
+    const u = d.unplug;
+    if (!u || !u.profile) return "";
+    const p = u.profile, r = u.review;
+    const bars = statBars(p.bins.map((b) => ({ label: `${b.from}–${b.to} %`,
+      value: b.min_per_pct * 10, display: num(b.min_per_pct * 10, 1) + " min" })), T("unplugBarsAria"));
+    const knee = p.knee != null ? T("unplugKnee", { k: p.knee, f: num(p.fast * 10, 1) }) : T("unplugNoKnee", { k: p.bins[p.bins.length - 1].to });
+    const review = r && r.over ? T("unplugReview", { o: r.over, n: r.sessions, k: r.knee, m: r.over_min, p: r.over_pct, f: r.fast_min })
+      : r ? T("unplugReviewNone", { n: r.sessions, k: r.knee }) : "";
+    return `<section class="panel" aria-labelledby="h-unplug">
+      <div><span class="eyebrow">${T("unplug")}</span><h2 id="h-unplug">${T("unplugTitle")}</h2></div>
+      <p>${esc(knee)}</p>
+      <h3>${T("unplugPer10")}</h3>
+      ${bars}
+      ${review ? `<div class="tip">${ico.plug}<span>${esc(review)}</span></div>` : ""}
+      <p class="sub">${esc(T("unplugSub", { n: p.sessions }))}</p>
+    </section>`;
+  }
+
   function standbyPanel(d) {
     const s = d.standby;
     if (!s) return "";
