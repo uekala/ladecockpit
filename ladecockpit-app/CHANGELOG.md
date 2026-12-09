@@ -1,3 +1,7 @@
+## 0.48.0 – 2026-12-09
+
+- Wächter-Modus je Ort: in der Weboberfläche unter „Akku-Verlust im Stand“ → „Wächter-Modus je Ort“ die Zonen von Home Assistant wählen, in denen der Wächter aus sein soll; überall sonst schaltet Ladecockpit ihn über die Tesla-Integration ein, einmal je Abstellen (standardmäßig aus). Ohne Empfang (Tiefgarage) holt es das Schalten nach, sobald das Auto sich meldet und noch dort steht.
+
 ## 0.46.0 – 2026-12-09
 
 - Ladefenster nach Jahreszeit: in der Weboberfläche unter der Akkuanzeige auf das Ladefenster tippen und Untergrenze, Ladelimit und auf Wunsch ein Winterfenster einstellen. Alternativ die neuen Optionen „Untergrenze Akku im Winter“, „Ladelimit im Winter“ und „Wintermonate“ (Standard 11-3). Weicht das Ladelimit im Auto ab, gibt es einen Tipp. Mit „Ladelimit auch im Auto setzen“ stellt Ladecockpit es über die Tesla-Integration selbst um (standardmäßig aus).
