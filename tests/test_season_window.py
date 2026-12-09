@@ -101,8 +101,9 @@ def test_saved_window_overrides_the_environment(settings):
 
 def test_clean_window_rejects_nonsense():
     import pytest
-    ok = {"floor": 15, "target": 75, "floor_winter": 20, "target_winter": 80, "winter_months": "11-3"}
+    ok = {"floor": 15, "target": 75, "floor_winter": 20, "target_winter": 80, "winter_months": "11-3", "to_car": False}
     assert config.clean_window(ok) == ok
+    assert config.clean_window({**ok, "to_car": True})["to_car"] is True
     assert config.clean_window({"floor": 10, "target": 80})["floor_winter"] is None
     for bad in ({"floor": 60, "target": 80}, {"floor": 10, "target": 40}, {"floor": 10, "target": 80, "floor_winter": 20},
                 {**ok, "winter_months": "x"}, {**ok, "winter_months": "1-12"}, {"floor": True, "target": 80}):
@@ -112,4 +113,82 @@ def test_clean_window_rejects_nonsense():
 
 def test_dashboard_carries_the_window_for_the_editor(settings):
     st = _dash(_seasonal(settings), DEC)["status"]
-    assert st["window"] == {"floor": 15, "target": 75, "floor_winter": 20, "target_winter": 80, "winter_months": "11-3"}
+    assert st["window"] == {"floor": 15, "target": 75, "floor_winter": 20, "target_winter": 80,
+                            "winter_months": "11-3", "to_car": False}
+
+
+# --- das Ladelimit auch im Auto setzen (carlimit) ------------------------------------------------------
+class _HA:
+    configured = True
+
+    def __init__(self, ok=True):
+        self.ok, self.calls = ok, []
+
+    async def call_service(self, domain, service, data, timeout=None):
+        self.calls.append((domain, service, data))
+        return self.ok
+
+
+def _car(db, limit, entity="number.ladelimit", disabled=False):
+    import json
+    db.kv_set("car_entities", json.dumps({"charge_limit": {"entity": entity, "disabled": disabled}}))
+    db.kv_set("vehicle_state", json.dumps({"charge_limit": limit}))
+
+
+def _save(db, **kw):
+    import json
+    db.kv_set(config.WINDOW_KEY, json.dumps({"floor": 15, "target": 75, "floor_winter": 20, "target_winter": 80,
+                                             "winter_months": "11-3", "to_car": True, **kw}))
+
+
+def test_car_limit_is_set_when_the_season_changes_and_left_alone_in_between(settings, db):
+    import asyncio
+
+    from app import carlimit
+    s = dataclasses.replace(settings, tz=ZoneInfo("Europe/Berlin"))
+    run = lambda ha, now, **kw: asyncio.run(carlimit.apply(s, db, ha, now, **kw))  # noqa: E731
+    ha = _HA()
+    assert run(ha, DEC) == "off" and not ha.calls                     # nichts gespeichert: aus
+    _save(db)
+    assert run(ha, DEC) == "no_entity"
+    _car(db, 75.0)
+    assert run(ha, DEC) == "set"
+    assert ha.calls == [("number", "set_value", {"entity_id": "number.ladelimit", "value": 80})]
+    assert carlimit.applied(db) == 80
+    _car(db, 100.0)                                                   # für eine Reise von Hand auf 100 %
+    assert run(ha, DEC) == "unchanged" and len(ha.calls) == 1
+    assert run(ha, JUL) == "set" and ha.calls[-1][2]["value"] == 75   # Sommer: wieder umstellen
+    _car(db, 75.0)
+    assert run(ha, JUL, force=True) == "unchanged" and len(ha.calls) == 2
+
+
+def test_car_limit_failure_is_retried_and_a_matching_limit_needs_no_call(settings, db):
+    import asyncio
+
+    from app import carlimit
+    s = dataclasses.replace(settings, tz=ZoneInfo("Europe/Berlin"))
+    _save(db)
+    _car(db, 75.0)
+    bad = _HA(ok=False)
+    assert asyncio.run(carlimit.apply(s, db, bad, DEC)) == "failed" and carlimit.applied(db) is None
+    _car(db, 80.0)                                                    # inzwischen steht es schon richtig
+    good = _HA()
+    assert asyncio.run(carlimit.apply(s, db, good, DEC)) == "unchanged" and not good.calls
+    assert carlimit.applied(db) == 80
+    _save(db, to_car=False)
+    _car(db, 60.0)
+    assert asyncio.run(carlimit.apply(s, db, good, JUL)) == "off" and not good.calls
+    _save(db)
+    _car(db, 60.0, disabled=True)
+    assert asyncio.run(carlimit.apply(s, db, good, JUL)) == "no_entity"
+
+
+def test_pending_tip_only_until_the_limit_was_applied(settings):
+    s = _seasonal(settings, limit_to_car=True)
+    readings = {"soc": [], "soc_last": (DEC, 50.0), "range_last": None, "vehicle": {"charge_limit": 75.0}}
+    d = build_dashboard(sessions=[], live={"values": {}, "units": {}}, readings=readings, settings=s, meta={}, now=DEC)
+    assert d["status"]["limit_hint"]["pending"] is True
+    assert "sobald das Auto erreichbar ist" in next(i["text"] for i in d["insights"] if i["kind"] == "limit_season")
+    d = build_dashboard(sessions=[], live={"values": {}, "units": {}}, readings={**readings, "limit_applied": 80},
+                        settings=s, meta={}, now=DEC)
+    assert d["status"]["limit_hint"] is None

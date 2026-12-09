@@ -202,7 +202,7 @@ class PhoneCockpitClient extends CockpitClient {
   @override
   Future<void> assignOperator(String site, String operator) async => throw _notYet();
   @override
-  Future<void> saveChargeWindow(Map<String, dynamic> window) async => throw _notYet();
+  Future<Map<String, dynamic>> saveChargeWindow(Map<String, dynamic> window) async => throw _notYet();
   @override
   Future<Map<String, dynamic>> invoicePages(String sessionId) async => throw _notYet();
   @override

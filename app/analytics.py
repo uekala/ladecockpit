@@ -664,8 +664,16 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
               "season": season, "season_target": season_target if season else None,
               "window": config.window_values(settings),
               # Das Auto lädt auf ein anderes Limit, als für die Jahreszeit eingestellt ist.
-              "limit_hint": {"car": car_limit, "season": season_target, "season_name": season}
-              if season and car_limit and car_limit != season_target else None}
+              "limit_hint": None}
+    if car_limit and car_limit != season_target:
+        if settings.limit_to_car:
+            # Ladecockpit setzt das Limit selbst: nur melden, solange das noch aussteht. Danach ist ein
+            # anderes Limit im Auto von Hand gewählt (z. B. 100 % für eine Reise).
+            if readings.get("limit_applied") != season_target:
+                status["limit_hint"] = {"car": car_limit, "season": season_target, "season_name": season,
+                                        "pending": True}
+        elif season:
+            status["limit_hint"] = {"car": car_limit, "season": season_target, "season_name": season}
 
     soc_hist = readings.get("soc") or []
     if len(soc_hist) < 3:
@@ -1027,7 +1035,8 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     hint = status.get("limit_hint")
     if hint:
         insights.append({"kind": "limit_season", "text": i18n.t(
-            lang, f"in_limit_{hint['season_name']}", car=hint["car"], season=hint["season"])})
+            lang, "in_limit_pending" if hint.get("pending") else f"in_limit_{hint['season_name']}",
+            car=hint["car"], season=hint["season"])})
     route_charge = route.suggest(car_now.get("route"), sites, site_radar, floor)
     if route_charge:
         r = route_charge

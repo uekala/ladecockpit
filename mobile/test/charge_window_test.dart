@@ -27,6 +27,7 @@ void main() {
     status['season_target'] = 80;
     status['window'] = {
       'floor': 15, 'target': 75, 'floor_winter': 20, 'target_winter': 80, 'winter_months': '11-3',
+      'to_car': false, 'car_available': true,
     };
     final saved = <Map<String, dynamic>>[];
     tester.view.physicalSize = const Size(1080, 2400);
@@ -37,7 +38,8 @@ void main() {
       httpClient: MockClient((request) async {
         if (request.method == 'PUT' && request.url.path == '/api/charge-window') {
           saved.add(jsonDecode(request.body) as Map<String, dynamic>);
-          return http.Response(request.body, 200, headers: {'content-type': 'application/json'});
+          return http.Response(jsonEncode({...saved.last, 'car': 'set', 'car_target': 80}), 200,
+              headers: {'content-type': 'application/json; charset=utf-8'});
         }
         return http.Response(jsonEncode(data), 200,
             headers: {'content-type': 'application/json; charset=utf-8'});
@@ -64,10 +66,14 @@ void main() {
 
     await tester.enterText(find.byKey(const ValueKey('window-floor-winter')), '25');
     await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('window-to-car')));
+    await tester.tap(find.byKey(const ValueKey('window-to-car')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('window-save')));
     await _settle(tester);
     expect(saved, [
-      {'floor': 15, 'target': 75, 'floor_winter': 25, 'target_winter': 80, 'winter_months': '11-3'},
+      {'floor': 15, 'target': 75, 'floor_winter': 25, 'target_winter': 80, 'winter_months': '11-3', 'to_car': true},
     ]);
+    expect(find.text('Gespeichert. Ladelimit im Auto auf 80 % gesetzt'), findsOneWidget);
   });
 }

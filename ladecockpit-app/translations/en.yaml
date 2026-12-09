@@ -110,6 +110,9 @@ configuration:
   winter_months:
     name: Winter months
     description: From–to as month numbers, e.g. 11-3 for November to March (default). Only used with a winter value.
+  soc_target_to_car:
+    name: Also set the charge limit in the car
+    description: Ladecockpit changes the car's charge limit through Home Assistant's Tesla integration when the charge window or the season changes. A limit you set by hand stays until then.
   notify_problems:
     name: Notify about problems
     description: Notification in Home Assistant when the Tesla sign-in expired or syncing fails.
