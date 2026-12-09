@@ -138,7 +138,21 @@
       </div>
       ${f.plan ? `<div class="tip">${ico.bolt}<span>${esc(f.plan.text)}</span></div>`
         : slotTip ? `<div class="tip">${ico.clock}<span>${esc(slotTip.text)}</span></div>` : ""}
+      ${calendarTrips(d.calendar)}
     </section>`;
+  }
+
+  // Ladeplan aus dem Kalender: die nächsten Termine mit Strecke und Akku (calendarplan.py)
+  function calendarTrips(c) {
+    const trips = (c?.trips || []).slice(0, 3);
+    if (!trips.length) return "";
+    const u = c.unit || unit();
+    const rows = trips.map((t) => `<li>
+        <b>${esc(dShort(t.start))}${t.all_day ? "" : " " + esc(t.time)} · ${esc(t.place || t.title)}</b>
+        <span class="sub">${esc(T("calLine", { km: num(2 * t.km, 0), unit: u, pct: num(t.pct, 0), soc: t.soc_before, end: Math.max(0, t.end_soc) }))}${t.approx ? " (" + esc(T("calApprox")) + ")" : ""}</span>
+        ${t.stop ? `<span class="chip warn">${T("calStop")}</span>` : t.low ? `<span class="chip warn">${esc(T("calLow", { need: t.need }))}</span>` : ""}
+      </li>`).join("");
+    return `<div class="cal-trips"><span class="eyebrow">${T("calTitle")}</span><ul>${rows}</ul></div>`;
   }
 
   const pushChip = (st) => ({
