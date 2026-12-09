@@ -68,7 +68,7 @@ def _refs(node):
             yield from _refs(v)
 
 
-@pytest.mark.parametrize("name", ["book_invoice", "notify_invoice"])
+@pytest.mark.parametrize("name", ["book_invoice", "notify_invoice", "notify_notice"])
 def test_blueprint_is_consistent(name):
     bp = yaml.load((ROOT / f"blueprints/automation/ladecockpit/{name}.yaml").read_text(), Loader=_Loader)
     assert bp["blueprint"]["source_url"].endswith(f"/{name}.yaml")
@@ -76,7 +76,7 @@ def test_blueprint_is_consistent(name):
     body = {k: v for k, v in bp.items() if k != "blueprint"}
     used = set(_refs(body))
     assert used == set(declared), (used, set(declared))
-    assert bp["triggers"][0]["event_type"] == "ladecockpit_invoice"
+    assert bp["triggers"][0]["event_type"] == ("ladecockpit_notice" if name == "notify_notice" else "ladecockpit_invoice")
 
 
 def test_look_is_saved():

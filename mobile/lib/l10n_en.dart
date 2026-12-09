@@ -1,6 +1,32 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'Abstecken':
+      'Unplug',
+  'reicht schon für {0}':
+      'enough for {0} already',
+  'für {0} reichen {1} %':
+      '{1} % are enough for {0}',
+  'ab {0} % langsam, gegen {1}':
+      'slow from {0} %, around {1}',
+  'jetzt langsam: 10 % dauern etwa {0} min':
+      'slow now: 10 % take about {0} min',
+  'Zu Wann abstecken':
+      'To when to unplug',
+  'Wann abstecken':
+      'When to unplug',
+  'Minuten pro 10 %':
+      'Minutes per 10 %',
+  'Am schnellsten lädt dein Tesla mit etwa {0} min pro 10 %. Ab {1} % dauert jedes Prozent mindestens doppelt so lange – darüber lohnt sich Abstecken meist.':
+      'Your Tesla charges fastest at about {0} min per 10 %. From {1} % each percent takes at least twice as long – beyond that, unplugging usually pays off.',
+  'Bis {0} % lädt dein Tesla gleichmäßig schnell; einen klaren Punkt, ab dem es langsam wird, gibt es noch nicht.':
+      'Up to {0} % your Tesla charges evenly fast; there is no clear point where it slows down yet.',
+  'Letzte 90 Tage: Bei {0} von {1} Schnellladungen hast du über {2} % hinaus geladen, im Schnitt {3} min für {4} %. Im schnellen Bereich wären es {5} min gewesen.':
+      'Last 90 days: in {0} of {1} fast charges you went past {2} %, on average {3} min for {4} %. In the fast range that would have taken {5} min.',
+  'Letzte 90 Tage: Bei keiner von {0} Schnellladungen hast du weit über {1} % hinaus geladen.':
+      'Last 90 days: in none of {0} fast charges did you charge much past {1} %.',
+  'Aus dem Akkustand während {0} deiner Schnellladungen (Ø ab 25 kW). Ladecockpit rechnet nur, es beendet kein Laden.':
+      'From the battery level during {0} of your fast charges (average from 25 kW). Ladecockpit only calculates; it does not stop charging.',
   'Mehrkosten':
       'Extra cost',
   'Vergleich mit Verbrenner: {0} {1}, Tesla {2}, {3} {4}':

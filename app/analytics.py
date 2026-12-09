@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
-from . import alerts, config, i18n, networks, route, stations, stats, vehicle
+from . import alerts, config, i18n, networks, route, stations, stats, unplug, vehicle
 from .config import Settings
 from .networks import MULTIPASS, SUPERCHARGER
 
@@ -20,6 +20,7 @@ SLOT_HOURS = [("night", 0, 6), ("morning", 6, 11), ("midday", 11, 16), ("afterno
 USD_PER_DATA_CALL = 0.002
 MONTHLY_CREDIT_USD = 10.0
 SLOW_RECENT = timedelta(days=45)  # ältere langsame Ladungen bekommen keinen Tipp mehr
+REVIEW_TIP_MIN = 5                # Minuten je Ladung über dem Knick, ab denen der Rückblick ein Tipp ist
 
 
 def _iso(dt: datetime | None) -> str | None:
@@ -620,6 +621,32 @@ def _by_network(items: list[dict]) -> dict:
     return {k: _stats(v) for k, v in groups.items()}
 
 
+def _unplug_insights(lang: str, u: dict, tz) -> list[dict]:
+    """Tipps zum Abstecken: beim Schnellladen live, sonst der Rückblick, wenn du oft lange über dem Knick lädst."""
+    lv, rv = u.get("live"), u.get("review")
+    out = []
+    if lv:
+        hm = lambda iso: f"{datetime.fromisoformat(iso).astimezone(tz):%H:%M}"  # noqa: E731
+        if lv.get("need") is not None:
+            text = i18n.t(lang, "in_unplug_enough", dest=lv["destination"]) if lv["enough"] else \
+                i18n.t(lang, "in_unplug_need", dest=lv["destination"], need=lv["need"],
+                       at=hm(lv["need_at"]) if lv.get("need_at") else "–")
+        elif lv.get("knee") is None:
+            text = None
+        elif lv.get("knee_at"):
+            text = i18n.t(lang, "in_unplug_before", knee=lv["knee"], min=lv["to_knee_min"], at=hm(lv["knee_at"]),
+                          per10=lv.get("per_10_after") or "?")
+        else:
+            text = i18n.t(lang, "in_unplug_past", knee=lv["knee"], per10=lv.get("per_10_after") or "?")
+        if text:
+            out.append({"kind": "unplug_live", "text": text, "action": {"go": "unplug"}})
+    elif rv and rv.get("extra_min") is not None and rv["extra_min"] >= REVIEW_TIP_MIN and rv["over"] >= 2:
+        out.append({"kind": "unplug", "text": i18n.t(
+            lang, "in_unplug_review", over=rv["over"], n=rv["sessions"], knee=rv["knee"], min=rv["over_min"],
+            pct=rv["over_pct"], fast=rv["fast_min"]), "action": {"go": "unplug"}})
+    return out
+
+
 def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, settings: Settings,
                     meta: dict, now: datetime | None = None) -> dict:
     tz, lang = settings.tz, settings.lang
@@ -1094,6 +1121,21 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
                                                          site=_place(r.get("site") or i18n.t(lang, "unknown_site")))})
     drive = stats.driving(odo_all, tz, now_utc, SLOT_HOURS)
 
+    # Rechtzeitig abstecken: ab wie viel Prozent das Weiterladen am Schnelllader kaum noch lohnt (unplug.py).
+    unplug_info = None
+    plug_profile = unplug.profile(priced, readings.get("soc_long") or [])
+    if plug_profile:
+        unplug_info = {"profile": plug_profile,
+                       "review": unplug.review(priced, readings.get("soc_long") or [], plug_profile, now_utc),
+                       "live": unplug.live(plug_profile, soc=soc if status["soc_source"] == "live" else None,
+                                           charging=status.get("charging"), power=status.get("power"),
+                                           target=target, floor=floor, route=car_now.get("route"), now=now_utc)}
+        for tip in _unplug_insights(lang, unplug_info, tz):
+            if tip["kind"] == "unplug_live":
+                insights.insert(0, tip)      # beim Laden zuerst
+            else:
+                insights.append(tip)
+
     # Wohin jeder Tipp in den Apps führt: ein Bereich oder die Ladungen mit einer Suche.
     goes = {"slot": "radar", "tariff": "radar", "site": "radar", "network": "sessions", "credit": "sessions",
             "idle": "sessions", "speed": "sessions", "reference": "month", "fuel": "month", "climate": "climate",
@@ -1175,6 +1217,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         "yoy": yoy,
         "records": records,
         "driving": drive,
+        "unplug": unplug_info,
         "reconcile": reconcile,
         "totals": totals,
         "sessions": [_session_view(x, tz, lang, home_country) for x in sessions[:400]],

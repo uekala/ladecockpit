@@ -59,6 +59,7 @@ from .homeassistant import HAClient
 from .reports import MonthReporter
 from .sync import SyncService
 from .tesla import TeslaClient, TeslaError
+from .unplug import UnplugNotifier
 from .watcher import Watcher, car_stale_alert, car_stale_since
 
 networks.configure(settings.multipass_min_price, settings.site_operators)
@@ -111,6 +112,7 @@ async def lifespan(_app: FastAPI):
         if ha.configured:
             tasks.append(asyncio.create_task(MonthReporter(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(StandbyAlerter(settings, db, ha, dashboard).run_forever()))
+            tasks.append(asyncio.create_task(UnplugNotifier(settings, db, ha, dashboard, _charging_now).run_forever()))
     log.info("Ladecockpit %s started (%s, language %s)", __version__,
              "demo mode" if settings.demo else "live", settings.lang)
     yield
@@ -199,6 +201,11 @@ async def index():
 @app.get("/healthz", include_in_schema=False)
 async def healthz():
     return {"ok": True, "version": __version__, "mode": "demo" if settings.demo else "live"}
+
+
+def _charging_now() -> bool:
+    state = ((watcher.latest or {}).get("raw") or {}).get("charging") or ""
+    return state.strip().lower() == settings.charging_value.strip().lower()
 
 
 # --- dashboard --------------------------------------------------------------------------
