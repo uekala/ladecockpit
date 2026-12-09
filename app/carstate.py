@@ -5,6 +5,7 @@
 * aktives Navigationsziel mit Akkustand bei Ankunft
 * Reifendruck und Reifendruck-Warnungen
 * ob das Auto gerade vorkonditioniert (Akkuheizung, Vorklimatisieren, Klima) und wie warm es innen ist
+* Standort (Zone von Home Assistant) und Wächter-Schalter – für sentry.py
 
 Die Entitäten werden wie die Zustände des Standverlusts im Entitätsregister gefunden (drain.discover).
 Gespeichert wird nur der letzte Stand (kv "vehicle_state"), Leistung und Fahrstufe zusätzlich als
@@ -36,17 +37,21 @@ KEYS: dict[str, tuple[str, ...]] = {
     "climate": ("climate_state_is_climate_on", "driver_temp", "primary"),
     "inside_temp": ("climate_state_inside_temp",),
     "present": ("vehicle_state_is_user_present",),
+    "location": ("location",),                                   # Zone von HA: "home", "Arbeit", "not_home"
+    "sentry": ("vehicle_state_sentry_mode", "sentry_mode"),       # nur der Schalter (sentry.py)
 }
 DOMAINS: dict[str, tuple[str, ...]] = {
     k: ("number",) if k in ("charge_limit", "charge_current")
+    else ("device_tracker",) if k == "location"
+    else ("switch",) if k == "sentry"
     else ("binary_sensor",) if k in ("phases", "precondition", "heater", "present") or k.startswith("tpms_warn_")
     else ("binary_sensor", "sensor") if k == "awake"
     else ("binary_sensor", "climate") if k == "climate"
     else ("sensor",)
     for k in KEYS
 }
-TEXT = ("shift", "destination")
-BINARY = ("phases", "precondition", "heater", "present", *(f"tpms_warn_{w}" for w in WHEELS))
+TEXT = ("shift", "destination", "location")
+BINARY = ("phases", "precondition", "heater", "present", "sentry", *(f"tpms_warn_{w}" for w in WHEELS))
 # Zustände, die nicht nur on/off kennen: Klima (off/heat_cool/…), Auto (online/asleep/…)
 OFF = ("off", "false", "asleep", "sleeping", "offline", "0")
 # Fahrt und Laden ändern sich schnell: ältere Werte zeigt Ladecockpit nicht mehr.

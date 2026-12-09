@@ -300,6 +300,38 @@ class CockpitClient {
     return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
   }
 
+  /// Wächter-Modus je Ort: Einstellung, die Zonen von Home Assistant und wo das Auto gerade steht.
+  Future<Map<String, dynamic>> sentryAuto() async {
+    final uri = await _endpoint('/api/sentry-auto');
+    final response = await _http.get(uri, headers: await _headers(json: true)).timeout(Duration(seconds: 30));
+    if (response.statusCode == 401) {
+      throw CockpitException(tr('Anmeldung fehlgeschlagen. Bitte App-Passwort prüfen.'));
+    }
+    if (response.statusCode != 200) {
+      throw CockpitException(trf('Wächter-Einstellung konnte nicht geladen werden (HTTP {0}).', [response.statusCode]));
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
+    return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+  }
+
+  /// Speichert, ob der Wächter-Modus je Ort geschaltet wird und in welchen Zonen er aus sein soll.
+  /// Die Antwort sagt unter `result`, was daraus wurde (on, off, failed, unchanged, …).
+  Future<Map<String, dynamic>> saveSentryAuto(bool on, List<String> zones) async {
+    final uri = await _endpoint('/api/sentry-auto');
+    final response = await _http.put(uri,
+        headers: {...await _headers(json: true), 'Content-Type': 'application/json'},
+        body: jsonEncode({'on': on, 'zones': zones}))
+        .timeout(Duration(seconds: 60));
+    if (response.statusCode == 401) {
+      throw CockpitException(tr('Anmeldung fehlgeschlagen. Bitte App-Passwort prüfen.'));
+    }
+    if (response.statusCode != 200) {
+      throw CockpitException(trf('Wächter-Einstellung konnte nicht gespeichert werden (HTTP {0}).', [response.statusCode]));
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
+    return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+  }
+
   /// Blendet einen Tipp der Einrichtungsprüfung aus; ohne ID erscheint jeder ausgeblendete Tipp wieder.
   Future<void> hideHint(String? id) async {
     final uri = await _endpoint(id == null ? '/api/hints/hidden' : '/api/hint');
