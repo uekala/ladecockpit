@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
-from . import alerts, i18n, networks, route, stations, stats, vehicle
+from . import alerts, config, i18n, networks, route, stations, stats, vehicle
 from .config import Settings
 from .networks import MULTIPASS, SUPERCHARGER
 
@@ -662,6 +662,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
               "floor": floor, "target": target,
               "target_source": "car" if car_limit else "setting",
               "season": season, "season_target": season_target if season else None,
+              "window": config.window_values(settings),
               # Das Auto lädt auf ein anderes Limit, als für die Jahreszeit eingestellt ist.
               "limit_hint": {"car": car_limit, "season": season_target, "season_name": season}
               if season and car_limit and car_limit != season_target else None}

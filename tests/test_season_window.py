@@ -83,3 +83,33 @@ def test_battery_entity_carries_the_season(settings):
     d = _dash(_seasonal(settings), DEC)
     attrs = build_entities(d, "de")["sensor.ladecockpit_battery"][1]
     assert (attrs["season"], attrs["season_target"], attrs["battery_floor"]) == ("winter", 80, 20)
+
+
+# --- in der App eingestellt (PUT /api/charge-window) ---------------------------------------------------
+def test_saved_window_overrides_the_environment(settings):
+    s = dataclasses.replace(settings, soc_floor=10, soc_target=80, tz=ZoneInfo("Europe/Berlin"))
+    saved = '{"floor": 15, "target": 75, "floor_winter": 20, "target_winter": 80, "winter_months": "11-3"}'
+    w = config.with_window(s, saved)
+    assert w.charge_window(DEC) == (20, 80, "winter") and w.charge_window(JUL) == (15, 75, "summer")
+    # ohne Winterwerte gilt ein Fenster, auch wenn die Umgebung einen Winter kennt
+    env = dataclasses.replace(s, soc_floor_winter=25, soc_target_winter=90)
+    assert config.with_window(env, '{"floor": 12, "target": 70}').charge_window(DEC) == (12, 70, None)
+    # nichts oder Unlesbares gespeichert: die Umgebung gilt
+    assert config.with_window(env, "") is env and config.with_window(env, "{kaputt") is env
+    assert config.with_window(env, '{"floor": 80, "target": 75}') is env
+
+
+def test_clean_window_rejects_nonsense():
+    import pytest
+    ok = {"floor": 15, "target": 75, "floor_winter": 20, "target_winter": 80, "winter_months": "11-3"}
+    assert config.clean_window(ok) == ok
+    assert config.clean_window({"floor": 10, "target": 80})["floor_winter"] is None
+    for bad in ({"floor": 60, "target": 80}, {"floor": 10, "target": 40}, {"floor": 10, "target": 80, "floor_winter": 20},
+                {**ok, "winter_months": "x"}, {**ok, "winter_months": "1-12"}, {"floor": True, "target": 80}):
+        with pytest.raises(ValueError):
+            config.clean_window(bad)
+
+
+def test_dashboard_carries_the_window_for_the_editor(settings):
+    st = _dash(_seasonal(settings), DEC)["status"]
+    assert st["window"] == {"floor": 15, "target": 75, "floor_winter": 20, "target_winter": 80, "winter_months": "11-3"}

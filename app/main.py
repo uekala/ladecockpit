@@ -30,6 +30,7 @@ from . import (
     carimage,
     carstate,
     checks,
+    config,
     curve,
     demo,
     drain,
@@ -273,7 +274,7 @@ def _when(iso: str | None) -> str:
 async def dashboard():
     if settings.demo:
         years = yearpdf.years(demo.demo_sessions(settings, datetime.now(UTC)), settings.tz)
-        return {**demo.build_demo(settings), "car": _car(), "look": _look(), "years": years}
+        return {**demo.build_demo(_with_window()), "car": _car(), "look": _look(), "years": years}
     now = datetime.now(UTC)
     live = await _live() if ha.configured else {"available": False, "values": {}, "units": {}}
     meta = {
@@ -309,11 +310,46 @@ async def dashboard():
         "when": _when(sync.last_sync), "car_when": _when(car_last[0].isoformat()) if car_last else None},
         hidden=_hidden_hints())
     d = build_dashboard(sessions=sessions, live=live, readings=await _readings(now),
-                        settings=settings, meta=meta, now=now)
+                        settings=_with_window(), meta=meta, now=now)
     d["car"] = _car(sessions)
     d["look"] = _look()
     d["years"] = yearpdf.years(sessions, settings.tz)
     return d
+
+
+# --- Ladefenster (Untergrenze und Ladelimit, im Winter optional anders) --------------------------------
+_WINDOW_KEY = "charge_window"
+
+
+def _with_window():
+    """Die Einstellungen mit dem in der App gespeicherten Ladefenster; es geht vor SOC_FLOOR und Co."""
+    return config.with_window(settings, db.kv_get(_WINDOW_KEY))
+
+
+class WindowIn(BaseModel):
+    floor: int
+    target: int
+    floor_winter: int | None = None
+    target_winter: int | None = None
+    winter_months: str | None = None
+
+
+@app.put("/api/charge-window")
+async def charge_window_save(body: WindowIn):
+    """Das Ladefenster in der App einstellen. Ohne Winterwerte gilt ein Fenster fürs ganze Jahr."""
+    try:
+        window = config.clean_window(body.model_dump())
+    except ValueError as err:
+        raise HTTPException(400, str(err)) from err
+    db.kv_set(_WINDOW_KEY, json.dumps(window))
+    return window
+
+
+@app.delete("/api/charge-window")
+async def charge_window_reset():
+    """Zurück zu den Werten aus den Einstellungen des Servers (SOC_FLOOR, SOC_TARGET, …)."""
+    db.kv_set(_WINDOW_KEY, "")
+    return config.window_values(settings)
 
 
 # --- Design der Web-App -----------------------------------------------------------------------------

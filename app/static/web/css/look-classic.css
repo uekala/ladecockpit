@@ -376,11 +376,6 @@ td .when-sub { display: block; color: var(--mute); font-size: .78rem; }
 .tariff-price small { display: block; font-weight: 400; font-size: .72rem; color: var(--mute, inherit); }
 .tariff-price.off { color: var(--good, var(--accent)); }
 .tariff-sum { margin: 10px 0 0; font-size: .88rem; }
-.op-dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--panel, var(--sunk)); color: var(--ink); padding: 20px; width: min(420px, calc(100vw - 32px)); }
-.op-dialog::backdrop { background: rgba(0, 0, 0, .55); }
-.op-dialog h3 { margin: 0 0 6px; font-size: 1.05rem; }
-.op-dialog input { width: 100%; box-sizing: border-box; margin: 12px 0; padding: 10px 12px; font: inherit; background: var(--sunk); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); }
-.op-dialog .op-actions { display: flex; align-items: center; gap: 10px; }
 .link-btn { font: inherit; font-size: .86rem; font-weight: 500; color: var(--accent); background: none; border: none; padding: 0; cursor: pointer; }
 .link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
 .muted { color: var(--mute); }

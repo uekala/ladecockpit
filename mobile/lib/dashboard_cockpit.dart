@@ -160,6 +160,149 @@ extension _DashboardCockpit on _DashboardPageState {
     );
   }
 
+  /// Das Ladefenster einstellen: Untergrenze und Ladelimit, im Winter auf Wunsch anders. Der Server speichert es.
+  Future<void> _editChargeWindow(Map<String, dynamic> window) async {
+    int saved(String key, int fallback) => window[key] is num ? (window[key] as num).round() : fallback;
+    final floor = TextEditingController(text: '${saved('floor', 10)}');
+    final target = TextEditingController(text: '${saved('target', 80)}');
+    final floorWinter = TextEditingController(
+        text: '${saved('floor_winter', (saved('floor', 10) + 5).clamp(0, 50).toInt())}');
+    final targetWinter = TextEditingController(
+        text: '${saved('target_winter', (saved('target', 80) + 5).clamp(50, 100).toInt())}');
+    var seasonal = window['floor_winter'] is num || window['target_winter'] is num;
+    final savedMonths = window['winter_months']?.toString() ?? '11-3';
+    final span = RegExp(r'^\s*(\d{1,2})\s*-\s*(\d{1,2})\s*$').firstMatch(savedMonths);
+    var from = span == null ? 11 : int.parse(span.group(1)!).clamp(1, 12).toInt();
+    var to = span == null ? 3 : int.parse(span.group(2)!).clamp(1, 12).toInt();
+    var monthsTouched = false;
+    final monthNames = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+      'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    int? percent(TextEditingController controller, int low, int high) {
+      final value = int.tryParse(controller.text.trim());
+      return value != null && value >= low && value <= high ? value : null;
+    }
+
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          Widget field(String key, String label, TextEditingController controller, int low, int high) => Expanded(
+            child: TextField(
+              key: ValueKey(key),
+              controller: controller,
+              keyboardType: TextInputType.number,
+              onChanged: (_) => setDialogState(() {}),
+              decoration: InputDecoration(
+                labelText: label,
+                suffixText: '%',
+                errorText: percent(controller, low, high) == null ? '$low–$high' : null,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          );
+          Widget month(String key, String label, int value, void Function(int) onPicked) => Expanded(
+            child: DropdownButtonFormField<int>(
+              key: ValueKey(key),
+              initialValue: value,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: label),
+              items: [
+                for (var index = 0; index < 12; index++)
+                  DropdownMenuItem(value: index + 1, child: Text(tr(monthNames[index]))),
+              ],
+              onChanged: (picked) => setDialogState(() {
+                onPicked(picked ?? value);
+                monthsTouched = true;
+              }),
+            ),
+          );
+          final valid = percent(floor, 0, 50) != null && percent(target, 50, 100) != null &&
+              (!seasonal || (percent(floorWinter, 0, 50) != null && percent(targetWinter, 50, 100) != null));
+          return AlertDialog(
+            title: Text(tr('Ladefenster')),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(tr('Unter der Untergrenze meldet Ladecockpit „Bald laden“. Das im Auto eingestellte Ladelimit hat Vorrang; Ladecockpit stellt das Auto nicht um.'),
+                    style: TextStyle(fontSize: 12, height: 1.35, color: AppTheme.textSecondary)),
+                  SizedBox(height: 14),
+                  Text(seasonal ? tr('Sommer') : tr('Ganzes Jahr'),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                  SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      field('window-floor', tr('Untergrenze'), floor, 0, 50),
+                      SizedBox(width: 12),
+                      field('window-target', tr('Ladelimit'), target, 50, 100),
+                    ],
+                  ),
+                  SwitchListTile(
+                    key: ValueKey('window-seasonal'),
+                    contentPadding: EdgeInsets.zero,
+                    value: seasonal,
+                    onChanged: (value) => setDialogState(() => seasonal = value),
+                    title: Text(tr('Im Winter ein anderes Fenster'), style: TextStyle(fontSize: 14)),
+                  ),
+                  if (seasonal) ...[
+                    Text(tr('Winter'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                    SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        field('window-floor-winter', tr('Untergrenze'), floorWinter, 0, 50),
+                        SizedBox(width: 12),
+                        field('window-target-winter', tr('Ladelimit'), targetWinter, 50, 100),
+                      ],
+                    ),
+                    SizedBox(height: 12),
+                    Row(
+                      children: [
+                        month('window-from', tr('Winter von'), from, (picked) => from = picked),
+                        SizedBox(width: 12),
+                        month('window-to', tr('Winter bis'), to, (picked) => to = picked),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(tr('Abbrechen')),
+              ),
+              FilledButton(
+                key: ValueKey('window-save'),
+                onPressed: !valid ? null : () => Navigator.pop(dialogContext, <String, dynamic>{
+                  'floor': percent(floor, 0, 50),
+                  'target': percent(target, 50, 100),
+                  'floor_winter': seasonal ? percent(floorWinter, 0, 50) : null,
+                  'target_winter': seasonal ? percent(targetWinter, 50, 100) : null,
+                  // Eine Liste wie "12,1,2" aus den Server-Einstellungen bleibt, solange die Monate nicht angefasst werden.
+                  'winter_months': seasonal && (span != null || monthsTouched) ? '$from-$to' : savedMonths,
+                }),
+                child: Text(tr('Speichern')),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (result == null || !mounted) return;
+    try {
+      await _client.saveChargeWindow(result);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Ladefenster gespeichert'))));
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(error))));
+    }
+  }
+
   /// Blendet einen Tipp der Einrichtungsprüfung aus (ID null: zeigt die ausgeblendeten Tipps wieder) und lädt neu.
   Future<void> _hideHint(String? id) async {
     try {
@@ -498,6 +641,7 @@ extension _DashboardCockpit on _DashboardPageState {
     final finish = data['finish'];
     final target = data['target'] is num ? (data['target'] as num).round() : null;
     final season = data['season']?.toString();
+    final window = _map(data['window']);
     final seasonTarget = data['season_target'] is num ? (data['season_target'] as num).round() : null;
     final socSource = data['soc_source']?.toString();
     final asOf = data['as_of']?.toString();
@@ -674,19 +818,46 @@ extension _DashboardCockpit on _DashboardPageState {
                             style: TextStyle(fontSize: compact ? 25 : 30,
                               fontWeight: FontWeight.w800, letterSpacing: -1.0)),
                           if (target != null) ...[
-                            SizedBox(height: 8),
-                            Text(data['target_source'] == 'car'
-                                ? trf('Ladelimit {0} % (Auto)', [target])
-                                : trf('Ladelimit {0} %', [target]),
-                              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-                          ],
-                          if (season != null && data['floor'] is num && seasonTarget != null) ...[
-                            SizedBox(height: 3),
-                            // Ladefenster der Jahreszeit; gelb, wenn das Auto auf ein anderes Limit lädt.
-                            Text(trf(season == 'winter' ? 'Winter {0}–{1} %' : 'Sommer {0}–{1} %',
-                                  [(data['floor'] as num).round(), seasonTarget]),
-                              style: TextStyle(fontSize: 12,
-                                color: data['limit_hint'] != null ? AppTheme.warning : AppTheme.textSecondary)),
+                            SizedBox(height: 4),
+                            // Antippen stellt das Ladefenster ein (nur mit Server, der es speichern kann).
+                            GestureDetector(
+                              key: ValueKey('charge-window-edit'),
+                              behavior: HitTestBehavior.opaque,
+                              onTap: window == null ? null : () => _editChargeWindow(window),
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(vertical: 4),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(data['target_source'] == 'car'
+                                              ? trf('Ladelimit {0} % (Auto)', [target])
+                                              : trf('Ladelimit {0} %', [target]),
+                                            style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+                                          if (season != null && data['floor'] is num && seasonTarget != null) ...[
+                                            SizedBox(height: 3),
+                                            // Ladefenster der Jahreszeit; gelb, wenn das Auto auf ein anderes Limit lädt.
+                                            Text(trf(season == 'winter' ? 'Winter {0}–{1} %' : 'Sommer {0}–{1} %',
+                                                  [(data['floor'] as num).round(), seasonTarget]),
+                                              style: TextStyle(fontSize: 12,
+                                                color: data['limit_hint'] != null
+                                                    ? AppTheme.warning : AppTheme.textSecondary)),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                    if (window != null) ...[
+                                      SizedBox(width: 6),
+                                      Icon(Icons.edit_outlined, size: 14, color: AppTheme.textSecondary,
+                                        semanticLabel: tr('Ladefenster ändern')),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
                           ],
                         ],
                       ),

@@ -60,8 +60,10 @@
         </div>
       </div>
       ${facts.length ? `<div class="charge-facts">${facts.join("")}</div>` : ""}
-      <div class="stamp">${stamp}<span>${esc(windowLabel(s, floor, target))}</span></div>
-      ${carExtras(d)}
+      <div class="stamps">
+        <div class="stamp">${stamp}${windowButton(d, s, floor, target)}</div>
+        ${carExtras(d)}
+      </div>
     </div>`;
   }
 

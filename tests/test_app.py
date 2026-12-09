@@ -90,6 +90,20 @@ def test_look_is_saved():
         assert client.get("/api/dashboard").json()["look"] == "classic"
 
 
+def test_charge_window_is_saved_and_reset():
+    with TestClient(app) as client:
+        before = client.get("/api/dashboard").json()["status"]["window"]
+        body = {"floor": 15, "target": 75, "floor_winter": 20, "target_winter": 80, "winter_months": "1-12"}
+        assert client.put("/api/charge-window", json=body).status_code == 400
+        body["winter_months"] = "11-3"
+        assert client.put("/api/charge-window", json=body).json() == body
+        st = client.get("/api/dashboard").json()["status"]
+        assert st["window"] == body and st["season"] in ("winter", "summer")
+        assert st["floor"] == (20 if st["season"] == "winter" else 15)
+        assert client.delete("/api/charge-window").json() == before
+        assert client.get("/api/dashboard").json()["status"]["window"] == before
+
+
 def test_book_invoice_text_fits_the_input_text():
     bp = yaml.load((ROOT / "blueprints/automation/ladecockpit/book_invoice.yaml").read_text(), Loader=_Loader)
     branch = next(a for a in bp["actions"] if "if" in a)
