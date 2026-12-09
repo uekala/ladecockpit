@@ -1,3 +1,7 @@
+## 0.46.0 – 2026-12-09
+
+- Ladefenster nach Jahreszeit: neue Optionen „Untergrenze Akku im Winter“, „Ladelimit im Winter“ und „Wintermonate“ (Standard 11-3). Weicht das Ladelimit im Auto ab, gibt es einen Tipp; das Auto wird nicht umgestellt.
+
 ## 0.45.0 – 2026-12-08
 
 - Handy-App: helles Thema, verständliche Fehler bei der Tesla-Anmeldung, größere Schrift. In der Weboberfläche sind die drei kleinsten Textstile etwas größer; sonst ist die App in Home Assistant unverändert.
