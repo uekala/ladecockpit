@@ -94,6 +94,16 @@
       if (c.phases != null) bits.push(T(c.phases > 1 ? "phases3" : "phases1"));
       out.push(`<div class="stamp car-amps"><span>${esc(bits.join(" · "))}</span></div>`);
     }
+    const u = d.unplug?.live;
+    if (s.charging && u) {
+      const hm = (iso) => tShort(iso);
+      const line = u.need != null
+        ? (u.enough ? T("unplugEnough", { d: u.destination }) : T("unplugNeed", { d: u.destination, p: u.need }) + (u.need_at ? " · " + hm(u.need_at) : ""))
+        : u.knee == null ? ""
+        : u.knee_at ? T("unplugKneeAt", { k: u.knee, t: hm(u.knee_at) })
+        : T("unplugKneePast", { k: u.knee, m: u.per_10_after ?? "?" });
+      if (line) out.push(`<div class="stamp car-unplug"><span><b>${esc(T("unplugHead"))}</b> · ${esc(line)}</span></div>`);
+    }
     return out.join("");
   }
 

@@ -1,0 +1,58 @@
+blueprint:
+  name: Ladecockpit – notices on your phone
+  description: >-
+    Sends Ladecockpit's notices (event `ladecockpit_notice`) as a notification,
+    for example to the Home Assistant app on your phone. Today that is the
+    reminder to unplug when fast charging: "Above 65 % it gets slow: 10 % more
+    now take about 6 min." Ladecockpit sends each notice once.
+  domain: automation
+  author: uekala
+  source_url: https://github.com/uekala/ladecockpit/blob/main/blueprints/automation/ladecockpit/notify_notice.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    recipients:
+      name: Recipients
+      icon: mdi:bell
+      input:
+        notify_target:
+          name: Notify
+          description: Who gets the notification, for example the entity of your phone.
+          selector:
+            target:
+              entity:
+                domain: notify
+    options:
+      name: Options
+      icon: mdi:cog
+      collapsed: true
+      input:
+        unplug:
+          name: Unplug reminder when fast charging
+          default: true
+          selector:
+            boolean: {}
+
+mode: queued
+max: 10
+
+variables:
+  unplug: !input unplug
+  kind: "{{ trigger.event.data.kind | default('') }}"
+  title: "{{ trigger.event.data.title | default('Ladecockpit') }}"
+  text: "{{ (trigger.event.data.text | default(''))[:255] }}"
+
+triggers:
+  - trigger: event
+    event_type: ladecockpit_notice
+
+conditions:
+  - "{{ text != '' }}"
+  - "{{ kind != 'unplug' or unplug }}"
+
+actions:
+  - action: notify.send_message
+    target: !input notify_target
+    data:
+      title: "{{ title }}"
+      message: "{{ text }}"
