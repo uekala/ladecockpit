@@ -131,6 +131,15 @@ configuration:
   unplug_notify:
     name: Remind me to unplug when fast charging
     description: When the car is fast charging and reaches the point where it charges much slower (or, with a navigation destination, has enough battery for it), there is one notification in Home Assistant per session and the event ladecockpit_notice (kind unplug).
+  tomorrow_notify:
+    name: Evening notice when tomorrow is tight
+    description: If your usual distance on the next weekday and the temperature forecast would take the battery below your minimum, there is one notification in Home Assistant in the evening and the event ladecockpit_notice (kind tomorrow).
+  tomorrow_hour:
+    name: Time for it
+    description: From this hour (0–23, default 20) Ladecockpit checks the next day.
+  entity_weather:
+    name: Weather entity for the forecast
+    description: "A weather. entity whose daily forecast gives tomorrow's temperature. Empty: the outside temperature entity if it is a weather. entity, otherwise the average of the last 24 hours."
   charge_refresh_seconds:
     name: Refresh while fast charging every (seconds)
     description: The Tesla integration only polls the car every 10 minutes, so the end of a charge showed up late. While fast charging (25 kW and more) Ladecockpit asks Home Assistant to poll this often, for at most 2 hours per charge. Each poll costs about $0.002 at Tesla (half an hour at a Supercharger at 120 s is about $0.03). 0 turns it off.

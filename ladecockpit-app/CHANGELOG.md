@@ -1,3 +1,7 @@
+## 0.52.0 – 2026-12-09
+
+- Reicht es bis morgen? Abends ein Tipp und eine Benachrichtigung, wenn deine übliche Strecke am nächsten Tag bei der vorhergesagten Temperatur den Akku unter die Untergrenze bringen würde. Neue Optionen *Abends melden, wenn der Akku morgen nicht reicht*, *Uhrzeit dafür* und *Wetter-Entität für die Vorhersage*.
+
 ## 0.51.0 – 2026-12-09
 
 - Mehrverbrauch ohne Grund: Tipp, wenn das Auto in den letzten drei Wochen mindestens 8 % mehr braucht, als die Außentemperatur erklärt (verglichen mit deinen eigenen Tagen bei gleicher Temperatur).

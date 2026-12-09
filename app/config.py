@@ -60,6 +60,9 @@ ADDON_OPTION_MAP = {
     "month_report": "MONTH_REPORT",
     "standby_alert": "STANDBY_ALERT_PCT",
     "unplug_notify": "UNPLUG_NOTIFY",
+    "tomorrow_notify": "TOMORROW_NOTIFY",
+    "tomorrow_hour": "TOMORROW_HOUR",
+    "entity_weather": "HA_ENT_WEATHER",
     "car_offline_alert_hours": "CAR_OFFLINE_ALERT_H",
     "charge_refresh_seconds": "CHARGE_REFRESH_SECONDS",
     "multipass_min_price": "MULTIPASS_MIN_PRICE",
@@ -252,6 +255,10 @@ class Settings:
     standby_alert_pct: float
     # Beim Schnellladen melden, ab wann sich Weiterladen kaum noch lohnt (siehe unplug.py)
     unplug_notify: bool = True
+    # Abends melden, wenn der Akku morgen voraussichtlich unter die Untergrenze fällt (tomorrow.py)
+    tomorrow_notify: bool = True
+    tomorrow_hour: int = 20
+    ent_weather: str = ""
     # MultiPass price rule (EUR/kWh; 0 = off), see networks.classify
     multipass_min_price: float = 0.50
     # Betreiber deutscher MultiPass-Stationen im Register der Bundesnetzagentur nachschlagen
@@ -458,6 +465,9 @@ def load() -> Settings:
         month_report=_bool("MONTH_REPORT", True),
         standby_alert_pct=max(0.0, _float("STANDBY_ALERT_PCT", 3.0) or 0.0),
         unplug_notify=_bool("UNPLUG_NOTIFY", True),
+        tomorrow_notify=_bool("TOMORROW_NOTIFY", True),
+        tomorrow_hour=min(23, max(0, _int("TOMORROW_HOUR", 20))),
+        ent_weather=_env("HA_ENT_WEATHER"),
         multipass_min_price=max(0.0, _float("MULTIPASS_MIN_PRICE", 0.50) or 0.0),
         operator_lookup=_bool("OPERATOR_LOOKUP", True),
         map_lookup=_bool("MAP_LOOKUP", True),

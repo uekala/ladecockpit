@@ -3,8 +3,9 @@ blueprint:
   description: >-
     Sends Ladecockpit's notices (event `ladecockpit_notice`) as a notification,
     for example to the Home Assistant app on your phone. Today that is the
-    reminder to unplug when fast charging: "Above 65 % it gets slow: 10 % more
-    now take about 6 min." Ladecockpit sends each notice once.
+    reminder to unplug when fast charging ("Above 65 % it gets slow: 10 % more
+    now take about 6 min.") and the evening notice when the battery is tight
+    for tomorrow. Ladecockpit sends each notice once.
   domain: automation
   author: uekala
   source_url: https://github.com/uekala/ladecockpit/blob/main/blueprints/automation/ladecockpit/notify_notice.yaml
@@ -32,12 +33,18 @@ blueprint:
           default: true
           selector:
             boolean: {}
+        tomorrow:
+          name: Evening notice when the battery is tight for tomorrow
+          default: true
+          selector:
+            boolean: {}
 
 mode: queued
 max: 10
 
 variables:
   unplug: !input unplug
+  tomorrow: !input tomorrow
   kind: "{{ trigger.event.data.kind | default('') }}"
   title: "{{ trigger.event.data.title | default('Ladecockpit') }}"
   text: "{{ (trigger.event.data.text | default(''))[:255] }}"
@@ -49,6 +56,7 @@ triggers:
 conditions:
   - "{{ text != '' }}"
   - "{{ kind != 'unplug' or unplug }}"
+  - "{{ kind != 'tomorrow' or tomorrow }}"
 
 actions:
   - action: notify.send_message

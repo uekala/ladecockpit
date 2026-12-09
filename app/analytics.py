@@ -16,6 +16,7 @@ from . import (
     route,
     stations,
     stats,
+    tomorrow,
     unplug,
     vehicle,
 )
@@ -32,6 +33,7 @@ SLOT_HOURS = [("night", 0, 6), ("morning", 6, 11), ("midday", 11, 16), ("afterno
 USD_PER_DATA_CALL = 0.002
 MONTHLY_CREDIT_USD = 10.0
 SLOW_RECENT = timedelta(days=45)  # ältere langsame Ladungen bekommen keinen Tipp mehr
+TOMORROW_TIP_HOUR = 16            # ab dieser Uhrzeit steht „reicht es bis morgen?“ als Tipp im Cockpit
 PREHEAT_TIP_MIN = 2               # so viele Minuten je Ladung muss das Vorheizen sparen, damit es sich „lohnt“
 REVIEW_TIP_MIN = 5                # Minuten je Ladung über dem Knick, ab denen der Rückblick ein Tipp ist
 
@@ -1144,6 +1146,21 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
                                                          site=_place(r.get("site") or i18n.t(lang, "unknown_site")))})
     drive = stats.driving(odo_all, tz, now_utc, SLOT_HOURS)
 
+    # Reicht es bis morgen? Strecke des Wochentags, Temperatur der Vorhersage, Verbrauch dabei (tomorrow.py)
+    temp_next, temp_source = readings.get("forecast_temp"), "forecast"
+    if temp_next is None:
+        day_temps = [v for t, v in readings.get("temp") or [] if t >= now_utc - timedelta(hours=24)]
+        temp_next, temp_source = (sum(day_temps) / len(day_temps), "recent") if day_temps else (None, None)
+    next_day = tomorrow.check(odo=odo_all, soc=soc, floor=floor, climate=climate,
+                              fallback_pct_km=stats.pct_per_km(climate, year_kwh_100, kwh_pct),
+                              standby_pct_day=(standby or {}).get("pct_day"), temp=temp_next,
+                              temp_source=temp_source, tz=tz, now=now_utc)
+    if next_day and next_day["low"] and not status.get("charging") and now_local.hour >= TOMORROW_TIP_HOUR:
+        insights.insert(0, {"kind": "tomorrow", "text": i18n.t(
+            lang, "in_tomorrow_temp" if next_day["temp"] is not None else "in_tomorrow",
+            km=next_day["km"], temp=i18n.num(lang, next_day["temp"] or 0, 0), pct=round(next_day["pct"]),
+            end=max(0, next_day["end_soc"]), floor=floor, unit=unit), "action": {"go": "none"}})
+
     # Hat sich das Vorheizen gelohnt? Schnellladungen bei Kälte mit und ohne vorgeheizten Akku (preheat.py).
     heater_kw = next((p.get("kw") for p in ((standby or {}).get("drain") or {}).get("parts") or []
                       if p.get("key") == "heater"), None)
@@ -1255,6 +1272,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         "unplug": unplug_info,
         "preheat": heat,
         "drift": excess,
+        "tomorrow": next_day,
         "reconcile": reconcile,
         "totals": totals,
         "sessions": [_session_view(x, tz, lang, home_country) for x in sessions[:400]],
