@@ -128,6 +128,7 @@
         ${line(T("standbyLast"), period(s.last))}
       </div>
       ${drainBlock(s.drain)}
+      ${sentryLine(d)}
       ${tip ? `<div class="tip">${ico.bolt}<span>${esc(tip.text)}</span></div>` : ""}
       <p class="sub">${esc(T("standbySub", { days: s.days, n: s.periods, h: num(s.hours, 0), corr: T(s.corrected ? "standbyCorr" : "standbyNoCorr", { unit: unit() }) }))}</p>
     </section>`;

@@ -1,3 +1,10 @@
+## 0.48.0 – 2026-12-09
+
+- **Wächter-Modus je Ort, auf Wunsch automatisch.** An sicheren Orten – Zonen von Home Assistant wie *Home* oder *Arbeit* mit der Tiefgarage – schaltet Ladecockpit den Wächter-Modus aus, überall sonst ein. Einstellen in der Web-App und in der Handy-App unter *Akku-Verlust im Stand* → *Wächter-Modus je Ort* (oder `SENTRY_AUTO=1` und `SENTRY_SAFE_ZONES=home, Arbeit`); zur Auswahl stehen die Zonen aus Home Assistant. Standard aus.
+- Den Ort liest Ladecockpit aus dem Standort-Tracker der Tesla-Integration (`device_tracker.…_standort`), geschaltet wird `switch.turn_on`/`turn_off` auf dem Wächter-Schalter – nur über Home Assistant, nie direkt bei Tesla. Das passiert einmal je Abstellen, meist innerhalb von 10 Minuten nach dem Parken (so oft fragt die Integration das Auto ab), nie während der Fahrt. Schaltest du den Wächter danach von Hand um, bleibt das bis zum nächsten Abstellen.
+- **Ohne Empfang (Tiefgarage)** erreicht kein Befehl das Auto. Ladecockpit weckt es dann nicht immer wieder, sondern versucht es erst, wenn das Auto sich wieder meldet – und nur, wenn es dann noch am selben Ort steht; fährt es schon, entfällt der Befehl. Damit der Wächter in einer Tiefgarage ohne Empfang sicher aus ist, den Ort zusätzlich in der Tesla-App ausschließen (Wächter-Modus → Zuhause/Arbeit/Favoriten ausschließen); der Dialog sagt das auch.
+- Die Zeile erscheint nur, wenn Home Assistant Wächter-Schalter und Standort des Autos hat. Neu im Server: `GET`/`PUT /api/sentry-auto`.
+
 ## 0.46.0 – 2026-12-09
 
 - **Ladefenster nach Jahreszeit, direkt in der App einstellbar.** Unter der Akkuanzeige (Web-App) und beim Ladelimit (Handy-App) öffnet ein Tipp auf das Ladefenster den Dialog *Ladefenster*: Untergrenze und Ladelimit, dazu auf Wunsch ein eigenes Fenster für den Winter mit frei wählbaren Monaten (Standard November bis März) – z. B. Winter 20–80 %, Sommer 15–75 %. Der Server speichert die Werte; sie gehen vor den Umgebungsvariablen, ein Neustart ist nicht nötig.
