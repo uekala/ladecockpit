@@ -150,6 +150,7 @@ section.folded > :not(.fold-head) { display: none !important; }
 .win-dialog input[type="number"] { width: 4.6em; margin: 0; padding: 8px 10px; }
 .win-dialog select { font: inherit; padding: 8px 10px; background: var(--sunk); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); }
 .win-dialog .win-check input { width: auto; margin: 0; }
+.win-dialog fieldset label.win-check { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); font-size: .92rem; }
 .window-edit { color: inherit; font-size: inherit; display: inline-flex; align-items: center; gap: 6px; text-align: left; }
 .window-edit svg { width: 14px; height: 14px; opacity: .75; }
 .trip-btn, .trip-on { color: inherit; font-size: inherit; display: inline-flex; align-items: center; gap: 6px; text-align: left; }
