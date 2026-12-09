@@ -10,7 +10,8 @@ extension _DashboardStatistics on _DashboardPageState {
     final standby = _map(data['standby']);
     final records = _map(data['records']);
     final driving = _map(data['driving']);
-    final available = [health, climate, seasons, standby, records, driving]
+    final unplug = _map(_map(data['unplug'])?['profile']) == null ? null : _map(data['unplug']);
+    final available = [health, climate, seasons, standby, records, driving, unplug]
         .where((value) => value != null).length;
 
     return Column(
@@ -32,6 +33,7 @@ extension _DashboardStatistics on _DashboardPageState {
         if (health != null) _batteryHealthStats(health),
         if (climate != null) _temperatureStats(climate, data['insights']),
         if (seasons != null) _seasonStats(seasons, data['insights']),
+        if (unplug != null) _unplugStats(unplug),
         if (standby != null) _standby(standby),
         if (records != null) _recordStats(records, data['insights']),
         if (driving != null) _drivingStats(driving, data['slots']),
@@ -308,6 +310,46 @@ extension _DashboardStatistics on _DashboardPageState {
         ],
       ],
       subtitle: tr('Vergleich der letzten zwölf Monate nach Winter- und Sommerzeit sowie nach Jahreszeiten.'));
+  }
+
+  /// Wann abstecken: Minuten für 10 % je Bereich des Akkus, der Knick und der Rückblick (wie in der Web-App).
+  Widget _unplugStats(Map<String, dynamic> unplug) {
+    final profile = _map(unplug['profile'])!;
+    final review = _map(unplug['review']);
+    final bins = profile['bins'] is List ? (profile['bins'] as List).whereType<Map>().toList() : <Map>[];
+    final knee = profile['knee'];
+    final fast = profile['fast'] is num ? (profile['fast'] as num) * 10 : null;
+    final rows = <Widget>[
+      Text(
+        knee is num
+            ? trf('Am schnellsten lädt dein Tesla mit etwa {0} min pro 10 %. Ab {1} % dauert jedes Prozent mindestens doppelt so lange – darüber lohnt sich Abstecken meist.',
+                [_statNumber(fast), knee])
+            : trf('Bis {0} % lädt dein Tesla gleichmäßig schnell; einen klaren Punkt, ab dem es langsam wird, gibt es noch nicht.',
+                [bins.isEmpty ? '–' : bins.last['to']]),
+        style: TextStyle(fontSize: 13, height: 1.35),
+      ),
+      SizedBox(height: 10),
+      Text(tr('Minuten pro 10 %'), style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+      _statisticsBars([
+        for (final b in bins)
+          if (b['min_per_pct'] is num)
+            ('${b['from']}–${b['to']} %', (b['min_per_pct'] as num) * 10.0, '${_statNumber((b['min_per_pct'] as num) * 10)} min'),
+      ], keyPrefix: 'unplug-bars'),
+    ];
+    if (review != null) {
+      rows.add(SizedBox(height: 8));
+      rows.add(Text(
+        (review['over'] is num && (review['over'] as num) > 0)
+            ? trf('Letzte 90 Tage: Bei {0} von {1} Schnellladungen hast du über {2} % hinaus geladen, im Schnitt {3} min für {4} %. Im schnellen Bereich wären es {5} min gewesen.',
+                [review['over'], review['sessions'], review['knee'], review['over_min'], review['over_pct'], review['fast_min']])
+            : trf('Letzte 90 Tage: Bei keiner von {0} Schnellladungen hast du weit über {1} % hinaus geladen.',
+                [review['sessions'], review['knee']]),
+        style: TextStyle(color: AppTheme.accentGreen, fontSize: 12),
+      ));
+    }
+    return _statisticsCard(tr('Wann abstecken'), Icons.power_off_outlined, rows,
+      subtitle: trf('Aus dem Akkustand während {0} deiner Schnellladungen (Ø ab 25 kW). Ladecockpit rechnet nur, es beendet kein Laden.',
+        [profile['sessions']]));
   }
 
   Widget _recordStats(Map<String, dynamic> records, dynamic rawInsights) {

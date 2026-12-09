@@ -545,6 +545,7 @@ extension _DashboardCockpit on _DashboardPageState {
           'car_stale' => Icons.sync_problem,
           'tires' => Icons.tire_repair,
           'route' => Icons.navigation_outlined,
+          'unplug' || 'unplug_live' => Icons.power_off_outlined,
           _ => Icons.bolt,
         };
     Widget? actionOf(Map<String, dynamic> tip) {
@@ -592,6 +593,12 @@ extension _DashboardCockpit on _DashboardPageState {
             },
             child: Text(tr('Zum Standverlust')),
           ),
+        );
+      }
+      if (go == 'unplug' && _data?['unplug'] is Map) {
+        return TextButton(
+          onPressed: () => _update(() => _selectedTab = 3),
+          child: Text(tr('Zu Wann abstecken')),
         );
       }
       if (go == 'month') {
@@ -669,6 +676,29 @@ extension _DashboardCockpit on _DashboardPageState {
     );
   }
 
+  /// Beim Schnellladen: ab wann es langsam wird oder ab wann der Akku fürs Navigationsziel reicht.
+  String? _unplugLine(Map<String, dynamic>? live) {
+    if (live == null) return null;
+    String hm(dynamic iso) {
+      final t = DateTime.tryParse(iso?.toString() ?? '')?.toLocal();
+      return t == null ? '–' : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    }
+    final String? text;
+    if (live['need'] is num) {
+      text = live['enough'] == true
+          ? trf('reicht schon für {0}', [live['destination']])
+          : trf('für {0} reichen {1} %', [live['destination'], live['need']]) +
+              (live['need_at'] != null ? ' · ${hm(live['need_at'])}' : '');
+    } else if (live['knee'] is! num) {
+      text = null;
+    } else if (live['knee_at'] != null) {
+      text = trf('ab {0} % langsam, gegen {1}', [live['knee'], hm(live['knee_at'])]);
+    } else {
+      text = trf('jetzt langsam: 10 % dauern etwa {0} min', [live['per_10_after'] ?? '?']);
+    }
+    return text == null ? null : '${tr('Abstecken')} · $text';
+  }
+
   Widget _vehicleHero(Map<String, dynamic>? status, Map<String, dynamic>? car, [Map<String, dynamic>? vehicle]) {
     final data = status ?? {};
     final route = _map(vehicle?['route']);
@@ -678,6 +708,7 @@ extension _DashboardCockpit on _DashboardPageState {
       if (route?['arrival_soc'] is num) trf('Ankunft mit {0} %', [formatNumber(route!['arrival_soc'] as num, 0)]),
       if (route?['minutes'] is num) trf('in {0} min', [formatNumber(route!['minutes'] as num, 0)]),
     ];
+    final unplugLine = _unplugLine(_map(_map(_data?['unplug'])?['live']));
     final cond = _map(vehicle?['conditioning']);
     final condBattery = cond?['battery'] == true, condCabin = cond?['cabin'] == true;
     final inside = cond?['inside_temp'], goal = cond?['target_temp'];
@@ -1019,6 +1050,18 @@ extension _DashboardCockpit on _DashboardPageState {
                   SizedBox(width: 8),
                   Expanded(child: Text(routeParts.join(' · '),
                     style: TextStyle(fontSize: 13, height: 1.3))),
+                ],
+              ),
+            ],
+            if (data['charging'] == true && unplugLine != null) ...[
+              SizedBox(height: 11),
+              Row(
+                key: ValueKey('car-unplug'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.power_off_outlined, size: 16, color: AppTheme.accentGreen),
+                  SizedBox(width: 8),
+                  Expanded(child: Text(unplugLine, style: TextStyle(fontSize: 13, height: 1.3))),
                 ],
               ),
             ],
