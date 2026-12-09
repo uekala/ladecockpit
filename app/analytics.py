@@ -627,8 +627,11 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     values = live.get("values", {})
     units = live.get("units", {})
     car_now = readings.get("vehicle") or {}
-    # Das Ladelimit aus dem Auto, wenn Home Assistant es kennt – sonst die Einstellung SOC_TARGET.
-    target = round(car_now["charge_limit"]) if car_now.get("charge_limit") else settings.soc_target
+    # Ladefenster der Jahreszeit (SOC_FLOOR/SOC_TARGET, im Winter SOC_FLOOR_WINTER/SOC_TARGET_WINTER).
+    floor, season_target, season = settings.charge_window(now_utc)
+    # Das Ladelimit aus dem Auto, wenn Home Assistant es kennt – sonst das eingestellte.
+    car_limit = round(car_now["charge_limit"]) if car_now.get("charge_limit") else None
+    target = car_limit or season_target
 
     home_country = networks.home_country(sessions)
     priced = [x for x in sessions if x.get("kwh") and x.get("total") is not None and x.get("start_ts")]
@@ -656,8 +659,12 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         last_range = readings.get("range_last")
         range_dist = last_range[1] if last_range else None
     status = {"soc": soc, "soc_source": source, "as_of": _iso(as_of), "range": range_dist,
-              "floor": settings.soc_floor, "target": target,
-              "target_source": "car" if car_now.get("charge_limit") else "setting"}
+              "floor": floor, "target": target,
+              "target_source": "car" if car_limit else "setting",
+              "season": season, "season_target": season_target if season else None,
+              # Das Auto lädt auf ein anderes Limit, als für die Jahreszeit eingestellt ist.
+              "limit_hint": {"car": car_limit, "season": season_target, "season_name": season}
+              if season and car_limit and car_limit != season_target else None}
 
     soc_hist = readings.get("soc") or []
     if len(soc_hist) < 3:
@@ -667,7 +674,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     # Während das Auto lädt, zählt der nächste Stopp ab dem Ladelimit, auf das es zusteuert.
     charging_now = ((live.get("raw") or {}).get("charging") or "").strip().lower() == settings.charging_value.strip().lower()
     soc_from = max(soc, target) if charging_now and soc is not None else soc
-    forecast = _forecast(lang, soc_hist, soc_from, settings.soc_floor, now_utc, tz, odo_14d)
+    forecast = _forecast(lang, soc_hist, soc_from, floor, now_utc, tz, odo_14d)
 
     # --- comparison with a combustion car ------------------------------------------------------
     consumption = values.get("fuel_consumption") or settings.fuel_consumption
@@ -1016,12 +1023,16 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         t = datetime.fromisoformat(stale).astimezone(tz)
         since = f"{t:%d.%m. %H:%M}" if lang == "de" else f"{t:%b} {t.day}, {t:%H:%M}"
         insights.insert(0, {"kind": "car_stale", "text": i18n.t(lang, "in_car_stale", since=since)})
-    route_charge = route.suggest(car_now.get("route"), sites, site_radar, settings.soc_floor)
+    hint = status.get("limit_hint")
+    if hint:
+        insights.append({"kind": "limit_season", "text": i18n.t(
+            lang, f"in_limit_{hint['season_name']}", car=hint["car"], season=hint["season"])})
+    route_charge = route.suggest(car_now.get("route"), sites, site_radar, floor)
     if route_charge:
         r = route_charge
         parts = []
         if r["low_arrival"]:
-            parts.append(i18n.t(lang, "in_route_low", dest=r["destination"], soc=r["arrival_soc"], floor=settings.soc_floor))
+            parts.append(i18n.t(lang, "in_route_low", dest=r["destination"], soc=r["arrival_soc"], floor=floor))
         if r["site"]:
             key = "in_route_site_slot" if r["slot"] else "in_route_site"
             parts.append(i18n.t(lang, key, dest=r["destination"], site=_place(r["site"]), price=money(r["avg_price"]),

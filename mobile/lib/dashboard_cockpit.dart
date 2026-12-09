@@ -497,6 +497,8 @@ extension _DashboardCockpit on _DashboardPageState {
     final rate = data['rate'] is num ? (data['rate'] as num).toDouble() : null;
     final finish = data['finish'];
     final target = data['target'] is num ? (data['target'] as num).round() : null;
+    final season = data['season']?.toString();
+    final seasonTarget = data['season_target'] is num ? (data['season_target'] as num).round() : null;
     final socSource = data['soc_source']?.toString();
     final asOf = data['as_of']?.toString();
     final level = soc == null ? 0.0 : (soc / 100).clamp(0.0, 1.0).toDouble();
@@ -677,6 +679,14 @@ extension _DashboardCockpit on _DashboardPageState {
                                 ? trf('Ladelimit {0} % (Auto)', [target])
                                 : trf('Ladelimit {0} %', [target]),
                               style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+                          ],
+                          if (season != null && data['floor'] is num && seasonTarget != null) ...[
+                            SizedBox(height: 3),
+                            // Ladefenster der Jahreszeit; gelb, wenn das Auto auf ein anderes Limit lädt.
+                            Text(trf(season == 'winter' ? 'Winter {0}–{1} %' : 'Sommer {0}–{1} %',
+                                  [(data['floor'] as num).round(), seasonTarget]),
+                              style: TextStyle(fontSize: 12,
+                                color: data['limit_hint'] != null ? AppTheme.warning : AppTheme.textSecondary)),
                           ],
                         ],
                       ),

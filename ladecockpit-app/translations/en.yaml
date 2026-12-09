@@ -101,6 +101,15 @@ configuration:
   soc_target:
     name: Charge limit (%)
     description: The level you usually charge to. While the car charges, the countdown and the forecast of the next charging stop use it.
+  soc_floor_winter:
+    name: Battery floor in winter (%)
+    description: Optional. Used in the winter months instead of the floor above, e.g. 20.
+  soc_target_winter:
+    name: Charge limit in winter (%)
+    description: Optional. Used in the winter months instead of the charge limit above, e.g. 80. If the car's limit differs, Ladecockpit shows a hint.
+  winter_months:
+    name: Winter months
+    description: From–to as month numbers, e.g. 11-3 for November to March (default). Only used with a winter value.
   notify_problems:
     name: Notify about problems
     description: Notification in Home Assistant when the Tesla sign-in expired or syncing fails.

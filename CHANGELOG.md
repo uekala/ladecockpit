@@ -1,3 +1,7 @@
+## 0.46.0 – 2026-12-09
+
+- **Ladefenster nach Jahreszeit.** Mit `SOC_FLOOR_WINTER` und `SOC_TARGET_WINTER` gilt im Winter ein eigenes Ladefenster, z. B. 20–80 % im Winter und 15–75 % (`SOC_FLOOR`/`SOC_TARGET`) im Sommer. Winter ist standardmäßig November bis März, einstellbar mit `WINTER_MONTHS` (z. B. `11-3` oder `12,1,2`). Die Untergrenze der Jahreszeit steuert „Bald laden“, die Ladestopp-Prognose, die Warnung bei Navigation und die Akkufarbe. Web-App und Handy-App zeigen „Winter: Ladefenster 20–80 %“. Lädt das Auto auf ein anderes Ladelimit als eingestellt, erscheint ein Tipp; Ladecockpit stellt das Auto nicht selbst um. In Home Assistant trägt `sensor.ladecockpit_battery` dazu `season`, `season_target` und `battery_floor`. Ohne Winterwerte bleibt alles wie bisher.
+
 ## 0.45.0 – 2026-12-08
 
 - **Handy-App: helles Thema.** Die App folgt der Systemeinstellung (hell oder dunkel).
