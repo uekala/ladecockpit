@@ -244,12 +244,138 @@ extension _DashboardAnalysis on _DashboardPageState {
                   Text(trf('Für die Aufteilung diese Entitäten in Home Assistant einschalten: {0}',
                       [missing.map(stateName).join(', ')]), style: small.copyWith(color: AppTheme.warning)),
                 ],
+                if (_data?['sentry_auto'] is Map) _sentryRow(_data!['sentry_auto'] as Map),
               ],
             ),
           ),
         ),
       ],
     );
+  }
+
+  /// Zeile „Wächter-Modus je Ort“ unter dem Standverlust; ein Tipp öffnet den Dialog.
+  Widget _sentryRow(Map sentry) {
+    final zones = sentry['zones'] is List ? (sentry['zones'] as List).map((z) => z.toString()).toList() : <String>[];
+    final label = sentry['on'] == true
+        ? trf('Wächter-Modus aus bei {0}, sonst an', [zones.join(', ')])
+        : tr('Wächter-Modus je Ort: aus');
+    return InkWell(
+      key: ValueKey('sentry-edit'),
+      onTap: _editSentry,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: EdgeInsets.only(top: 12, bottom: 4),
+        child: Row(
+          children: [
+            Icon(Icons.shield_outlined, size: 18, color: AppTheme.textSecondary),
+            SizedBox(width: 8),
+            Expanded(child: Text(label, style: TextStyle(fontSize: 13))),
+            Icon(Icons.edit_outlined, size: 16, color: AppTheme.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Wächter-Modus je Ort einstellen: ein/aus und die Zonen, in denen er aus sein soll.
+  Future<void> _editSentry() async {
+    Map<String, dynamic> info;
+    try {
+      info = await _client.sentryAuto();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(error))));
+      return;
+    }
+    if (!mounted) return;
+    final names = <String>[
+      for (final zone in (info['known_zones'] is List ? info['known_zones'] as List : const []))
+        if (zone is Map && zone['name'] != null) zone['name'].toString(),
+    ];
+    final saved = info['zones'] is List ? (info['zones'] as List).map((z) => z.toString()).toList() : <String>[];
+    for (final zone in saved) {
+      if (!names.any((n) => n.toLowerCase() == zone.toLowerCase())) names.add(zone);
+    }
+    final chosen = <String>{
+      for (final n in names)
+        if (saved.any((z) => z.toLowerCase() == n.toLowerCase())) n,
+    };
+    var on = info['on'] == true;
+    final place = info['place']?.toString();
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(tr('Wächter-Modus je Ort')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SwitchListTile(
+                  key: ValueKey('sentry-on'),
+                  contentPadding: EdgeInsets.zero,
+                  value: on,
+                  onChanged: (value) => setDialogState(() => on = value),
+                  title: Text(tr('Wächter-Modus automatisch schalten'), style: TextStyle(fontSize: 14)),
+                ),
+                Text(tr('Aus in diesen Zonen'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                if (names.isEmpty)
+                  Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: Text(tr('Home Assistant hat noch keine Zonen. Orte wie Zuhause oder die Tiefgarage bei der Arbeit legst du unter Einstellungen → Bereiche & Zonen an.'),
+                        style: TextStyle(fontSize: 12, height: 1.35, color: AppTheme.textSecondary)),
+                  ),
+                for (final name in names)
+                  CheckboxListTile(
+                    key: ValueKey('sentry-zone-$name'),
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: chosen.contains(name),
+                    onChanged: (value) => setDialogState(() => value == true ? chosen.add(name) : chosen.remove(name)),
+                    title: Text(name, style: TextStyle(fontSize: 14)),
+                  ),
+                SizedBox(height: 8),
+                Text(tr('Bei jedem Abstellen schaltet Ladecockpit den Wächter-Modus in diesen Zonen aus und überall sonst ein – über die Tesla-Integration in Home Assistant, meist innerhalb von 10 Minuten nach dem Parken. Schaltest du von Hand um, bleibt das bis zum nächsten Abstellen. Ohne Empfang (Tiefgarage) erreicht kein Befehl das Auto: Ladecockpit holt es nach, sobald das Auto sich wieder meldet und noch dort steht. Damit es dort auch ohne Empfang sicher aus ist, den Ort zusätzlich in der Tesla-App ausschließen (Wächter-Modus → Zuhause/Arbeit/Favoriten ausschließen).'),
+                    style: TextStyle(fontSize: 12, height: 1.35, color: AppTheme.textSecondary)),
+                if (place != null && place.isNotEmpty) ...[
+                  SizedBox(height: 6),
+                  Text(trf('Das Auto steht gerade: {0}.', [place == 'not_home' ? tr('außerhalb aller Zonen') : place]),
+                      style: TextStyle(fontSize: 12, height: 1.35, color: AppTheme.textSecondary)),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(tr('Abbrechen')),
+            ),
+            FilledButton(
+              key: ValueKey('sentry-save'),
+              onPressed: on && chosen.isEmpty ? null : () => Navigator.pop(dialogContext, true),
+              child: Text(tr('Speichern')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (result != true || !mounted) return;
+    try {
+      final answer = await _client.saveSentryAuto(on, names.where(chosen.contains).toList());
+      if (!mounted) return;
+      final message = switch (answer['result']) {
+        'on' => tr('Gespeichert. Wächter-Modus eingeschaltet'),
+        'off' => tr('Gespeichert. Wächter-Modus ausgeschaltet'),
+        'failed' => tr('Gespeichert. Das Auto ist gerade nicht erreichbar; Ladecockpit schaltet, sobald es sich wieder meldet.'),
+        _ => tr('Wächter-Einstellung gespeichert'),
+      };
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(error))));
+    }
   }
 
   /// Kosten pro 100 km des Tesla neben dem Verbrenner, Monat für Monat.
