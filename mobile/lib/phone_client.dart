@@ -204,6 +204,8 @@ class PhoneCockpitClient extends CockpitClient {
   @override
   Future<Map<String, dynamic>> saveChargeWindow(Map<String, dynamic> window) async => throw _notYet();
   @override
+  Future<Map<String, dynamic>> trip({required bool start}) async => throw _notYet();
+  @override
   Future<Map<String, dynamic>> invoicePages(String sessionId) async => throw _notYet();
   @override
   Future<List<int>> backupZip() async => throw _notYet();

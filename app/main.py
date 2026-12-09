@@ -44,6 +44,7 @@ from . import (
     providers,
     stations,
     stats,
+    trip,
     web,
     yearpdf,
 )
@@ -239,6 +240,7 @@ async def _readings(now: datetime) -> dict:
         "shift": db.readings_since("st_shift", now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS)),
         "vehicle": carstate.view(carstate.load(db.kv_get("vehicle_state")), now),
         "limit_applied": carlimit.applied(db),
+        "trip": trip.view(settings, db, now),
     }
     if len(soc) < 3 and settings.ent_soc:
         # Neuinstallation: für die Prognose auf den eigenen Verlauf von Home Assistant zurückgreifen.
@@ -317,6 +319,8 @@ async def dashboard():
     # Der Schalter „Ladelimit auch im Auto setzen“ erscheint nur, wenn Home Assistant die Entität hat.
     if (d.get("status") or {}).get("window"):
         d["status"]["window"]["car_available"] = bool(ha.configured and carlimit.entity(db))
+        # Der Reise-Knopf braucht dieselbe Entität.
+        d["status"]["trip_available"] = d["status"]["window"]["car_available"]
     d["car"] = _car(sessions)
     d["look"] = _look()
     d["years"] = yearpdf.years(sessions, settings.tz)
@@ -363,6 +367,31 @@ async def charge_window_reset():
     """Zurück zu den Werten aus den Einstellungen des Servers (SOC_FLOOR, SOC_TARGET, …)."""
     db.kv_set(_WINDOW_KEY, "")
     return config.window_values(settings)
+
+
+# --- Reise-Knopf: Ladelimit 100 % bis nach der Abfahrt (trip.py) -------------------------------------
+@app.post("/api/trip")
+async def trip_start():
+    """Ladelimit im Auto für eine Reise auf 100 % stellen. ``car``: "set", "unchanged" (stand schon so),
+    "failed" (Auto nicht erreichbar, Ladecockpit holt es nach) oder "no_entity"."""
+    if settings.demo or not ha.configured:
+        raise HTTPException(409, "Home Assistant is not configured")
+    now = datetime.now(UTC)
+    car = await trip.start(settings, db, ha, now)
+    if car == "no_entity":
+        raise HTTPException(409, "Home Assistant has no charge limit entity")
+    watcher.trip_tried = now if car == "failed" else None
+    return {"car": car, "trip": trip.view(settings, db, now)}
+
+
+@app.delete("/api/trip")
+async def trip_stop():
+    """Reise beenden: das Limit gleich zurückstellen (Ladelimit der Jahreszeit oder das von vorher)."""
+    now = datetime.now(UTC)
+    back = trip.back_target(settings, db, now, trip.load(db))
+    car = await trip.stop(settings, db, ha, now)
+    watcher.trip_tried = now if car == "failed" else None
+    return {"car": car, "back": back, "trip": trip.view(settings, db, now)}
 
 
 # --- Design der Web-App -----------------------------------------------------------------------------
