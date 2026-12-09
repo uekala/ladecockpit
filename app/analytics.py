@@ -6,7 +6,19 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
-from . import alerts, config, i18n, networks, preheat, route, stations, stats, unplug, vehicle
+from . import (
+    alerts,
+    config,
+    drift,
+    i18n,
+    networks,
+    preheat,
+    route,
+    stations,
+    stats,
+    unplug,
+    vehicle,
+)
 from .config import Settings
 from .networks import MULTIPASS, SUPERCHARGER
 
@@ -1029,6 +1041,16 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
                 lang, "in_climate", cold=i18n.temp_band(lang, cold["from"], cold["to"]),
                 warm=i18n.temp_band(lang, warm["from"], warm["to"]), more=round(more), unit=unit)})
 
+    # Mehrverbrauch, den die Temperatur nicht erklärt (drift.py)
+    excess = drift.check(readings.get("soc_long") or [], odo_all, readings.get("temp") or [], tz, now_utc,
+                         kwh_pct, overall["avg_price"])
+    if excess and excess["flag"]:
+        insights.append({"kind": "drift", "text": i18n.t(
+            lang, "in_drift_cost" if excess.get("extra_cost_100") else "in_drift", more=excess["more_pct"],
+            days=excess["days"], temp=i18n.num(lang, excess["temp"], 0), unit=unit,
+            cost=money(excess["extra_cost_100"]) if excess.get("extra_cost_100") else ""),
+            "action": {"go": "climate"}})
+
     seasons = _seasons(odo_all, priced, home, tz, now_utc)
     if seasons and seasons["kwh_diff_pct"] is not None and abs(seasons["kwh_diff_pct"]) >= SEASON_MIN_GAP:
         w, s = seasons["seasons"]
@@ -1232,6 +1254,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         "driving": drive,
         "unplug": unplug_info,
         "preheat": heat,
+        "drift": excess,
         "reconcile": reconcile,
         "totals": totals,
         "sessions": [_session_view(x, tz, lang, home_country) for x in sessions[:400]],

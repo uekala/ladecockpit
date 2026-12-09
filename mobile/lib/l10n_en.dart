@@ -1,6 +1,14 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'Mehr, als die Kälte erklärt?':
+      'More than the cold explains?',
+  'Letzte {0} Tage':
+      'Last {0} days',
+  'erwartet {0} · {1} % · im Schnitt {2} °C':
+      'expected {0} · {1} % · on average {2} °C',
+  'Erwartet aus deinen eigenen Tagen mit derselben Außentemperatur ({0} Tage davor).':
+      'Expected from your own days with the same outside temperature ({0} days before that).',
   'noch keine':
       'none yet',
   '{0} Ladungen · {1} min pro 10 % · Ø {2} kW':
