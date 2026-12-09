@@ -102,7 +102,7 @@ TEXTS = {
         "in_car_stale": "Home Assistant liefert seit {since} keine Werte vom Auto. Meist hängt die Tesla-Integration: in Home Assistant neu laden.",
         "in_limit_winter": "Im Auto steht das Ladelimit auf {car} %, für den Winter sind {season} % eingestellt. In der Tesla-App umstellen, wenn du magst.",
         "in_limit_summer": "Im Auto steht das Ladelimit auf {car} %, für den Sommer sind {season} % eingestellt. In der Tesla-App umstellen, wenn du magst.",
-        "in_limit_pending": "Im Auto steht das Ladelimit auf {car} %, eingestellt sind {season} %. Ladecockpit stellt es um, sobald das Auto erreichbar ist.",
+        "in_limit_pending": "Im Auto steht das Ladelimit auf {car} %, eingestellt sind {season} %. Ladecockpit stellt es um, sobald das Auto erreichbar ist – steht es ohne Empfang (Tiefgarage), sobald es sich wieder meldet.",
         "ent_next_charge": "Nächste Ladung",
         "ent_battery": "Akku",
         "ent_month_cost": "Ladekosten Monat",

@@ -353,6 +353,7 @@ async def charge_window_save(body: WindowIn):
     car = "off"
     if window["to_car"] and not settings.demo:
         car = await carlimit.apply(settings, db, ha, datetime.now(UTC), force=True)
+        watcher.limit_tried = datetime.now(UTC) if car == "failed" else None
     return {**window, "car": car, "car_target": _with_window().charge_window(datetime.now(UTC))[1]}
 
 

@@ -16,7 +16,10 @@ from .db import DB
 
 log = logging.getLogger("ladecockpit.carlimit")
 APPLIED_KEY = "car_limit_applied"      # {"target": 80, "at": "…"}: das zuletzt ans Auto gegebene Limit
-RETRY_EVERY = timedelta(minutes=30)    # ein schlafendes Auto nicht im Minutentakt wecken
+# Nach einem Fehlschlag (Tiefgarage ohne Empfang, Auto offline) wartet Ladecockpit, bis das Auto sich von
+# selbst wieder meldet, statt es immer wieder zu wecken: jeder Weckversuch kostet bei Tesla Guthaben.
+RETRY_AWAKE = timedelta(minutes=5)     # das Auto ist wach: gleich noch einmal, aber nicht im Sekundentakt
+RETRY_ASLEEP = timedelta(hours=12)     # sonst selten – falls Home Assistant den Wachzustand nicht kennt
 CALL_TIMEOUT = 45                      # die Integration weckt das Auto erst auf
 
 
@@ -45,7 +48,7 @@ async def apply(settings: Settings, db: DB, ha, now: datetime, *, force: bool = 
     dieses Limit schon einmal gesetzt und danach im Auto geändert wurde.
 
     Ergebnis: "off" (nicht gewünscht), "no_entity", "unchanged" (steht schon so oder ist nicht fällig),
-    "set" oder "failed" (Home Assistant oder das Auto nicht erreichbar; der Watcher versucht es wieder)."""
+    "set" oder "failed" (Home Assistant oder das Auto nicht erreichbar; der Watcher holt es nach, siehe due)."""
     s = config.with_window(settings, db.kv_get(config.WINDOW_KEY))
     if not s.limit_to_car:
         return "off"
@@ -66,3 +69,12 @@ async def apply(settings: Settings, db: DB, ha, now: datetime, *, force: bool = 
         result = "unchanged"
     db.kv_set(APPLIED_KEY, json.dumps({"target": wanted, "at": now.isoformat(timespec="seconds")}))
     return result
+
+
+def due(tried: datetime | None, db: DB, now: datetime) -> bool:
+    """Darf der Watcher es (wieder) versuchen? Ohne Fehlschlag immer; danach erst, wenn das Auto wach ist
+    (es hat wieder Empfang), sonst nur alle zwölf Stunden."""
+    if tried is None:
+        return True
+    awake = carstate.load(db.kv_get("vehicle_state")).get("awake") is True
+    return now - tried >= (RETRY_AWAKE if awake else RETRY_ASLEEP)

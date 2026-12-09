@@ -276,7 +276,7 @@ extension _DashboardCockpit on _DashboardPageState {
                       onChanged: (value) => setDialogState(() => toCar = value),
                       title: Text(tr('Ladelimit auch im Auto setzen'), style: TextStyle(fontSize: 14)),
                       subtitle: Text(
-                        tr('Über die Tesla-Integration in Home Assistant: beim Speichern und beim Wechsel der Jahreszeit. Die Tesla-App zeigt dann dasselbe Limit. Ein zwischendurch von Hand gewähltes Limit bleibt.'),
+                        tr('Über die Tesla-Integration in Home Assistant: beim Speichern und beim Wechsel der Jahreszeit. Die Tesla-App zeigt dann dasselbe Limit. Ein zwischendurch von Hand gewähltes Limit bleibt. Steht das Auto ohne Empfang, holt Ladecockpit es nach, sobald es sich wieder meldet.'),
                         style: TextStyle(fontSize: 12, height: 1.35),
                       ),
                     ),
@@ -313,7 +313,7 @@ extension _DashboardCockpit on _DashboardPageState {
       final message = saved['car'] == 'set'
           ? trf('Gespeichert. Ladelimit im Auto auf {0} % gesetzt', [saved['car_target']])
           : saved['car'] == 'failed'
-              ? tr('Gespeichert, aber das Auto war nicht erreichbar. Ladecockpit versucht es erneut.')
+              ? tr('Gespeichert. Das Auto ist gerade nicht erreichbar; Ladecockpit setzt das Limit, sobald es sich wieder meldet.')
               : tr('Ladefenster gespeichert');
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       await _load();
