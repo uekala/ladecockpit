@@ -17,7 +17,7 @@ import json
 import logging
 from datetime import UTC, datetime, timedelta
 
-from . import carlimit, carstate, curve, drain, i18n, trip
+from . import carlimit, carstate, curve, drain, i18n, sentry, trip
 from .config import Settings
 from .db import DB
 from .homeassistant import INVALID_STATES, HAClient, as_float
@@ -96,6 +96,7 @@ class Watcher:
         self._refresh_started: datetime | None = None
         self._last_refresh: datetime | None = None
         self.limit_tried: datetime | None = None   # letzter Fehlschlag beim Setzen des Ladelimits
+        self.sentry_tried: datetime | None = None  # letzter Fehlschlag beim Schalten des Wächter-Modus
         self.trip_tried: datetime | None = None    # dasselbe für den Reise-Knopf
 
     async def run_forever(self) -> None:
@@ -172,6 +173,13 @@ class Watcher:
                 self.trip_tried = now if failed else None
         except Exception:
             log.exception("Updating the trip failed")
+        try:
+            # Wächter-Modus je Ort, wenn gewünscht: einmal je Abstellen; ohne Empfang erst, wenn das Auto zurück ist.
+            if sentry.due(self.sentry_tried, self.db, now):
+                failed = await sentry.apply(self.s, self.db, self.ha, now) == "failed"
+                self.sentry_tried = now if failed else None
+        except Exception:
+            log.exception("Switching Sentry Mode failed")
         self._track_home(values, live.get("units", {}), now)
 
         if self._last_prune is None or now - self._last_prune > timedelta(days=1):
