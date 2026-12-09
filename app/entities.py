@@ -308,7 +308,8 @@ def build_states(d: dict, lang: str) -> dict[str, tuple[str, dict]]:
         kind = "not_connected"
     if not kind and setup.get("missing_entities"):
         kind = "entities"
-    if not kind and sync.get("car_stale_since"):
+    # Ein Auto ohne Empfang ist erst nach CAR_OFFLINE_ALERT_H ein Problem (siehe watcher.car_stale_alert).
+    if not kind and sync.get("car_stale_since") and sync.get("car_stale_alert"):
         kind = "car_stale"
     detail = {
         "auth": i18n.t(lang, "problem_auth"),

@@ -122,6 +122,7 @@ def _consumption(odo: list[tuple[datetime, float]], items: list[dict], home: lis
     return _distance(window, covered, [h for h in (home or []) if h[0] < end])["kwh_per_100"]
 
 
+OFFLINE_ESTIMATE_DAYS = 0.5   # ab einem halben Tag ohne Empfang den Akkustand aus dem Standverlust schätzen
 SEASON_DAYS = 365          # Sommer- und Winterzeit aus den letzten zwölf Monaten
 SEASON_MIN_DISTANCE = 300  # weniger Strecke ergibt keinen belastbaren Verbrauch
 SEASON_MAX_STEP = 3000     # größere Sprünge im Kilometerstand sind Messfehler
@@ -1031,7 +1032,22 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     if stale:
         t = datetime.fromisoformat(stale).astimezone(tz)
         since = f"{t:%d.%m. %H:%M}" if lang == "de" else f"{t:%b} {t.day}, {t:%H:%M}"
-        insights.insert(0, {"kind": "car_stale", "text": i18n.t(lang, "in_car_stale", since=since)})
+        sync_meta = meta.get("sync") or {}
+        parts = [i18n.t(lang, "in_car_stale" if sync_meta.get("car_stale_alert") else "in_car_offline", since=since)]
+        # Ohne Empfang verliert das Auto weiter Akku: aus dem üblichen Standverlust schätzen, wo es jetzt steht.
+        offline_days = (now_utc - datetime.fromisoformat(stale)).total_seconds() / 86400
+        if status["soc_source"] == "last" and soc is not None and standby and standby.get("pct_day") \
+                and offline_days >= OFFLINE_ESTIMATE_DAYS:
+            estimate = max(0, round(soc - standby["pct_day"] * offline_days))
+            status["soc_estimate"] = estimate
+            if estimate < round(soc):
+                parts.append(i18n.t(lang, "in_car_offline_estimate", soc=round(soc), est=estimate,
+                                    pct=i18n.num(lang, standby["pct_day"], 1)))
+            if estimate <= floor:
+                parts.append(i18n.t(lang, "in_car_offline_low", floor=floor))
+        status["offline_since"] = stale
+        insights.insert(0, {"kind": "car_stale", "text": " ".join(parts),
+                            "calm": not sync_meta.get("car_stale_alert")})
     hint = status.get("limit_hint")
     if hint:
         insights.append({"kind": "limit_season", "text": i18n.t(

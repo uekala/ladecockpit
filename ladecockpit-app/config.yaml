@@ -84,6 +84,7 @@ schema:
   publish_entities: bool
   month_report: bool
   standby_alert: float(0,50)?
+  car_offline_alert_hours: float(0,720)?
   charge_refresh_seconds: int(0,600)?
   multipass_min_price: float(0,5)?
   operator_lookup: bool

@@ -52,8 +52,10 @@ BACKFILL_MIN_DELTA = 1.0
 BACKFILL_MAX_GAPS = 30
 # Wie oft das Entitätsregister nach Wächter, Klima usw. durchsucht wird (neu aktivierte Entitäten).
 DRAIN_DISCOVER_EVERY = timedelta(hours=1)
-# Liefert HA so lange für Akku, Reichweite und Kilometerstand nur „unbekannt“, hängt meist die
-# Tesla-Integration. Ein schlafendes Auto behält seine letzten Werte.
+# Liefert HA für Akku, Reichweite und Kilometerstand nur „unbekannt“, ist das Auto für Tesla nicht
+# erreichbar: meist steht es ohne Empfang (Tiefgarage), seltener hängt die Tesla-Integration. Ein
+# schlafendes Auto behält seine letzten Werte. Nach STALE_AFTER zeigt Ladecockpit das ruhig an (letzter
+# Stand, geschätzter Akku); ein Problem mit Benachrichtigung wird es erst nach CAR_OFFLINE_ALERT_H.
 STALE_ROLES = ("soc", "range", "odometer")
 STALE_AFTER = timedelta(hours=2)
 STALE_KEY = "car_stale_since"
@@ -68,6 +70,13 @@ def car_stale_since(db: DB, now: datetime) -> datetime | None:
         return None
     start = datetime.fromisoformat(since)
     return start if now - start >= STALE_AFTER else None
+
+
+def car_stale_alert(db: DB, settings: Settings, now: datetime) -> bool:
+    """Das Auto meldet sich schon so lange nicht, dass es ein Problem ist (CAR_OFFLINE_ALERT_H, 0 = nie)."""
+    since = car_stale_since(db, now)
+    hours = settings.car_offline_alert_h
+    return bool(since and hours > 0 and now - since >= max(STALE_AFTER, timedelta(hours=hours)))
 
 
 def _local(ts: datetime, settings: Settings) -> str:
@@ -183,7 +192,7 @@ class Watcher:
         return added
 
     async def _track_stale(self, raw: dict, now: datetime) -> None:
-        """Merken, seit wann HA vom Auto nur „unbekannt“ liefert; nach STALE_AFTER einmal benachrichtigen."""
+        """Merken, seit wann HA vom Auto nur „unbekannt“ liefert; nach CAR_OFFLINE_ALERT_H einmal benachrichtigen."""
         present = [raw[r] for r in STALE_ROLES if r in raw]
         if not present:
             return
@@ -203,7 +212,7 @@ class Watcher:
             self.db.kv_set(STALE_KEY, now.isoformat(timespec="seconds"))
             return
         start = datetime.fromisoformat(since)
-        if now - start < STALE_AFTER or self.db.kv_get(STALE_NOTIFIED_KEY):
+        if not car_stale_alert(self.db, self.s, now) or self.db.kv_get(STALE_NOTIFIED_KEY):
             return
         self.db.kv_set(STALE_NOTIFIED_KEY, "1")
         log.warning("Home Assistant has had no values from the car since %s", since)

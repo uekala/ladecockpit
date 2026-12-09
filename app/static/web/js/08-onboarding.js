@@ -73,7 +73,7 @@
         ? `<span class="chip good pulse">${T("chargingNow")}${s.power ? " · " + num(s.power, 0) + " kW" : ""}</span>${s.finish ? `<span>${esc(T("chargeAt", { t: target, time: tShort(s.finish) }))}</span>` : ""}`
       : s.soc_source === "live"
         ? `<span class="chip good">${T("carOnline")}</span><span>${T("liveFromHa")}</span>`
-        : `<span class="chip">${T("carOffline")}</span><span>${esc(T("lastValue", { when: relTime(s.as_of) }))}</span>`;
+        : `<span class="chip">${T("carOffline")}</span><span>${esc(T("lastValue", { when: relTime(s.as_of) }))}${s.soc_estimate != null && s.soc_estimate < Math.round(s.soc) ? esc(T("estNow", { est: s.soc_estimate })) : ""}</span>`;
     const socTxt = soc == null ? T("unknown") : num(soc, 0) + " %";
     return `<div class="battery">
       <div class="battery-head">
