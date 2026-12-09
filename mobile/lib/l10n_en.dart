@@ -1019,8 +1019,16 @@ const Map<String, String> english = {
       'Charge window',
   'Ladefenster ändern':
       'Change the charge window',
-  'Unter der Untergrenze meldet Ladecockpit „Bald laden“. Das im Auto eingestellte Ladelimit hat Vorrang; Ladecockpit stellt das Auto nicht um.':
-      'Below the lower bound Ladecockpit says "Charge soon". The charge limit set in the car takes precedence; Ladecockpit does not change the car.',
+  'Unter der Untergrenze meldet Ladecockpit „Bald laden“. In der Anzeige hat das im Auto eingestellte Ladelimit Vorrang.':
+      'Below the lower bound Ladecockpit says "Charge soon". In the display the charge limit set in the car takes precedence.',
+  'Ladelimit auch im Auto setzen':
+      'Also set the charge limit in the car',
+  'Über die Tesla-Integration in Home Assistant: beim Speichern und beim Wechsel der Jahreszeit. Die Tesla-App zeigt dann dasselbe Limit. Ein zwischendurch von Hand gewähltes Limit bleibt.':
+      'Through the Tesla integration in Home Assistant: when you save and when the season changes. The Tesla app then shows the same limit. A limit you set by hand in between stays.',
+  'Gespeichert. Ladelimit im Auto auf {0} % gesetzt':
+      'Saved. Charge limit in the car set to {0} %',
+  'Gespeichert, aber das Auto war nicht erreichbar. Ladecockpit versucht es erneut.':
+      'Saved, but the car could not be reached. Ladecockpit will try again.',
   'Ganzes Jahr':
       'All year',
   'Untergrenze':

@@ -19,7 +19,8 @@ AUTH_TOKEN_URL_OPEN_SOURCE = "https://auth.tesla.com/oauth2/v3/token"
 
 # Nur, was gebraucht wird: Anmeldung, Refresh-Token und die Ladehistorie samt Rechnungen.
 # Tesla fasst Ladehistorie und Ladebefehle im selben Scope zusammen.
-# Ladecockpit ruft nur lesende Endpunkte auf (siehe tesla.py) – es gibt keinen Code für Befehle.
+# Bei Tesla ruft Ladecockpit nur lesende Endpunkte auf (siehe tesla.py) – es gibt keinen Code für Tesla-Befehle.
+# Die einzige Ausnahme vom Nur-Lesen läuft über Home Assistant und ist standardmäßig aus: carlimit.py.
 SCOPES = "openid offline_access vehicle_charging_cmds"
 
 DEFAULT_LOCALES = {"de": "de-DE", "en": "en-US"}
@@ -72,6 +73,7 @@ ADDON_OPTION_MAP = {
     "soc_floor_winter": "SOC_FLOOR_WINTER",
     "soc_target_winter": "SOC_TARGET_WINTER",
     "winter_months": "WINTER_MONTHS",
+    "soc_target_to_car": "SOC_TARGET_TO_CAR",
     "notify_problems": "NOTIFY_PROBLEMS",
     "publish_entities": "PUBLISH_ENTITIES",
     "sync_interval_hours": "SYNC_INTERVAL_H",
@@ -268,6 +270,8 @@ class Settings:
     soc_floor_winter: int | None = None
     soc_target_winter: int | None = None
     winter_months: str = "11-3"
+    # Das Ladelimit des Fensters über Home Assistant auch im Auto setzen (beim Ändern und beim Jahreszeitwechsel)
+    limit_to_car: bool = False
     # Nur für die Entwicklung: die App auf einen Mock-Server zeigen lassen
     api_base_override: str = ""
     token_url_override: str = ""
@@ -326,11 +330,14 @@ class Settings:
         return self.force_demo or not (self.tesla_configured or self.ha_configured)
 
 
+WINDOW_KEY = "charge_window"   # das in der App gespeicherte Ladefenster in der Datenbank (kv)
+
+
 def window_values(settings: Settings) -> dict:
     """Das Ladefenster, wie es die Apps zum Bearbeiten zeigen."""
     return {"floor": settings.soc_floor, "target": settings.soc_target,
             "floor_winter": settings.soc_floor_winter, "target_winter": settings.soc_target_winter,
-            "winter_months": settings.winter_months}
+            "winter_months": settings.winter_months, "to_car": settings.limit_to_car}
 
 
 def clean_window(raw: dict) -> dict:
@@ -351,6 +358,7 @@ def clean_window(raw: dict) -> dict:
     if len(months) > 40 or not parse_months(months) or len(parse_months(months)) == 12:
         raise ValueError("winter_months must name some months, e.g. 11-3.")
     out["winter_months"] = months
+    out["to_car"] = raw.get("to_car") is True
     return out
 
 
@@ -364,7 +372,8 @@ def with_window(settings: Settings, saved: str | None) -> Settings:
     except (ValueError, TypeError):
         return settings
     return replace(settings, soc_floor=w["floor"], soc_target=w["target"], soc_floor_winter=w["floor_winter"],
-                   soc_target_winter=w["target_winter"], winter_months=w["winter_months"])
+                   soc_target_winter=w["target_winter"], winter_months=w["winter_months"],
+                   limit_to_car=w["to_car"])
 
 
 def load() -> Settings:
@@ -418,6 +427,7 @@ def load() -> Settings:
         soc_floor_winter=_opt_int("SOC_FLOOR_WINTER"),
         soc_target_winter=_opt_int("SOC_TARGET_WINTER"),
         winter_months=_env("WINTER_MONTHS", "11-3"),
+        limit_to_car=_bool("SOC_TARGET_TO_CAR", False),
         sync_interval_h=_float("SYNC_INTERVAL_H", 6) or 6,
         burst_interval_min=_float("BURST_INTERVAL_MIN", 10) or 10,
         burst_duration_min=_float("BURST_DURATION_MIN", 180) or 180,

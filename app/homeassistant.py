@@ -268,11 +268,12 @@ class HAClient:
             return False
         return True
 
-    async def call_service(self, domain: str, service: str, data: dict) -> bool:
+    async def call_service(self, domain: str, service: str, data: dict, timeout: float | None = None) -> bool:
         if not self._http:
             return False
         try:
-            r = await self._http.post(f"/api/services/{domain}/{service}", json=data)
+            extra = {"timeout": timeout} if timeout else {}
+            r = await self._http.post(f"/api/services/{domain}/{service}", json=data, **extra)
         except httpx.HTTPError:
             return False
         return r.status_code < 400

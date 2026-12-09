@@ -1,6 +1,6 @@
 ## 0.46.0 – 2026-12-09
 
-- Ladefenster nach Jahreszeit: in der Weboberfläche unter der Akkuanzeige auf das Ladefenster tippen und Untergrenze, Ladelimit und auf Wunsch ein Winterfenster einstellen. Alternativ die neuen Optionen „Untergrenze Akku im Winter“, „Ladelimit im Winter“ und „Wintermonate“ (Standard 11-3). Weicht das Ladelimit im Auto ab, gibt es einen Tipp; das Auto wird nicht umgestellt.
+- Ladefenster nach Jahreszeit: in der Weboberfläche unter der Akkuanzeige auf das Ladefenster tippen und Untergrenze, Ladelimit und auf Wunsch ein Winterfenster einstellen. Alternativ die neuen Optionen „Untergrenze Akku im Winter“, „Ladelimit im Winter“ und „Wintermonate“ (Standard 11-3). Weicht das Ladelimit im Auto ab, gibt es einen Tipp. Mit „Ladelimit auch im Auto setzen“ stellt Ladecockpit es über die Tesla-Integration selbst um (standardmäßig aus).
 
 ## 0.45.0 – 2026-12-08
 

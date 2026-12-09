@@ -79,6 +79,7 @@ schema:
   soc_floor_winter: int(0,50)?
   soc_target_winter: int(50,100)?
   winter_months: str?
+  soc_target_to_car: bool?
   notify_problems: bool
   publish_entities: bool
   month_report: bool

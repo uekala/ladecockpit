@@ -96,9 +96,10 @@ def test_charge_window_is_saved_and_reset():
         body = {"floor": 15, "target": 75, "floor_winter": 20, "target_winter": 80, "winter_months": "1-12"}
         assert client.put("/api/charge-window", json=body).status_code == 400
         body["winter_months"] = "11-3"
-        assert client.put("/api/charge-window", json=body).json() == body
+        saved = client.put("/api/charge-window", json=body).json()
+        assert saved == {**body, "to_car": False, "car": "off", "car_target": saved["car_target"]}
         st = client.get("/api/dashboard").json()["status"]
-        assert st["window"] == body and st["season"] in ("winter", "summer")
+        assert {k: st["window"][k] for k in body} == body and st["season"] in ("winter", "summer")
         assert st["floor"] == (20 if st["season"] == "winter" else 15)
         assert client.delete("/api/charge-window").json() == before
         assert client.get("/api/dashboard").json()["status"]["window"] == before

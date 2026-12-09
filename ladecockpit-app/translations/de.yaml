@@ -110,6 +110,9 @@ configuration:
   winter_months:
     name: Wintermonate
     description: Von–bis als Monatszahlen, z. B. 11-3 für November bis März (Standard). Wirkt nur mit einem Winterwert.
+  soc_target_to_car:
+    name: Ladelimit auch im Auto setzen
+    description: Ladecockpit stellt das Ladelimit über die Tesla-Integration von Home Assistant im Auto um, wenn sich das Ladefenster oder die Jahreszeit ändert. Ein von Hand gewähltes Limit bleibt bis dahin unangetastet.
   notify_problems:
     name: Bei Problemen benachrichtigen
     description: Benachrichtigung in Home Assistant, wenn die Tesla-Anmeldung abläuft oder der Abgleich fehlschlägt.

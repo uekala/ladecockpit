@@ -37,6 +37,8 @@
         <label><span>${T("winFrom")}</span><select id="win-from">${months(from)}</select></label>
         <label><span>${T("winTo")}</span><select id="win-to">${months(to)}</select></label>
       </fieldset>
+      ${w.car_available ? `<label class="win-check"><input id="win-to-car" type="checkbox"${w.to_car ? " checked" : ""}> ${T("winToCar")}</label>
+      <p class="sub win-note">${T("winToCarHint")}</p>` : ""}
       <div class="op-actions">
         <span style="flex:1"></span>
         <button class="btn" value="cancel" formnovalidate>${T("opCancel")}</button>
@@ -54,7 +56,7 @@
     dlg.onclose = async () => {
       if (dlg.returnValue !== "save") return;
       const body = { floor: val("#win-floor"), target: val("#win-target"), floor_winter: null, target_winter: null,
-        winter_months: w.winter_months };
+        winter_months: w.winter_months, to_car: dlg.querySelector("#win-to-car")?.checked ?? !!w.to_car };
       if (box.checked) {
         body.floor_winter = val("#win-floor-w");
         body.target_winter = val("#win-target-w");
@@ -64,7 +66,9 @@
       try {
         const r = await fetch("api/charge-window", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         if (!r.ok) throw new Error("HTTP " + r.status);
-        toast(T("winSaved"));
+        const saved = await r.json();
+        if (saved.car === "failed") toast(T("winCarFailed"), true);
+        else toast(saved.car === "set" ? T("winCarSet", { t: saved.car_target }) : T("winSaved"));
         await load();
         render();
       } catch (err) {

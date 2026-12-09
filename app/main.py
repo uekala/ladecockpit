@@ -28,6 +28,7 @@ from . import (
     analytics,
     backup,
     carimage,
+    carlimit,
     carstate,
     checks,
     config,
@@ -237,6 +238,7 @@ async def _readings(now: datetime) -> dict:
         "power": db.readings_since("st_power", now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS)),
         "shift": db.readings_since("st_shift", now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS)),
         "vehicle": carstate.view(carstate.load(db.kv_get("vehicle_state")), now),
+        "limit_applied": carlimit.applied(db),
     }
     if len(soc) < 3 and settings.ent_soc:
         # Neuinstallation: für die Prognose auf den eigenen Verlauf von Home Assistant zurückgreifen.
@@ -311,6 +313,9 @@ async def dashboard():
         hidden=_hidden_hints())
     d = build_dashboard(sessions=sessions, live=live, readings=await _readings(now),
                         settings=_with_window(), meta=meta, now=now)
+    # Der Schalter „Ladelimit auch im Auto setzen“ erscheint nur, wenn Home Assistant die Entität hat.
+    if (d.get("status") or {}).get("window"):
+        d["status"]["window"]["car_available"] = bool(ha.configured and carlimit.entity(db))
     d["car"] = _car(sessions)
     d["look"] = _look()
     d["years"] = yearpdf.years(sessions, settings.tz)
@@ -318,7 +323,7 @@ async def dashboard():
 
 
 # --- Ladefenster (Untergrenze und Ladelimit, im Winter optional anders) --------------------------------
-_WINDOW_KEY = "charge_window"
+_WINDOW_KEY = config.WINDOW_KEY
 
 
 def _with_window():
@@ -332,17 +337,23 @@ class WindowIn(BaseModel):
     floor_winter: int | None = None
     target_winter: int | None = None
     winter_months: str | None = None
+    to_car: bool = False
 
 
 @app.put("/api/charge-window")
 async def charge_window_save(body: WindowIn):
-    """Das Ladefenster in der App einstellen. Ohne Winterwerte gilt ein Fenster fürs ganze Jahr."""
+    """Das Ladefenster in der App einstellen. Ohne Winterwerte gilt ein Fenster fürs ganze Jahr.
+    Mit ``to_car`` setzt Ladecockpit das Ladelimit der Jahreszeit über Home Assistant auch im Auto;
+    ``car`` in der Antwort sagt, was daraus wurde (siehe carlimit.apply)."""
     try:
         window = config.clean_window(body.model_dump())
     except ValueError as err:
         raise HTTPException(400, str(err)) from err
     db.kv_set(_WINDOW_KEY, json.dumps(window))
-    return window
+    car = "off"
+    if window["to_car"] and not settings.demo:
+        car = await carlimit.apply(settings, db, ha, datetime.now(UTC), force=True)
+    return {**window, "car": car, "car_target": _with_window().charge_window(datetime.now(UTC))[1]}
 
 
 @app.delete("/api/charge-window")

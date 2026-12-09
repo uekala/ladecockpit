@@ -175,6 +175,8 @@ extension _DashboardCockpit on _DashboardPageState {
     var from = span == null ? 11 : int.parse(span.group(1)!).clamp(1, 12).toInt();
     var to = span == null ? 3 : int.parse(span.group(2)!).clamp(1, 12).toInt();
     var monthsTouched = false;
+    final carAvailable = window['car_available'] == true;
+    var toCar = window['to_car'] == true;
     final monthNames = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
       'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
     int? percent(TextEditingController controller, int low, int high) {
@@ -225,7 +227,7 @@ extension _DashboardCockpit on _DashboardPageState {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(tr('Unter der Untergrenze meldet Ladecockpit „Bald laden“. Das im Auto eingestellte Ladelimit hat Vorrang; Ladecockpit stellt das Auto nicht um.'),
+                  Text(tr('Unter der Untergrenze meldet Ladecockpit „Bald laden“. In der Anzeige hat das im Auto eingestellte Ladelimit Vorrang.'),
                     style: TextStyle(fontSize: 12, height: 1.35, color: AppTheme.textSecondary)),
                   SizedBox(height: 14),
                   Text(seasonal ? tr('Sommer') : tr('Ganzes Jahr'),
@@ -266,6 +268,18 @@ extension _DashboardCockpit on _DashboardPageState {
                       ],
                     ),
                   ],
+                  if (carAvailable)
+                    SwitchListTile(
+                      key: ValueKey('window-to-car'),
+                      contentPadding: EdgeInsets.zero,
+                      value: toCar,
+                      onChanged: (value) => setDialogState(() => toCar = value),
+                      title: Text(tr('Ladelimit auch im Auto setzen'), style: TextStyle(fontSize: 14)),
+                      subtitle: Text(
+                        tr('Über die Tesla-Integration in Home Assistant: beim Speichern und beim Wechsel der Jahreszeit. Die Tesla-App zeigt dann dasselbe Limit. Ein zwischendurch von Hand gewähltes Limit bleibt.'),
+                        style: TextStyle(fontSize: 12, height: 1.35),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -283,6 +297,7 @@ extension _DashboardCockpit on _DashboardPageState {
                   'target_winter': seasonal ? percent(targetWinter, 50, 100) : null,
                   // Eine Liste wie "12,1,2" aus den Server-Einstellungen bleibt, solange die Monate nicht angefasst werden.
                   'winter_months': seasonal && (span != null || monthsTouched) ? '$from-$to' : savedMonths,
+                  'to_car': toCar,
                 }),
                 child: Text(tr('Speichern')),
               ),
@@ -293,9 +308,14 @@ extension _DashboardCockpit on _DashboardPageState {
     );
     if (result == null || !mounted) return;
     try {
-      await _client.saveChargeWindow(result);
+      final saved = await _client.saveChargeWindow(result);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Ladefenster gespeichert'))));
+      final message = saved['car'] == 'set'
+          ? trf('Gespeichert. Ladelimit im Auto auf {0} % gesetzt', [saved['car_target']])
+          : saved['car'] == 'failed'
+              ? tr('Gespeichert, aber das Auto war nicht erreichbar. Ladecockpit versucht es erneut.')
+              : tr('Ladefenster gespeichert');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       await _load();
     } catch (error) {
       if (!mounted) return;

@@ -17,7 +17,7 @@ import json
 import logging
 from datetime import UTC, datetime, timedelta
 
-from . import carstate, curve, drain, i18n
+from . import carlimit, carstate, curve, drain, i18n
 from .config import Settings
 from .db import DB
 from .homeassistant import INVALID_STATES, HAClient, as_float
@@ -86,6 +86,7 @@ class Watcher:
         self._last_discover: datetime | None = None
         self._refresh_started: datetime | None = None
         self._last_refresh: datetime | None = None
+        self._limit_tried: datetime | None = None
 
     async def run_forever(self) -> None:
         try:
@@ -145,6 +146,13 @@ class Watcher:
             await self._refresh_while_charging(live, now)
         except Exception:
             log.exception("Asking Home Assistant to refresh the car failed")
+        try:
+            # Jahreszeitwechsel oder ein neues Ladefenster: das Limit auch im Auto setzen, wenn gewünscht.
+            due = self._limit_tried is None or now - self._limit_tried >= carlimit.RETRY_EVERY
+            if due and await carlimit.apply(self.s, self.db, self.ha, now) == "failed":
+                self._limit_tried = now
+        except Exception:
+            log.exception("Setting the charge limit of the car failed")
         self._track_home(values, live.get("units", {}), now)
 
         if self._last_prune is None or now - self._last_prune > timedelta(days=1):
