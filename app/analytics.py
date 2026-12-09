@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 from . import (
     alerts,
+    calendarplan,
     config,
     drift,
     i18n,
@@ -1161,6 +1162,16 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
             km=next_day["km"], temp=i18n.num(lang, next_day["temp"] or 0, 0), pct=round(next_day["pct"]),
             end=max(0, next_day["end_soc"]), floor=floor, unit=unit), "action": {"go": "none"}})
 
+    # Ladeplan aus dem Kalender: reicht der Akku für die Termine der nächsten Tage? (calendarplan.py)
+    # lädt das Auto gerade, zählt das Ladelimit als Start
+    cal_soc = max(soc, target) if soc is not None and target and status.get("charging") else soc
+    trips = calendarplan.plan(readings.get("calendar"), soc=cal_soc, rate_pct_day=forecast.get("rate_pct_day"),
+                              pct_km=tomorrow.pct_per_km(climate, temp_next, stats.pct_per_km(climate, year_kwh_100, kwh_pct)),
+                              floor=floor, now=now_utc, tz=tz, unit=unit)
+    if trips and trips["next_low"] and not status.get("charging"):
+        insights.insert(0, {"kind": "calendar", "text": calendarplan.text(lang, trips["next_low"], now_utc, tz, unit),
+                            "action": {"go": "none"}})
+
     # Hat sich das Vorheizen gelohnt? Schnellladungen bei Kälte mit und ohne vorgeheizten Akku (preheat.py).
     heater_kw = next((p.get("kw") for p in ((standby or {}).get("drain") or {}).get("parts") or []
                       if p.get("key") == "heater"), None)
@@ -1273,6 +1284,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         "preheat": heat,
         "drift": excess,
         "tomorrow": next_day,
+        "calendar": trips,
         "reconcile": reconcile,
         "totals": totals,
         "sessions": [_session_view(x, tz, lang, home_country) for x in sessions[:400]],

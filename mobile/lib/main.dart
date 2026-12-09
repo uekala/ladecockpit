@@ -475,6 +475,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                 _section('Ladeprognose', forecast,
                   keys: ['text', 'days_to_floor', 'rate_pct_day', 'dist_day'],
                   summary: _summaryLine([forecast?['text']])),
+                if (_map(_data?['calendar']) != null) _calendarTrips(_map(_data?['calendar'])!),
                 _section('Fahrzeug', vehicleInfo,
                   summary: _summaryLine([car?['name'], carLabels?['paint'], carLabels?['wheel']])),
                 if (!connectionTrouble) _connectionStatus(),
