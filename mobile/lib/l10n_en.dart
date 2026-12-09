@@ -1015,6 +1015,32 @@ const Map<String, String> english = {
       '1 phase',
   'Ladelimit {0} % (Auto)':
       'Charge limit {0} % (car)',
+  'Ladefenster':
+      'Charge window',
+  'Ladefenster ändern':
+      'Change the charge window',
+  'Unter der Untergrenze meldet Ladecockpit „Bald laden“. Das im Auto eingestellte Ladelimit hat Vorrang; Ladecockpit stellt das Auto nicht um.':
+      'Below the lower bound Ladecockpit says "Charge soon". The charge limit set in the car takes precedence; Ladecockpit does not change the car.',
+  'Ganzes Jahr':
+      'All year',
+  'Untergrenze':
+      'Lower bound',
+  'Im Winter ein anderes Fenster':
+      'A different window in winter',
+  'Winter':
+      'Winter',
+  'Sommer':
+      'Summer',
+  'Winter von':
+      'Winter from',
+  'Winter bis':
+      'Winter until',
+  'Ladefenster gespeichert':
+      'Charge window saved',
+  'Der Server kann das Ladefenster noch nicht speichern. Bitte Ladecockpit aktualisieren.':
+      'The server cannot save the charge window yet. Please update Ladecockpit.',
+  'Ladefenster konnte nicht gespeichert werden (HTTP {0}).':
+      'Could not save the charge window (HTTP {0}).',
   'Winter {0}–{1} %':
       'Winter {0}–{1} %',
   'Sommer {0}–{1} %':

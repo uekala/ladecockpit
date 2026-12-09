@@ -92,7 +92,7 @@
           <span style="left:0">0</span><span style="left:${floor}%">${floor}</span><span style="left:${target}%">${target}</span><span style="left:100%">100 %</span>
         </div>
       </div>
-      <div class="stamp">${stamp}<span>${esc(windowLabel(s, floor, target))}</span></div>
+      <div class="stamp">${stamp}${windowButton(d, s, floor, target)}</div>
       ${carExtras(d)}
     </div>`;
   }

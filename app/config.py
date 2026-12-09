@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -324,6 +324,47 @@ class Settings:
     @property
     def demo(self) -> bool:
         return self.force_demo or not (self.tesla_configured or self.ha_configured)
+
+
+def window_values(settings: Settings) -> dict:
+    """Das Ladefenster, wie es die Apps zum Bearbeiten zeigen."""
+    return {"floor": settings.soc_floor, "target": settings.soc_target,
+            "floor_winter": settings.soc_floor_winter, "target_winter": settings.soc_target_winter,
+            "winter_months": settings.winter_months}
+
+
+def clean_window(raw: dict) -> dict:
+    """Ein in der App eingegebenes Ladefenster prüfen: Untergrenze 0–50 %, Ladelimit 50–100 %,
+    Winter ganz oder gar nicht. Wirft ValueError mit einem Satz für die Antwort."""
+    def pct(key: str, low: int, high: int) -> int:
+        value = raw.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
+            raise ValueError(f"{key} must be between {low} and {high}.")
+        return int(value)
+
+    out = {"floor": pct("floor", 0, 50), "target": pct("target", 50, 100),
+           "floor_winter": None, "target_winter": None, "winter_months": "11-3"}
+    if raw.get("floor_winter") is not None or raw.get("target_winter") is not None:
+        out["floor_winter"] = pct("floor_winter", 0, 50)
+        out["target_winter"] = pct("target_winter", 50, 100)
+    months = str(raw.get("winter_months") or "11-3").strip()
+    if len(months) > 40 or not parse_months(months) or len(parse_months(months)) == 12:
+        raise ValueError("winter_months must name some months, e.g. 11-3.")
+    out["winter_months"] = months
+    return out
+
+
+def with_window(settings: Settings, saved: str | None) -> Settings:
+    """Die Einstellungen mit dem in der App gespeicherten Ladefenster (JSON); es geht vor den
+    Umgebungsvariablen. Unlesbares wird übergangen."""
+    if not saved:
+        return settings
+    try:
+        w = clean_window(json.loads(saved))
+    except (ValueError, TypeError):
+        return settings
+    return replace(settings, soc_floor=w["floor"], soc_target=w["target"], soc_floor_winter=w["floor_winter"],
+                   soc_target_winter=w["target_winter"], winter_months=w["winter_months"])
 
 
 def load() -> Settings:

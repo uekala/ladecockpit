@@ -1,6 +1,10 @@
 ## 0.46.0 – 2026-12-09
 
-- **Ladefenster nach Jahreszeit.** Mit `SOC_FLOOR_WINTER` und `SOC_TARGET_WINTER` gilt im Winter ein eigenes Ladefenster, z. B. 20–80 % im Winter und 15–75 % (`SOC_FLOOR`/`SOC_TARGET`) im Sommer. Winter ist standardmäßig November bis März, einstellbar mit `WINTER_MONTHS` (z. B. `11-3` oder `12,1,2`). Die Untergrenze der Jahreszeit steuert „Bald laden“, die Ladestopp-Prognose, die Warnung bei Navigation und die Akkufarbe. Web-App und Handy-App zeigen „Winter: Ladefenster 20–80 %“. Lädt das Auto auf ein anderes Ladelimit als eingestellt, erscheint ein Tipp; Ladecockpit stellt das Auto nicht selbst um. In Home Assistant trägt `sensor.ladecockpit_battery` dazu `season`, `season_target` und `battery_floor`. Ohne Winterwerte bleibt alles wie bisher.
+- **Ladefenster nach Jahreszeit, direkt in der App einstellbar.** Unter der Akkuanzeige (Web-App) und beim Ladelimit (Handy-App) öffnet ein Tipp auf das Ladefenster den Dialog *Ladefenster*: Untergrenze und Ladelimit, dazu auf Wunsch ein eigenes Fenster für den Winter mit frei wählbaren Monaten (Standard November bis März) – z. B. Winter 20–80 %, Sommer 15–75 %. Der Server speichert die Werte; sie gehen vor den Umgebungsvariablen, ein Neustart ist nicht nötig.
+- Die Untergrenze der Jahreszeit steuert „Bald laden“, die Ladestopp-Prognose, die Warnung bei Navigation und die Akkufarbe. Web-App und Handy-App zeigen „Winter: Ladefenster 20–80 %“. Lädt das Auto auf ein anderes Ladelimit als eingestellt, erscheint ein Tipp; Ladecockpit stellt das Auto nicht selbst um.
+- Wer lieber Variablen setzt: `SOC_FLOOR_WINTER`, `SOC_TARGET_WINTER` und `WINTER_MONTHS` (z. B. `11-3` oder `12,1,2`) neben `SOC_FLOOR`/`SOC_TARGET`. Ohne Winterwerte bleibt alles wie bisher.
+- In Home Assistant trägt `sensor.ladecockpit_battery` dazu `season`, `season_target` und `battery_floor`.
+- Weboberfläche, Design „Dynamisch“: Die Zeilen unter den Ladeanzeigen (Ladefenster, Navigation, Vorkonditionierung) lagen übereinander und stehen jetzt untereinander; der Dialog *Betreiber zuordnen* hat dort jetzt denselben Rahmen wie im klassischen Design.
 
 ## 0.45.0 – 2026-12-08
 
