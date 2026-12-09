@@ -57,7 +57,7 @@ from .homeassistant import HAClient
 from .reports import MonthReporter
 from .sync import SyncService
 from .tesla import TeslaClient, TeslaError
-from .watcher import Watcher, car_stale_since
+from .watcher import Watcher, car_stale_alert, car_stale_since
 
 networks.configure(settings.multipass_min_price, settings.site_operators)
 
@@ -299,7 +299,8 @@ async def dashboard():
         "sync": {"last": sync.last_sync, "next": sync.next_sync,
                  "error": sync.last_error, "burst": sync.bursting,
                  "problem": db.kv_get("problem_kind"),
-                 "car_stale_since": _iso(car_stale_since(db, now))},
+                 "car_stale_since": _iso(car_stale_since(db, now)),
+                 "car_stale_alert": car_stale_alert(db, settings, now)},
         "api_calls": db.calls_this_month(),
         "mailbox": inbox.status(),
     }

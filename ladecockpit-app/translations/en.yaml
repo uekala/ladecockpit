@@ -113,6 +113,9 @@ configuration:
   soc_target_to_car:
     name: Also set the charge limit in the car
     description: Ladecockpit changes the car's charge limit through Home Assistant's Tesla integration when the charge window or the season changes. A limit you set by hand stays until then.
+  car_offline_alert_hours:
+    name: Car out of reach – report after (hours)
+    description: While the car is parked without reception (underground garage), Ladecockpit calmly shows the last known state. Only after this many hours does it become a problem with a notification. Default 24, 0 never reports.
   notify_problems:
     name: Notify about problems
     description: Notification in Home Assistant when the Tesla sign-in expired or syncing fails.

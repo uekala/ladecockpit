@@ -40,7 +40,7 @@
       if (s.rate && facts.length < 3) facts.push(`<span>${esc(T("chargeRate", { r: num(s.rate, 0) }))}</span>`);
     }
     const stamp = s.charging ? "" : soc == null ? ""
-      : s.soc_source === "live" ? `<span>${T("liveFromHa")}</span>` : `<span>${esc(T("lastValue", { when: relTime(s.as_of) }))}</span>`;
+      : s.soc_source === "live" ? `<span>${T("liveFromHa")}</span>` : `<span>${esc(T("lastValue", { when: relTime(s.as_of) }))}${s.soc_estimate != null && s.soc_estimate < Math.round(s.soc) ? esc(T("estNow", { est: s.soc_estimate })) : ""}</span>`;
     return `<div class="battery dyn-battery">
       <div class="ring" role="img" aria-label="${esc(T("gaugeAria", { soc: socTxt, a: floor, b: target }))}">
         <svg viewBox="-16 -16 272 272" aria-hidden="true">

@@ -69,7 +69,7 @@ def test_stuck_tesla_integration_is_reported_once_and_cleared(settings, db):
     from app import watcher as w
 
     ha = NotifyHA()
-    watcher = Watcher(dataclasses.replace(settings, notify_problems=True), db, ha, FakeSync())
+    watcher = Watcher(dataclasses.replace(settings, notify_problems=True, car_offline_alert_h=2), db, ha, FakeSync())
     t0 = datetime(2026, 12, 3, 20, tzinfo=UTC)
     stuck = {"soc": "unknown", "range": "unavailable", "odometer": "unknown", "charging": "unknown"}
 
@@ -174,3 +174,27 @@ def test_old_api_calls_are_pruned(db):
     db.log_call("/charging/history", "data", 200)
     db.prune_readings(datetime(2025, 6, 1, tzinfo=UTC))
     assert db._conn.execute("SELECT COUNT(*) FROM api_calls").fetchone()[0] == 1
+
+
+def test_a_car_without_reception_is_shown_calmly_and_reported_only_after_a_day(settings, db):
+    from app import watcher as w
+
+    ha = NotifyHA()
+    s = dataclasses.replace(settings, notify_problems=True)          # Standard: 24 Stunden
+    watcher = Watcher(s, db, ha, FakeSync())
+    t0 = datetime(2026, 12, 3, 20, tzinfo=UTC)
+    garage = {"soc": "unknown", "range": "unknown", "odometer": "unknown"}
+
+    async def go():
+        for hours in (0, 3, 12, 23):
+            await watcher._track_stale(garage, t0 + timedelta(hours=hours))
+        assert ha.calls == []
+        assert w.car_stale_since(db, t0 + timedelta(hours=23)) == t0   # ruhig angezeigt
+        assert not w.car_stale_alert(db, s, t0 + timedelta(hours=23))
+        await watcher._track_stale(garage, t0 + timedelta(hours=25))
+        assert ha.calls == [("create", w.STALE_NOTIFICATION_ID)]
+        assert w.car_stale_alert(db, s, t0 + timedelta(hours=25))
+        never = dataclasses.replace(s, car_offline_alert_h=0)
+        assert not w.car_stale_alert(db, never, t0 + timedelta(days=30))
+
+    asyncio.run(go())

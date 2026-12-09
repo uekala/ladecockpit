@@ -113,6 +113,9 @@ configuration:
   soc_target_to_car:
     name: Ladelimit auch im Auto setzen
     description: Ladecockpit stellt das Ladelimit über die Tesla-Integration von Home Assistant im Auto um, wenn sich das Ladefenster oder die Jahreszeit ändert. Ein von Hand gewähltes Limit bleibt bis dahin unangetastet.
+  car_offline_alert_hours:
+    name: Auto nicht erreichbar – melden nach (Stunden)
+    description: Steht das Auto ohne Empfang (Tiefgarage), zeigt Ladecockpit ruhig den letzten Stand. Erst nach so vielen Stunden wird daraus ein Problem mit Benachrichtigung. Standard 24, 0 meldet nie.
   notify_problems:
     name: Bei Problemen benachrichtigen
     description: Benachrichtigung in Home Assistant, wenn die Tesla-Anmeldung abläuft oder der Abgleich fehlschlägt.

@@ -59,6 +59,7 @@ ADDON_OPTION_MAP = {
     "fuel_price_daily": "FUEL_PRICE_DAILY",
     "month_report": "MONTH_REPORT",
     "standby_alert": "STANDBY_ALERT_PCT",
+    "car_offline_alert_hours": "CAR_OFFLINE_ALERT_H",
     "charge_refresh_seconds": "CHARGE_REFRESH_SECONDS",
     "multipass_min_price": "MULTIPASS_MIN_PRICE",
     "operator_lookup": "OPERATOR_LOOKUP",
@@ -272,6 +273,9 @@ class Settings:
     winter_months: str = "11-3"
     # Das Ladelimit des Fensters über Home Assistant auch im Auto setzen (beim Ändern und beim Jahreszeitwechsel)
     limit_to_car: bool = False
+    # Meldet sich das Auto nicht (Tiefgarage ohne Empfang), ist das erst nach so vielen Stunden ein Problem
+    # mit Benachrichtigung; bis dahin zeigt Ladecockpit ruhig den letzten Stand. 0 = nie melden.
+    car_offline_alert_h: float = 24.0
     # Nur für die Entwicklung: die App auf einen Mock-Server zeigen lassen
     api_base_override: str = ""
     token_url_override: str = ""
@@ -428,6 +432,7 @@ def load() -> Settings:
         soc_target_winter=_opt_int("SOC_TARGET_WINTER"),
         winter_months=_env("WINTER_MONTHS", "11-3"),
         limit_to_car=_bool("SOC_TARGET_TO_CAR", False),
+        car_offline_alert_h=max(0.0, _float("CAR_OFFLINE_ALERT_H", 24.0) or 0.0),
         sync_interval_h=_float("SYNC_INTERVAL_H", 6) or 6,
         burst_interval_min=_float("BURST_INTERVAL_MIN", 10) or 10,
         burst_duration_min=_float("BURST_DURATION_MIN", 180) or 180,
