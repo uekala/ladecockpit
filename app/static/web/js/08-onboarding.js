@@ -73,7 +73,7 @@
         ? `<span class="chip good pulse">${T("chargingNow")}${s.power ? " · " + num(s.power, 0) + " kW" : ""}</span>${s.finish ? `<span>${esc(T("chargeAt", { t: target, time: tShort(s.finish) }))}</span>` : ""}`
       : s.soc_source === "live"
         ? `<span class="chip good">${T("carOnline")}</span><span>${T("liveFromHa")}</span>`
-        : `<span class="chip">${T("carOffline")}</span><span>${esc(T("lastValue", { when: relTime(s.as_of) }))}</span>`;
+        : `<span class="chip">${T("carOffline")}</span><span>${esc(T("lastValue", { when: relTime(s.as_of) }))}${s.soc_estimate != null && s.soc_estimate < Math.round(s.soc) ? esc(T("estNow", { est: s.soc_estimate })) : ""}</span>`;
     const socTxt = soc == null ? T("unknown") : num(soc, 0) + " %";
     return `<div class="battery">
       <div class="battery-head">
@@ -92,7 +92,7 @@
           <span style="left:0">0</span><span style="left:${floor}%">${floor}</span><span style="left:${target}%">${target}</span><span style="left:100%">100 %</span>
         </div>
       </div>
-      <div class="stamp">${stamp}<span>${esc(T(s.target_source === "car" ? "windowTextCar" : "windowText", { a: floor, b: target }))}</span></div>
+      <div class="stamp">${stamp}${windowButton(d, s, floor, target)}</div>
       ${carExtras(d)}
     </div>`;
   }

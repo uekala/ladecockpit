@@ -256,6 +256,27 @@ class CockpitClient {
     }
   }
 
+  /// Speichert das Ladefenster (Untergrenze, Ladelimit, optional andere Werte im Winter) auf dem Server.
+  /// Die Antwort sagt unter `car`, ob das Ladelimit auch im Auto gesetzt wurde (set, failed, unchanged, off).
+  Future<Map<String, dynamic>> saveChargeWindow(Map<String, dynamic> window) async {
+    final uri = await _endpoint('/api/charge-window');
+    final response = await _http.put(uri,
+        headers: {...await _headers(json: true), 'Content-Type': 'application/json'},
+        body: jsonEncode(window))
+        .timeout(Duration(seconds: 30));
+    if (response.statusCode == 401) {
+      throw CockpitException(tr('Anmeldung fehlgeschlagen. Bitte App-Passwort prüfen.'));
+    }
+    if (response.statusCode == 404 || response.statusCode == 405) {
+      throw CockpitException(tr('Der Server kann das Ladefenster noch nicht speichern. Bitte Ladecockpit aktualisieren.'));
+    }
+    if (response.statusCode != 200) {
+      throw CockpitException(trf('Ladefenster konnte nicht gespeichert werden (HTTP {0}).', [response.statusCode]));
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
+    return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+  }
+
   /// Blendet einen Tipp der Einrichtungsprüfung aus; ohne ID erscheint jeder ausgeblendete Tipp wieder.
   Future<void> hideHint(String? id) async {
     final uri = await _endpoint(id == null ? '/api/hints/hidden' : '/api/hint');

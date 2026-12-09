@@ -147,8 +147,10 @@ cp .env.example .env
 | `HA_ENT_OUTSIDE_TEMP` | `weather.home` | Verbrauch nach Temperatur |
 | `HA_ENT_DRAIN` | `sentry=switch.mein_waechter` | nur nötig, wenn die automatische Suche eine Entität für den [Standverlust](#standverlust) nicht findet |
 | `CHARGE_REFRESH_SECONDS` | `120` | beim Schnellladen (ab 25 kW) Home Assistant so oft um eine Abfrage des Autos bitten, damit das Ladeende nach Minuten statt nach bis zu 10 Minuten ankommt; kostet bei Tesla etwa 0,002 $ je Abfrage, höchstens 2 Stunden je Ladung; `0` schaltet ab |
+| `CAR_OFFLINE_ALERT_H` | `24` | meldet sich das Auto nicht (Tiefgarage ohne Empfang), zeigt Ladecockpit ruhig den letzten und den geschätzten Akkustand; erst nach so vielen Stunden wird daraus ein Problem mit Benachrichtigung; `0` meldet nie |
 | `STANDBY_ALERT_PCT` | `3` | Standverlust-Alarm ab so viel Prozent am Tag (bei der letzten Standzeit); `0` schaltet ab |
 | `SOC_TARGET`, `SOC_FLOOR` | `80`, `10` | Ladelimit und Untergrenze für die Prognose; das Ladelimit aus dem Auto hat Vorrang, wenn die Integration es liefert |
+| `SOC_TARGET_WINTER`, `SOC_FLOOR_WINTER`, `WINTER_MONTHS`, `SOC_TARGET_TO_CAR` | `80`, `20`, `11-3`, `1` | eigenes Ladefenster für den Winter (Standard November bis März, auch `12,1,2`); außerhalb gelten `SOC_TARGET`/`SOC_FLOOR` als Sommerfenster. Die Untergrenze steuert „Bald laden“, die Ladestopp-Prognose und die Warnung unterwegs. Steht im Auto ein anderes Ladelimit, zeigt Ladecockpit einen Hinweis. Mit `SOC_TARGET_TO_CAR=1` (oder dem Schalter im Dialog) setzt es das Limit über die Tesla-Integration von Home Assistant auch im Auto: beim Ändern und beim Jahreszeitwechsel, ein von Hand gewähltes Limit bleibt dazwischen stehen. Einfacher geht es in der App: ein Tipp auf das Ladefenster unter der Akkuanzeige öffnet den Dialog; dort gespeicherte Werte gehen vor diesen Variablen |
 
 Bei `HA_URL` die IP von Home Assistant eintragen, denn `.local`-Namen werden im Container oft nicht aufgelöst. Ohne `HA_URL` und `HA_TOKEN` bleiben die eigenständigen Tesla-Funktionen verfügbar; HA-spezifische Anzeigen und Live-Messwerte stehen dann nicht zur Verfügung. Alle Einstellungen stehen in [.env.example](.env.example).
 
@@ -309,7 +311,7 @@ Grenzen: Der Akkustand kommt nur in ganzen Prozent, und bei Kälte sinkt die Anz
 
 ### Weitere Werte aus der Tesla-Integration
 
-Ladecockpit liest (nur lesend, ohne zusätzliche Tesla-Abfragen) diese Werte der Integration Tesla Fleet, Teslemetry oder Tessie, wenn die Entitäten eingeschaltet sind. Gefunden werden sie wie beim Standverlust im Entitätsregister:
+Ladecockpit liest (ohne zusätzliche Tesla-Abfragen; geschrieben wird nur das Ladelimit, und nur wenn du es einschaltest) diese Werte der Integration Tesla Fleet, Teslemetry oder Tessie, wenn die Entitäten eingeschaltet sind. Gefunden werden sie wie beim Standverlust im Entitätsregister:
 
 - **Ladelimit** (`charge_state_charge_limit_soc`): ersetzt `SOC_TARGET` in Akkuanzeige, Ladefenster, Countdown und Ladeprognose („Ladelimit aus dem Auto“). Der letzte Wert gilt weiter, wenn das Auto offline ist.
 - **Ladestrom und Phasen** (`charge_state_charger_actual_current`, `charge_state_charge_current_request`, `charge_state_charger_phases`): beim Laden unter der Akkuanzeige, z. B. „16 A · 3 Phasen“ oder „11 von 16 A“.

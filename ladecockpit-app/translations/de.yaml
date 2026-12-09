@@ -101,6 +101,21 @@ configuration:
   soc_target:
     name: Ladelimit (%)
     description: Bis zu diesem Stand lädst du meist. Beim Laden nutzen ihn der Countdown und die Prognose des nächsten Ladestopps.
+  soc_floor_winter:
+    name: Untergrenze Akku im Winter (%)
+    description: Optional. Gilt in den Wintermonaten statt der Untergrenze oben, z. B. 20.
+  soc_target_winter:
+    name: Ladelimit im Winter (%)
+    description: Optional. Gilt in den Wintermonaten statt des Ladelimits oben, z. B. 80. Weicht das Ladelimit im Auto ab, zeigt Ladecockpit einen Hinweis.
+  winter_months:
+    name: Wintermonate
+    description: Von–bis als Monatszahlen, z. B. 11-3 für November bis März (Standard). Wirkt nur mit einem Winterwert.
+  soc_target_to_car:
+    name: Ladelimit auch im Auto setzen
+    description: Ladecockpit stellt das Ladelimit über die Tesla-Integration von Home Assistant im Auto um, wenn sich das Ladefenster oder die Jahreszeit ändert. Ein von Hand gewähltes Limit bleibt bis dahin unangetastet.
+  car_offline_alert_hours:
+    name: Auto nicht erreichbar – melden nach (Stunden)
+    description: Steht das Auto ohne Empfang (Tiefgarage), zeigt Ladecockpit ruhig den letzten Stand. Erst nach so vielen Stunden wird daraus ein Problem mit Benachrichtigung. Standard 24, 0 meldet nie.
   notify_problems:
     name: Bei Problemen benachrichtigen
     description: Benachrichtigung in Home Assistant, wenn die Tesla-Anmeldung abläuft oder der Abgleich fehlschlägt.
