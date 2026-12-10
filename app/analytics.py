@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 from . import (
     alerts,
+    budget,
     calendarplan,
     config,
     drift,
@@ -823,6 +824,13 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     month["by_network"] = _by_network(by_month.get(cur_key, []))
     month["home"] = month_home(cur_key)
     month["total_cost"] = round(month["cost"] + ((month["home"] or {}).get("cost") or 0.0), 2)
+    # Monatsbudget (budget.py): hochgerechnet mit dem Laden der letzten 30 Tage
+    last30_cost = sum(x["total"] for x in priced if x["_local"] >= now_local - timedelta(days=30)) \
+        + (_home_sum(home, now_utc - timedelta(days=30)).get("cost") or 0.0)
+    month_budget = budget.status(readings.get("budget"), spent=month["total_cost"], last30_cost=last30_cost,
+                                 now_local=now_local)
+    budget_text = budget.text(lang, month_budget, i18n.month_label(lang, cur_key, with_year=False), money) \
+        if month_budget else None
     with_fuel(month, cur_key)
     prev = _stats(by_month.get(prev_key, []))
     month["prev"] = {"label": i18n.month_label(lang, prev_key, with_year=False),
@@ -1169,6 +1177,8 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
                                                          site=_place(r.get("site") or i18n.t(lang, "unknown_site")))})
     if year_review and yearreview.tip_time(now_local):
         insights.append({"kind": "year", "text": year_review_text, "action": {"go": "year"}})
+    if budget_text:
+        insights.insert(0, {"kind": "budget", "text": budget_text, "action": {"go": "month"}})
     drive = stats.driving(odo_all, tz, now_utc, SLOT_HOURS)
 
     # Reicht es bis morgen? Strecke des Wochentags, Temperatur der Vorhersage, Verbrauch dabei (tomorrow.py)
@@ -1305,6 +1315,8 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         "records": records,
         "year_review": year_review,
         "year_review_text": year_review_text,
+        "budget": month_budget,
+        "budget_text": budget_text,
         "driving": drive,
         "unplug": unplug_info,
         "preheat": heat,

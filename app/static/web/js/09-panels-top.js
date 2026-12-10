@@ -274,9 +274,70 @@
         <div class="kpi"><b>${m.per_100 == null ? "–" : money(m.per_100)}</b><span>${T("per100", { unit: unit() })}</span></div>
         <div class="kpi"><b>${m.kwh_per_100 == null ? "–" : num(m.kwh_per_100, 1)}</b><span>${T("kwh100", { unit: unit() })}</span></div>
       </div>
+      ${budgetBlock(d)}
       </div>
       ${cmp.length ? `<div class="compare">${cmp.join("")}</div>` : ""}
     </section>`;
+  }
+
+  // Monatsbudget (budget.py): Balken mit Stand und Hochrechnung, Knopf zum Festlegen
+  const pencil = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>`;
+  function budgetBlock(d) {
+    const b = d.budget;
+    if (!b) {
+      return state.preview ? "" : `<button class="link-btn budget-set" type="button" data-budget-edit>${T("budgetSet")}</button>`;
+    }
+    const width = Math.min(100, b.pct), proj = Math.min(100, b.projected_pct);
+    const cls = b.state === "over" ? "bad" : b.state === "warn" ? "warn" : "good";
+    const sub = b.state === "over" ? T("budgetOverBy", { m: money(b.spent - b.amount) })
+      : b.per_day_left != null ? T("budgetLeft", { m: money(b.left), d: money(b.per_day_left) })
+      : T("budgetLeftPlain", { m: money(b.left) });
+    return `<div class="budget ${cls}">
+      <div class="budget-head"><span>${esc(T("budgetOf", { s: money(b.spent), a: money(b.amount) }))}</span>
+        <button class="link-btn" type="button" data-budget-edit title="${esc(T("budgetEdit"))}">${pencil}</button></div>
+      <div class="budget-bar" role="img" aria-label="${esc(T("budgetAria", { p: b.pct, q: b.projected_pct }))}">
+        <span class="budget-fill" style="width:${width}%"></span>
+        ${b.projected_pct > b.pct ? `<span class="budget-proj" style="left:${proj}%" title="${esc(T("budgetProjected", { m: money(b.projected) }))}"></span>` : ""}
+      </div>
+      <div class="sub">${esc(sub)} · ${esc(T("budgetProjected", { m: money(b.projected) }))}</div>
+    </div>`;
+  }
+
+  function openBudgetDialog() {
+    const b = state.data?.budget;
+    let dlg = document.getElementById("budget-dialog");
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.id = "budget-dialog";
+      dlg.className = "op-dialog win-dialog";
+      document.body.appendChild(dlg);
+    }
+    dlg.innerHTML = `<form method="dialog">
+      <h3>${T("budgetTitle")}</h3>
+      <p class="sub">${T("budgetHint")}</p>
+      <label><span>${T("budgetAmount")}</span><span class="win-in"><input id="budget-amount" type="number" inputmode="decimal" min="0" max="100000" step="1" value="${b ? b.amount : ""}"> ${esc(state.data?.currency || "EUR")}</span></label>
+      <div class="op-actions">
+        ${b ? `<button class="btn" value="off" formnovalidate>${T("budgetOff")}</button>` : ""}
+        <span style="flex:1"></span>
+        <button class="btn" value="cancel" formnovalidate>${T("opCancel")}</button>
+        <button class="btn primary" value="save">${T("opSave")}</button>
+      </div></form>`;
+    dlg.onclose = async () => {
+      if (dlg.returnValue !== "save" && dlg.returnValue !== "off") return;
+      const v = Number(dlg.querySelector("#budget-amount").value);
+      const amount = dlg.returnValue === "off" || !v ? null : v;
+      try {
+        const r = await fetch("api/budget", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount }) });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        toast(T(amount ? "budgetSaved" : "budgetRemoved"));
+        await load();
+        render();
+      } catch (err) {
+        toast(T("budgetFailed", { e: err.message }), true);
+      }
+    };
+    dlg.returnValue = "";
+    dlg.showModal();
   }
 
   // Preis in Neben- und Hauptzeit je Standort aus den eigenen Rechnungen (siehe _tariff auf dem Server).

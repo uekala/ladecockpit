@@ -28,6 +28,7 @@ from . import (
     analytics,
     areas,
     backup,
+    budget,
     carimage,
     carlimit,
     carstate,
@@ -52,6 +53,7 @@ from . import (
 )
 from .alerts import StandbyAlerter
 from .analytics import build_dashboard
+from .budget import BudgetNotifier
 from .calendarplan import Calendar, CalendarNotifier
 from .config import settings
 from .db import DB
@@ -119,6 +121,7 @@ async def lifespan(_app: FastAPI):
             tasks.append(asyncio.create_task(TomorrowNotifier(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(CalendarNotifier(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(YearNotifier(settings, db, ha, dashboard).run_forever()))
+            tasks.append(asyncio.create_task(BudgetNotifier(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(UnplugNotifier(settings, db, ha, dashboard, _charging_now).run_forever()))
     log.info("Ladecockpit %s started (%s, language %s)", __version__,
              "demo mode" if settings.demo else "live", settings.lang)
@@ -262,6 +265,7 @@ async def _readings(now: datetime) -> dict:
         "shift": db.readings_since("st_shift", now - timedelta(days=stats.STANDBY_DAYS + stats.STANDBY_MAX_DAYS)),
         "vehicle": carstate.view(carstate.load(db.kv_get("vehicle_state")), now),
         "limit_applied": carlimit.applied(db),
+        "budget": budget.amount(settings, db),
         "trip": trip.view(settings, db, now),
     }
     if len(soc) < 3 and settings.ent_soc:
@@ -375,6 +379,28 @@ class WindowIn(BaseModel):
     target_winter: int | None = None
     winter_months: str | None = None
     to_car: bool = False
+
+
+class BudgetIn(BaseModel):
+    amount: float | None = None
+
+
+@app.put("/api/budget")
+async def budget_save(body: BudgetIn):
+    """Monatsbudget für Ladekosten in der App festlegen; ``amount`` null oder 0 schaltet es ab."""
+    try:
+        value = budget.clean(body.amount)
+    except ValueError as err:
+        raise HTTPException(400, str(err)) from err
+    budget.save(db, value)
+    return {"amount": value}
+
+
+@app.delete("/api/budget")
+async def budget_reset():
+    """Zurück zum Wert aus den Einstellungen des Servers (BUDGET_MONTH)."""
+    budget.reset(db)
+    return {"amount": budget.amount(settings, db)}
 
 
 @app.put("/api/charge-window")

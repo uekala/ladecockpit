@@ -551,6 +551,7 @@ extension _DashboardCockpit on _DashboardPageState {
           'tomorrow' => Icons.event_outlined,
           'calendar' => Icons.event_available_outlined,
           'year' => Icons.celebration_outlined,
+          'budget' => Icons.savings_outlined,
           _ => Icons.bolt,
         };
     Widget? actionOf(Map<String, dynamic> tip) {
@@ -1143,6 +1144,7 @@ extension _DashboardCockpit on _DashboardPageState {
       if (price is num) (tr('Ø Preis'), trf('{0} €/kWh', [formatNumber(price, 2)])),
     ];
     if (stats.isEmpty) return SizedBox.shrink();
+    final budget = _map(_data?['budget']);
     return Column(
       key: ValueKey('hero-month'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1167,7 +1169,99 @@ extension _DashboardCockpit on _DashboardPageState {
               ),
           ],
         ),
+        if (_areaOn('costs') && _data?['month'] is Map) _budgetRow(budget),
       ],
     );
+  }
+
+  /// Monatsbudget (budget.py): Balken mit Stand, ein Tipp öffnet den Dialog zum Festlegen.
+  Widget _budgetRow(Map<String, dynamic>? b) {
+    if (b == null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: ValueKey('budget-set'),
+          onPressed: _editBudget,
+          icon: Icon(Icons.savings_outlined, size: 16),
+          label: Text(tr('Monatsbudget festlegen')),
+        ),
+      );
+    }
+    final pct = b['pct'] is num ? (b['pct'] as num).toDouble() : 0.0;
+    final state = b['state']?.toString();
+    final color = state == 'over' ? AppTheme.error : state == 'warn' ? AppTheme.warning : AppTheme.accentGreen;
+    final sub = state == 'over'
+        ? trf('{0} € über dem Budget', [formatNumber((b['spent'] as num) - (b['amount'] as num), 2)])
+        : trf('noch {0} € · hochgerechnet {1} €', [formatNumber(b['left'] ?? 0, 2), formatNumber(b['projected'] ?? 0, 2)]);
+    return InkWell(
+      key: ValueKey('budget'),
+      onTap: _editBudget,
+      child: Padding(
+        padding: EdgeInsets.only(top: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Expanded(child: Text(trf('{0} € von {1} € Budget', [formatNumber(b['spent'] ?? 0, 2), formatNumber(b['amount'] ?? 0, 2)]),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700))),
+              Icon(Icons.edit_outlined, size: 15, color: AppTheme.textSecondary),
+            ]),
+            SizedBox(height: 5),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(value: (pct / 100).clamp(0.0, 1.0), minHeight: 6, color: color,
+                backgroundColor: AppTheme.border),
+            ),
+            SizedBox(height: 4),
+            Text(sub, style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editBudget() async {
+    final current = _map(_data?['budget'])?['amount'];
+    final controller = TextEditingController(text: current is num ? formatNumber(current, 0) : '');
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(tr('Monatsbudget fürs Laden')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tr('Es zählen Rechnungen und Laden zu Hause. Ladecockpit warnt, wenn der Monat über das Budget zu laufen droht.'),
+              style: TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+            SizedBox(height: 12),
+            TextField(
+              key: ValueKey('budget-amount'),
+              controller: controller,
+              keyboardType: TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: tr('Budget pro Monat'), suffixText: '€'),
+            ),
+          ],
+        ),
+        actions: [
+          if (current is num)
+            TextButton(onPressed: () => Navigator.pop(dialogContext, 'off'), child: Text(tr('Abschalten'))),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(tr('Abbrechen'))),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: Text(tr('Speichern'))),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (result == null || !mounted) return;
+    final value = result == 'off' ? null : double.tryParse(result.replaceAll(',', '.').trim());
+    try {
+      await _client.saveBudget(value != null && value > 0 ? value : null);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(value != null && value > 0 ? tr('Budget gespeichert') : tr('Budget abgeschaltet'))));
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(error))));
+    }
   }
 }
