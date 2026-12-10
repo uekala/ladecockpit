@@ -194,6 +194,11 @@ def build_demo(settings: Settings) -> dict:
     readings["soc"] = readings["soc"] + rising
     readings["soc_long"] = readings["soc_long"] + rising
     readings["budget"] = 120.0          # Monatsbudget (budget.py)
+    # Freie Plätze an den Superchargern rund ums Auto (nearby.py)
+    readings["nearby"] = {"as_of": (now - timedelta(minutes=3)).isoformat(), "sites": [
+        {"name": "Weiterstadt", "km": 4.2, "free": 9, "total": 20, "closed": False},
+        {"name": "Darmstadt", "km": 11.8, "free": 1, "total": 8, "closed": False},
+        {"name": "Mörfelden", "km": 17.5, "free": 0, "total": 12, "closed": False}]}
     # Zwei Termine mit Ort für den Ladeplan aus dem Kalender (calendarplan.py)
     day = now.astimezone(settings.tz).replace(hour=9, minute=30, second=0, microsecond=0)
     readings["calendar"] = [

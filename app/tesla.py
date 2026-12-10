@@ -10,6 +10,7 @@ import base64
 import hashlib
 import json
 import logging
+import re
 import time
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -17,7 +18,7 @@ from urllib.parse import quote, urlencode
 
 import httpx
 
-from .config import AUTH_AUTHORIZE_URL, SCOPES, Settings
+from .config import AUTH_AUTHORIZE_URL, SCOPE_NEARBY, SCOPES, Settings
 from .db import DB, utcnow_iso
 from .pricing import fee_total
 
@@ -106,7 +107,7 @@ class TeslaClient:
             "response_type": "code",
             "client_id": self.s.tesla_client_id,
             "redirect_uri": self.s.tesla_redirect_uri,
-            "scope": SCOPES,
+            "scope": f"{SCOPES} {SCOPE_NEARBY}" if self.s.nearby_sites else SCOPES,
             "state": state,
             "locale": self.s.locale,
             "prompt": "login",
@@ -195,7 +196,7 @@ class TeslaClient:
                 params=params,
                 headers={"Authorization": f"Bearer {token}"},
             )
-            self.db.log_call(path.split("/invoice/")[0], "data", r.status_code)
+            self.db.log_call(re.sub(r"/vehicles/[^/]+/", "/vehicles/{vin}/", path.split("/invoice/")[0]), "data", r.status_code)
             if r.status_code == 401 and attempt == 1:
                 continue
             if r.status_code == 429:
@@ -247,6 +248,19 @@ class TeslaClient:
                 break
             page += 1
         return items
+
+    async def vehicles(self) -> list[dict]:
+        """Die Fahrzeuge des Kontos (für die VIN, wenn TESLA_VIN fehlt)."""
+        body = await self._get("/api/1/vehicles")
+        items = body.get("response") if isinstance(body, dict) else None
+        return items if isinstance(items, list) else []
+
+    async def nearby_sites(self, vin: str, count: int = 6, radius_miles: int = 60) -> dict:
+        """Supercharger in der Nähe des Autos mit freien Plätzen (nearby.py). Braucht den Scope
+        vehicle_device_data und ein waches Auto; ein schlafendes antwortet mit HTTP 408 und wird nicht geweckt."""
+        body = await self._get(f"/api/1/vehicles/{quote(vin, safe='')}/nearby_charging_sites",
+                               {"count": count, "radius": radius_miles, "detail": "false"})
+        return (body.get("response") if isinstance(body, dict) else None) or {}
 
     async def invoice_pdf(self, content_id: str) -> bytes:
         return await self._get(INVOICE_PATH.format(id=quote(content_id, safe="")), raw=True)
