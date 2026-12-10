@@ -1,3 +1,5 @@
+## 0.55.1 – 2026-12-10
+- **Fehlerbehebung: Sensoren in Home Assistant blieben stehen.** Eine Schnellladung unter drei Minuten (etwa die eingelesene Electra-Ladung vom 05.12., 1,4 kWh in gut 2 Minuten) hat keine mittlere Ladeleistung. Der Vergleich *Vorheizen* brach daran ab, und mit ihm das Schreiben aller `sensor.ladecockpit_…` nach Home Assistant und das Dashboard. Solche Ladungen zählen jetzt im Vergleich mit, nur ohne Leistung; hat eine Gruppe gar keine, steht dort „–“.
 ## 0.55.0 – 2026-12-10
 - **Bereiche ein- und ausblenden.** Die App kann inzwischen viel, und nicht jeder braucht alles. Drei Bereiche lassen sich jetzt ausblenden – in der Web-App über *Bereiche wählen* unten auf der Seite, in der Handy-App über das neue Symbol oben rechts:
   - *Kosten & Rechnungen*: Monatsüberblick, letzte Ladung mit Beleg, Preis-Radar, Ladeorte, Kostenverlauf, MultiPass, Abgleich mit Home Assistant und die Kostentipps. In der Handy-App verschwindet damit der Tab *Auswertung*; die Exporte (CSV, Fahrtenbuch, Sicherung) stehen dann unter *Ladevorgänge*.
