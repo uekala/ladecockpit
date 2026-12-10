@@ -152,6 +152,12 @@ configuration:
   year_notify:
     name: Year in review on 31 December
     description: On 31 December from 6 pm one notification in Home Assistant with your Tesla year and the event ladecockpit_notice (kind year).
+  budget_month:
+    name: Monthly budget for charging
+    description: How much charging may cost per month (invoices and charging at home). Easier to set in the app; a value saved there takes precedence. 0 or empty turns it off.
+  budget_notify:
+    name: Notify when the budget gets tight
+    description: At most one notification per month when the projection is over budget and one when it is exceeded, with the event ladecockpit_notice (kind budget).
   charge_refresh_seconds:
     name: Refresh while fast charging every (seconds)
     description: The Tesla integration only polls the car every 10 minutes, so the end of a charge showed up late. While fast charging (25 kW and more) Ladecockpit asks Home Assistant to poll this often, for at most 2 hours per charge. Each poll costs about $0.002 at Tesla (half an hour at a Supercharger at 120 s is about $0.03). 0 turns it off.

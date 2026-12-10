@@ -1,6 +1,30 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'Monatsbudget festlegen':
+      'Set a monthly budget',
+  '{0} € über dem Budget':
+      '€{0} over budget',
+  'noch {0} € · hochgerechnet {1} €':
+      '€{0} left · projected €{1}',
+  '{0} € von {1} € Budget':
+      '€{0} of €{1} budget',
+  'Monatsbudget fürs Laden':
+      'Monthly budget for charging',
+  'Es zählen Rechnungen und Laden zu Hause. Ladecockpit warnt, wenn der Monat über das Budget zu laufen droht.':
+      'Invoices and charging at home count. Ladecockpit warns you when the month is heading over budget.',
+  'Budget pro Monat':
+      'Budget per month',
+  'Abschalten':
+      'Turn off',
+  'Budget gespeichert':
+      'Budget saved',
+  'Budget abgeschaltet':
+      'Budget turned off',
+  'Der Server kann das Budget noch nicht speichern. Bitte Ladecockpit aktualisieren.':
+      'The server cannot save the budget yet. Please update Ladecockpit.',
+  'Budget konnte nicht gespeichert werden (HTTP {0}).':
+      'Could not save the budget (HTTP {0}).',
   'Dein Tesla-Jahr {0}':
       'Your Tesla year {0}',
   'Gefahren':

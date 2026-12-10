@@ -6,7 +6,7 @@
     tag: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
     bolt: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>',
   };
-  const insightIcon = { slot: ico.clock, site: ico.pin, idle: ico.plug, reference: ico.tag, price: ico.tag, network: ico.bolt, speed: ico.bolt, unplug: ico.plug, unplug_live: ico.plug, preheat: ico.bolt, tomorrow: ico.clock, calendar: ico.pin, year: ico.tag };
+  const insightIcon = { slot: ico.clock, site: ico.pin, idle: ico.plug, reference: ico.tag, price: ico.tag, network: ico.bolt, speed: ico.bolt, unplug: ico.plug, unplug_live: ico.plug, preheat: ico.bolt, tomorrow: ico.clock, calendar: ico.pin, year: ico.tag, budget: ico.tag };
   const isMp = (x) => x && x.network === "multipass";
   const isDirect = (x) => x && x.network === "direct";
   const mpChip = (x) => (isMp(x) ? ` <span class="chip info" tabindex="0" data-tip="${esc(T("mpChipTip"))}">${T("mpChip")}</span>`

@@ -292,6 +292,24 @@ class CockpitClient {
     return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
   }
 
+  /// Monatsbudget für Ladekosten speichern; `null` schaltet es ab.
+  Future<void> saveBudget(double? amount) async {
+    final uri = await _endpoint('/api/budget');
+    final response = await _http.put(uri,
+        headers: {...await _headers(json: true), 'Content-Type': 'application/json'},
+        body: jsonEncode({'amount': amount}))
+        .timeout(Duration(seconds: 30));
+    if (response.statusCode == 401) {
+      throw CockpitException(tr('Anmeldung fehlgeschlagen. Bitte App-Passwort prüfen.'));
+    }
+    if (response.statusCode == 404 || response.statusCode == 405) {
+      throw CockpitException(tr('Der Server kann das Budget noch nicht speichern. Bitte Ladecockpit aktualisieren.'));
+    }
+    if (response.statusCode != 200) {
+      throw CockpitException(trf('Budget konnte nicht gespeichert werden (HTTP {0}).', [response.statusCode]));
+    }
+  }
+
   /// Reise-Knopf: `start` stellt das Ladelimit im Auto auf 100 %, sonst endet die Reise und das Limit geht
   /// zurück. Die Antwort sagt unter `car`, was daraus wurde (set, unchanged, failed, none).
   Future<Map<String, dynamic>> trip({required bool start}) async {

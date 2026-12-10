@@ -166,3 +166,12 @@ section.folded > :not(.fold-head) { display: none !important; }
 .win-dialog .area-check > span { display: grid; gap: 2px; }
 .win-dialog .area-check .sub { margin: 0; font-size: .85rem; }
 .year-panel .facts { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.budget { display: grid; gap: 6px; margin-top: 14px; }
+.budget-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+.budget-head svg { width: 16px; height: 16px; }
+.budget-bar { position: relative; height: 8px; border-radius: 999px; background: var(--line); overflow: visible; }
+.budget-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--good); }
+.budget.warn .budget-fill { background: var(--warn, #d97706); }
+.budget.bad .budget-fill { background: var(--bad); }
+.budget-proj { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--ink); opacity: .6; }
+.budget-set { margin-top: 10px; justify-self: start; }

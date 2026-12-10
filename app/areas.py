@@ -4,7 +4,7 @@ Die App kann viel, und nicht jeder braucht alles. Drei Bereiche lassen sich in d
 Handy-App ausblenden; ausgeblendet verschwinden sie ganz aus der Ansicht, auch ihre Tipps:
 
 - ``costs`` – *Kosten & Rechnungen*: Monatsüberblick, letzte Ladung mit Beleg, Preis-Radar, Ladeorte,
-  Kostenverlauf, MultiPass, Abgleich mit Home Assistant und die Kostentipps.
+  Kostenverlauf, MultiPass, Abgleich mit Home Assistant, Monatsbudget und die Kostentipps.
 - ``auto`` – *Auto & Automatik*: Ladefenster, Reise-Knopf, Wächter-Modus je Ort, Akku-Verlust im Stand,
   Wann abstecken, Vorheizen, Mehrverbrauch, Reicht es bis morgen und der Ladeplan aus dem Kalender.
 - ``stats`` – *Statistiken*: Akku-Gesundheit, Verbrauch nach Außentemperatur, Jahreszeiten, Rekorde,
@@ -26,13 +26,14 @@ AREAS = ("costs", "auto", "stats")
 
 # Felder im Dashboard-JSON, die nur zu einem Bereich gehören; ausgeblendet fehlen sie.
 FIELDS = {
+    "costs": ("budget", "budget_text"),
     "auto": ("unplug", "preheat", "drift", "tomorrow", "calendar", "standby", "sentry_auto"),
     "stats": ("battery_health", "climate", "seasons", "records", "driving", "yoy", "year_review", "year_review_text"),
 }
 # Welche Tipps (insights[].kind) zu welchem Bereich gehören. Tipps ohne Eintrag bleiben immer
 # (Auto nicht erreichbar, Navigation, Reifendruck, langsame Ladung).
 TIPS = {
-    "costs": ("slot", "tariff", "site", "price", "network", "credit", "idle", "reference", "fuel"),
+    "costs": ("slot", "tariff", "site", "price", "network", "credit", "idle", "reference", "fuel", "budget"),
     "auto": ("unplug", "unplug_live", "preheat", "drift", "tomorrow", "calendar", "standby", "trip",
              "limit_season"),
     "stats": ("climate", "season", "record", "year"),
