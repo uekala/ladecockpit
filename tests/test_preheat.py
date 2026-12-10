@@ -61,3 +61,16 @@ def test_warm_days_and_no_heater_entity():
 def test_demo_has_preheat_and_tip():
     d = TestClient(app).get("/api/dashboard").json()
     assert d["preheat"]["saved_min"] == 5
+
+
+def test_short_fast_charge_without_power_does_not_break_the_comparison():
+    """Eine Schnellladung unter 3 Minuten (Electra, 1,4 kWh in 2 Min.) hat keine mittlere Leistung."""
+    sessions, soc, heater, temp = scenario()
+    start = NOW - timedelta(days=2)
+    sessions.append({"session_id": "electra-1", "start_ts": start.isoformat(),
+                     "stop_ts": (start + timedelta(minutes=2, seconds=13)).isoformat(), "kwh": 1.382, "total": 0.75})
+    temp.append((start - timedelta(minutes=10), 4.0))
+    r = preheat.compare(sessions, soc, heater, sorted(temp), heater_kw=None, price=0.42, now=NOW)
+    assert r["without"]["sessions"] == 4 and r["without"]["avg_kw"] is not None
+    only_short = preheat.compare(sessions[-1:], soc, heater, sorted(temp), heater_kw=None, price=0.42, now=NOW)
+    assert only_short["without"]["avg_kw"] is None
