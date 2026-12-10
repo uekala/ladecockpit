@@ -5,6 +5,7 @@
     $("#tagline").textContent = T("tagline");
     renderChips(d);
     renderBanners(d);
+    const costs = areaOn("costs");
     $("#content").innerHTML = `
       <div style="display:grid;gap:16px">
         ${stepsPanel(d) || setupPanel(d)}
@@ -12,26 +13,27 @@
           ${d.car ? `<div class="car-panel" id="car-panel">${carPanelBody()}</div>` : ""}
           ${d.setup?.ha_configured ? batteryPanel(d) : ""}
         </section>` : ""}
-        ${d.setup?.ha_configured ? `<div class="grid-2">${nextStopPanel(d)}${receiptPanel(d)}</div>` : receiptPanel(d)}
+        ${d.setup?.ha_configured ? `<div class="grid-2">${nextStopPanel(d)}${costs ? receiptPanel(d) : ""}</div>` : costs ? receiptPanel(d) : ""}
         ${checkPanel(d)}
-        ${monthPanel(d)}
+        ${costs ? monthPanel(d) : ""}
         ${tipsPanel(d)}
-        ${radarPanel(d)}
+        ${costs ? `${radarPanel(d)}
         <div class="grid-2">${sitesPanel(d)}${historyPanel(d)}</div>
-        ${multipassPanel(d)}
+        ${multipassPanel(d)}` : ""}
         ${(d.setup?.ha_configured && (d.battery_health || d.climate)) || d.seasons ? `<div class="grid-2">${d.setup?.ha_configured ? healthPanel(d) + climatePanel(d) : ""}${seasonPanel(d)}</div>` : ""}
         ${d.unplug?.profile || d.preheat ? `<div class="grid-2">${unplugPanel(d)}${preheatPanel(d)}</div>` : ""}
         ${d.standby || d.records ? `<div class="grid-2">${standbyPanel(d)}${recordsPanel(d)}</div>` : ""}
         ${d.driving || d.yoy ? `<div class="grid-2">${drivingPanel(d)}${yoyPanel(d)}</div>` : ""}
         ${sessionsPanel(d)}
         ${exportsPanel(d)}
-        <div class="grid-2">${d.setup?.ha_configured && d.reconcile ? reconcilePanel(d) : ""}${opsPanel(d)}</div>
+        <div class="grid-2">${costs && d.setup?.ha_configured && d.reconcile ? reconcilePanel(d) : ""}${opsPanel(d)}</div>
       </div>`;
     $("#footer").innerHTML = `<span>${T("footerSrc")}</span>
       <div class="look-pick" role="group" aria-label="${T("lookLabel")}"><span>${T("lookLabel")}</span><span class="seg">
         <button type="button" data-look="classic" aria-pressed="${!dynamic()}">${T("lookClassic")}</button>
         <button type="button" data-look="dynamic" aria-pressed="${dynamic()}">${T("lookDynamic")}</button>
       </span></div>
+      ${areasButton()}
       <span>${esc(T("stand", { d: fmtDate(d.generated_at, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) }))}</span>`;
     bindTooltips();
     bindActions();

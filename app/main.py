@@ -26,6 +26,7 @@ from starlette.background import BackgroundTask
 from . import (
     __version__,
     analytics,
+    areas,
     backup,
     carimage,
     carlimit,
@@ -294,7 +295,13 @@ def _when(iso: str | None) -> str:
 
 
 @app.get("/api/dashboard")
+async def dashboard_view():
+    """Das Dashboard für Web-App und Handy-App, ohne die ausgeblendeten Bereiche (areas.py)."""
+    return areas.apply(await dashboard(), areas.load(db))
+
+
 async def dashboard():
+    """Das vollständige Dashboard; Home-Assistant-Werte und Berichte nutzen es ungefiltert."""
     if settings.demo:
         years = yearpdf.years(demo.demo_sessions(settings, datetime.now(UTC)), settings.tz)
         return {**demo.build_demo(_with_window()), "car": _car(), "look": _look(), "years": years}
@@ -444,6 +451,23 @@ async def sentry_auto_save(body: SentryIn):
         result = await sentry.apply(settings, db, ha, datetime.now(UTC), force=True)
         watcher.sentry_tried = datetime.now(UTC) if result == "failed" else None
     return {**sentry.view(settings, db), "result": result}
+
+
+# --- Bereiche ein- und ausblenden (areas.py) ----------------------------------------------------------
+@app.get("/api/areas")
+async def areas_get():
+    return areas.load(db)
+
+
+@app.put("/api/areas")
+async def areas_save(body: dict):
+    """Bereiche ein- oder ausblenden, z. B. ``{"costs": false}``; nicht genannte bleiben an."""
+    try:
+        chosen = areas.clean(body)
+    except ValueError as err:
+        raise HTTPException(400, str(err)) from err
+    db.kv_set(areas.KEY, json.dumps(chosen))
+    return chosen
 
 
 # --- Design der Web-App -----------------------------------------------------------------------------
