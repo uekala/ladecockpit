@@ -6,6 +6,10 @@
 
 - Dein Tesla-Jahr: Rückblick auf das Kalenderjahr mit Kilometern, Ladungen, Kosten, Ersparnis gegenüber dem Verbrenner, Lieblings-Lader und Bestwerten; am 31. Dezember als Benachrichtigung. Neue Option *Jahresrückblick am 31. Dezember*.
 
+## 0.55.1 – 2026-12-10
+
+- Fehlerbehebung: Nach einer sehr kurzen Schnellladung (unter drei Minuten) blieben die Sensoren in Home Assistant stehen, weil der Vergleich *Vorheizen* abbrach.
+
 ## 0.55.0 – 2026-12-10
 
 - Bereiche ein- und ausblenden: *Kosten & Rechnungen*, *Auto & Automatik* und *Statistiken* lassen sich in der Web-App und in der Handy-App ausblenden, damit die App nicht überladen wirkt. Die Wahl gilt für alle Geräte; Automatiken und Benachrichtigungen laufen weiter.
