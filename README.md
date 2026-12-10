@@ -53,6 +53,7 @@ Ladecockpit holt deine echten Laderechnungen direkt über die Tesla Fleet API (a
 - **Ladeplan aus dem Kalender.** Für Termine mit Ort in deinen Kalendern von Home Assistant rechnet Ladecockpit die Strecke ab *Home* (OpenStreetMap: Nominatim und OSRM, gesendet wird nur der Ort), den Akkubedarf bei der aktuellen Temperatur und den Akkustand vorher. Reicht es nicht, gibt es einen Tipp („lade vorher auf mindestens 74 %“ oder „plane einen Ladestopp ein“) und etwa anderthalb Tage vorher eine Benachrichtigung (`HA_ENT_CALENDAR`, `CALENDAR_DAYS`, `CALENDAR_NOTIFY`).
 - **Dein Tesla-Jahr.** Rückblick auf das Kalenderjahr: Kilometer, Ladungen, Kosten, Ersparnis gegenüber dem Verbrenner, Lieblings-Lader und Bestwerte; am 31. Dezember als Benachrichtigung (`YEAR_NOTIFY`).
 - **Monatsbudget.** Lege in der App fest, wie viel Laden im Monat kosten darf; Ladecockpit zeigt den Stand, rechnet den Monat hoch und warnt, wenn er über das Budget zu laufen droht (`BUDGET_MONTH`, `BUDGET_NOTIFY`).
+- **Freie Plätze an Superchargern in der Nähe.** Unterwegs mit Navigationsziel oder wenig Akku fragt Ladecockpit bei Tesla, wie viele Plätze an den Superchargern rund ums Auto gerade frei sind, und zeigt sie im Cockpit und beim Ladestopp-Tipp. Tesla liefert das nur für die Säulen in der Nähe des Autos, nicht am Ziel. Braucht zusätzlich die Fahrzeugdaten: einmal neu bei Tesla anmelden (`NEARBY_SITES`).
 - **Reise-Knopf.** Ein Tipp stellt das Ladelimit im Auto über Home Assistant auf 100 %; nach der Abfahrt mit vollem Akku stellt Ladecockpit es von selbst zurück – siehe [Reise-Knopf](#reise-knopf).
 - **Funktioniert auch offline.** Speichert einen eigenen Verlauf von Akkustand und Kilometerstand, z. B. für ein Auto in der Tiefgarage ohne Empfang.
 - **Sparsam bei der Tesla-API.** Live-Daten kommen aus Home Assistant. Tesla wird nur nach der Ladehistorie gefragt, etwa 150–200 Abfragen im Monat (≈ 0,40 $) – das liegt meist deutlich unter dem monatlichen Guthaben, das Tesla privaten Entwicklerkonten derzeit gibt.
@@ -124,7 +125,7 @@ Nutzt du schon die Tesla-Fleet-Integration in Home Assistant (oder ein anderes F
 
 1. Auf [developer.tesla.com](https://developer.tesla.com) deine App öffnen.
 2. `http://localhost:8077/auth/callback` unter **Zulässige Weiterleitungs-URI(s)** hinzufügen.
-3. Prüfen, dass der Scope **Vehicle Charging Management** (Ladeverwaltung) aktiviert ist. Tesla bündelt darin Ladehistorie und Lade-Befehle. Ladecockpit liest nur.
+3. Prüfen, dass der Scope **Vehicle Charging Management** (Ladeverwaltung) aktiviert ist. Tesla bündelt darin Ladehistorie und Lade-Befehle. Ladecockpit liest nur. Für die freien Plätze an Superchargern in der Nähe zusätzlich **Vehicle Information** (Fahrzeugdaten) aktivieren; ohne bleibt nur diese Anzeige leer.
 4. Client ID und Secret notieren.
 
 Fängst du ganz neu an? Die Fleet API antwortet nur Apps, deren Domain mit einem Public Key registriert ist. Die [Doku der Tesla-Fleet-Integration von Home Assistant](https://www.home-assistant.io/integrations/tesla_fleet/) erklärt, wie man die App anlegt und den Schlüssel registriert. Teslas eigene Schritte stehen in der [Fleet-API-Doku](https://developer.tesla.com/docs/fleet-api).
@@ -161,6 +162,7 @@ cp .env.example .env
 | `HA_ENT_CALENDAR`, `CALENDAR_DAYS`, `CALENDAR_NOTIFY` | `calendar.privat`, `7`, `1` | Ladeplan aus Terminen mit Ort: Strecke ab der Zone Home über OpenStreetMap (nur der Ort wird gesendet), Tipp und Benachrichtigung, wenn der Akku nicht reicht; leer = aus |
 | `YEAR_NOTIFY` | `1` | am 31. Dezember ab 18 Uhr der Jahresrückblick als Benachrichtigung (`ladecockpit_notice`, `kind: year`) |
 | `BUDGET_MONTH`, `BUDGET_NOTIFY` | `120`, `1` | Monatsbudget für Ladekosten (in der App einstellbar, das geht vor); Tipp und Benachrichtigung, wenn es knapp wird oder überschritten ist; 0 = aus |
+| `NEARBY_SITES` | `1` | Freie Plätze an Superchargern rund ums Auto, unterwegs alle 5 Minuten (weckt das Auto nicht, braucht den Scope Fahrzeugdaten); 0 = aus |
 | `UNPLUG_NOTIFY` | `1` | beim Schnellladen einmal je Ladung melden, sobald es deutlich langsamer wird (oder der Akku fürs Navigationsziel reicht); `0` schaltet ab |
 | `STANDBY_ALERT_PCT` | `3` | Standverlust-Alarm ab so viel Prozent am Tag (bei der letzten Standzeit); `0` schaltet ab |
 | `SOC_TARGET`, `SOC_FLOOR` | `80`, `10` | Ladelimit und Untergrenze für die Prognose; das Ladelimit aus dem Auto hat Vorrang, wenn die Integration es liefert |

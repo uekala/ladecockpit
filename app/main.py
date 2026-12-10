@@ -60,6 +60,7 @@ from .db import DB
 from .entities import EntityPublisher
 from .export import sessions_csv
 from .homeassistant import HAClient
+from .nearby import Nearby
 from .reports import MonthReporter
 from .sync import SyncService
 from .tesla import TeslaClient, TeslaError
@@ -94,6 +95,7 @@ ha = HAClient(settings)
 sync = SyncService(settings, db, tesla, ha)
 watcher = Watcher(settings, db, ha, sync)
 inbox = mailbox.Mailbox(settings, db)
+_nearby = Nearby(settings, db, tesla)
 
 _live_cache: dict = {"at": 0.0, "data": None}
 
@@ -109,6 +111,8 @@ async def lifespan(_app: FastAPI):
     tasks = []
     if not settings.demo:
         tasks.append(asyncio.create_task(sync.run_forever()))
+        if settings.nearby_sites:
+            tasks.append(asyncio.create_task(_nearby.run_forever()))
         if inbox.configured:
             tasks.append(asyncio.create_task(inbox.run_forever(_after_import)))
         if ha.configured and ha.entities():
@@ -266,6 +270,7 @@ async def _readings(now: datetime) -> dict:
         "vehicle": carstate.view(carstate.load(db.kv_get("vehicle_state")), now),
         "limit_applied": carlimit.applied(db),
         "budget": budget.amount(settings, db),
+        "nearby": _nearby.view(now),
         "trip": trip.view(settings, db, now),
     }
     if len(soc) < 3 and settings.ent_soc:
@@ -401,6 +406,15 @@ async def budget_reset():
     """Zurück zum Wert aus den Einstellungen des Servers (BUDGET_MONTH)."""
     budget.reset(db)
     return {"amount": budget.amount(settings, db)}
+
+
+@app.post("/api/nearby/refresh")
+async def nearby_refresh():
+    """Freie Plätze an den Superchargern rund ums Auto jetzt abfragen (weckt das Auto nicht).
+    ``result``: ok, asleep (Auto schläft), scope (neu bei Tesla anmelden), wait, off oder failed."""
+    _nearby.clear_error()
+    result = await _nearby.refresh(datetime.now(UTC), force=True)
+    return {"result": result, "nearby": _nearby.view(datetime.now(UTC))}
 
 
 @app.put("/api/charge-window")
@@ -1121,6 +1135,7 @@ async def _finish_login(code: str) -> None:
     except TeslaError as e:
         raise HTTPException(400, str(e)) from e
     db.kv_del("oauth_state", "oauth_verifier")
+    _nearby.clear_error()
     sync.wake()
 
 

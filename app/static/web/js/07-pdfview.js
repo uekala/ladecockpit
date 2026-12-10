@@ -82,6 +82,8 @@
     if (opBtn) { openOperatorDialog(opBtn); return; }
     if (e.target.closest("[data-window-edit]")) { openWindowDialog(); return; }
     if (e.target.closest("[data-budget-edit]")) { openBudgetDialog(); return; }
+    const nearBtn = e.target.closest("[data-nearby-refresh]");
+    if (nearBtn) { refreshNearby(nearBtn); return; }
     const tripBtn = e.target.closest("[data-trip]");
     if (tripBtn) { tripAction(tripBtn.dataset.trip); return; }
     if (e.target.closest("[data-sentry-edit]")) { openSentryDialog(); return; }

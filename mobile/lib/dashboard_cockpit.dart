@@ -8,7 +8,7 @@ extension _DashboardCockpit on _DashboardPageState {
   Widget _vehicleAlerts(dynamic raw) {
     final alerts = raw is List
         ? raw.whereType<Map<String, dynamic>>()
-            .where((item) => const {'car_stale', 'route', 'tires'}.contains(item['kind']) &&
+            .where((item) => const {'car_stale', 'route', 'tires', 'nearby'}.contains(item['kind']) &&
                 (item['text']?.toString() ?? '').isNotEmpty)
             .toList()
         : <Map<String, dynamic>>[];
@@ -16,6 +16,7 @@ extension _DashboardCockpit on _DashboardPageState {
     IconData iconFor(String kind) => switch (kind) {
       'route' => Icons.navigation_outlined,
       'tires' => Icons.tire_repair,
+      'nearby' => Icons.ev_station_outlined,
       _ => Icons.sync_problem,
     };
     return Column(
@@ -29,9 +30,18 @@ extension _DashboardCockpit on _DashboardPageState {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(iconFor(alert['kind']?.toString() ?? ''), color: AppTheme.warning),
+                  Icon(iconFor(alert['kind']?.toString() ?? ''),
+                    color: alert['kind'] == 'nearby' ? AppTheme.accentGreen : AppTheme.warning),
                   SizedBox(width: 10),
                   Expanded(child: Text(alert['text'].toString(), style: TextStyle(height: 1.35))),
+                  if (alert['kind'] == 'nearby')
+                    IconButton(
+                      key: ValueKey('nearby-refresh'),
+                      tooltip: tr('Freie Plätze aktualisieren'),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: _refreshNearby,
+                      icon: Icon(Icons.refresh, size: 20),
+                    ),
                 ],
               ),
             ),
@@ -552,6 +562,7 @@ extension _DashboardCockpit on _DashboardPageState {
           'calendar' => Icons.event_available_outlined,
           'year' => Icons.celebration_outlined,
           'budget' => Icons.savings_outlined,
+          'nearby' => Icons.ev_station_outlined,
           _ => Icons.bolt,
         };
     Widget? actionOf(Map<String, dynamic> tip) {
@@ -1258,6 +1269,26 @@ extension _DashboardCockpit on _DashboardPageState {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(value != null && value > 0 ? tr('Budget gespeichert') : tr('Budget abgeschaltet'))));
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(error))));
+    }
+  }
+
+  /// Freie Plätze an den Superchargern rund ums Auto jetzt bei Tesla abfragen (nearby.py, weckt das Auto nicht).
+  Future<void> _refreshNearby() async {
+    try {
+      final result = await _client.refreshNearby();
+      if (!mounted) return;
+      final message = switch (result) {
+        'ok' => tr('Freie Plätze aktualisiert'),
+        'asleep' => tr('Das Auto schläft. Ladecockpit weckt es nicht.'),
+        'scope' => tr('Bitte neu bei Tesla anmelden und die Fahrzeugdaten erlauben.'),
+        'wait' => tr('Gerade erst abgefragt – in einer Minute wieder.'),
+        _ => tr('Tesla hat nicht geantwortet.'),
+      };
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       await _load();
     } catch (error) {
       if (!mounted) return;

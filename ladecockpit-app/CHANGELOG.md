@@ -1,3 +1,7 @@
+## 0.58.0 – 2026-12-10
+
+- Freie Plätze an Superchargern in der Nähe: unterwegs mit Navigationsziel oder wenig Akku zeigt Ladecockpit, wie viele Plätze an den Superchargern rund ums Auto frei sind. Braucht die Fahrzeugdaten: nach dem Update einmal neu bei Tesla anmelden. Neue Option *Freie Plätze an Superchargern in der Nähe*.
+
 ## 0.57.0 – 2026-12-10
 
 - Monatsbudget fürs Laden: in der App festlegen, Balken mit Stand und Hochrechnung, Tipp und Benachrichtigung, wenn der Monat über das Budget zu laufen droht oder es überschritten ist. Neue Optionen *Monatsbudget für Ladekosten* und *Melden, wenn das Budget knapp wird*.
