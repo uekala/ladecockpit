@@ -63,13 +63,59 @@ const _lightPalette = _Palette(
   heroGradient: [Color(0xFFDFF1EC), Color(0xFFEDF4F6), Color(0xFFF7FAFB)],
 );
 
+// Klassisches Design wie in der Web-App (look-classic.css): ruhig wie die App des Autos, Weiß bzw.
+// Schwarz mit grauen Karten, Blau für Aktionen, Grün für den Akku. Folgt hell/dunkel des Handys.
+const _classicLightPalette = _Palette(
+  background: Color(0xFFFFFFFF),
+  surface: Color(0xFFF4F4F4),
+  surfaceElevated: Color(0xFFE9E9EA),
+  border: Color(0xFFDCDDDF),
+  textPrimary: Color(0xFF171A20),
+  textSecondary: Color(0xFF5C5E62),
+  accentGreen: Color(0xFF16733E),
+  accentTeal: Color(0xFF2A55C8),
+  warning: Color(0xFFA35F00),
+  error: Color(0xFFC9302C),
+  heroGradient: [Color(0xFFF4F4F4), Color(0xFFF4F4F4), Color(0xFFF4F4F4)],
+);
+
+const _classicDarkPalette = _Palette(
+  background: Color(0xFF000000),
+  surface: Color(0xFF151618),
+  surfaceElevated: Color(0xFF202124),
+  border: Color(0xFF2B2C30),
+  textPrimary: Color(0xFFF2F2F2),
+  textSecondary: Color(0xFF8F9095),
+  accentGreen: Color(0xFF45CF74),
+  accentTeal: Color(0xFF6D8FF3),
+  warning: Color(0xFFFFB547),
+  error: Color(0xFFFF6159),
+  heroGradient: [Color(0xFF151618), Color(0xFF151618), Color(0xFF151618)],
+);
+
+/// Die beiden Designs, wie in der Web-App: `classic` und `dynamic` (`modern` heißt `dynamic`).
+const lookClassic = 'classic';
+const lookDynamic = 'dynamic';
+
+String normalizeLook(Object? look) =>
+    look == lookDynamic || look == 'modern' ? lookDynamic : lookClassic;
+
 abstract final class AppTheme {
   static _Palette _palette = _darkPalette;
+
+  /// Das gewählte Design. Bis Server oder Handy etwas anderes sagen, bleibt es beim bisherigen Aussehen.
+  static final ValueNotifier<String> look = ValueNotifier<String>(lookDynamic);
+
+  static _Palette _paletteFor(String look, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    if (look == lookClassic) return dark ? _classicDarkPalette : _classicLightPalette;
+    return dark ? _darkPalette : _lightPalette;
+  }
 
   /// Stellt die Farben auf das gerade aktive Schema um. Die App ruft das im
   /// `builder` von MaterialApp auf, bevor die Bildschirme gebaut werden.
   static void use(Brightness brightness) {
-    _palette = brightness == Brightness.dark ? _darkPalette : _lightPalette;
+    _palette = _paletteFor(look.value, brightness);
   }
 
   static Color get background => _palette.background;
@@ -89,6 +135,10 @@ abstract final class AppTheme {
   static ThemeData get dark => _build(_darkPalette, Brightness.dark);
 
   static ThemeData get light => _build(_lightPalette, Brightness.light);
+
+  /// Das Theme für ein Design und hell/dunkel.
+  static ThemeData themeFor(String look, Brightness brightness) =>
+      _build(_paletteFor(look, brightness), brightness);
 
   static ThemeData _build(_Palette palette, Brightness brightness) {
     final background = palette.background;
