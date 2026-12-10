@@ -150,7 +150,7 @@
   function preheatPanel(d) {
     const h = d.preheat;
     if (!h) return "";
-    const col = (g) => g ? `<td class="n">${num(g.sessions, 0)}</td><td class="n">${g.min_per_10 != null ? num(g.min_per_10, 1) + " min" : "–"}</td><td class="n">${num(g.avg_kw, 0)} kW</td><td class="n">${g.temp != null ? num(g.temp, 0) + " °C" : "–"}</td>`
+    const col = (g) => g ? `<td class="n">${num(g.sessions, 0)}</td><td class="n">${g.min_per_10 != null ? num(g.min_per_10, 1) + " min" : "–"}</td><td class="n">${g.avg_kw != null ? num(g.avg_kw, 0) + " kW" : "–"}</td><td class="n">${g.temp != null ? num(g.temp, 0) + " °C" : "–"}</td>`
       : `<td class="n" colspan="4">${T("preheatNone")}</td>`;
     const verdict = h.saved_min == null ? T("preheatWait")
       : h.saved_min >= 2 ? T("preheatSaved", { m: h.saved_min }) : T("preheatNoGain");
