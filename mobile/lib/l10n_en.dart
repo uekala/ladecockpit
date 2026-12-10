@@ -1,6 +1,30 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'Bereiche':
+      'Sections',
+  'Bereiche der App':
+      'Sections of the app',
+  'Bereiche gespeichert':
+      'Sections saved',
+  'Kosten & Rechnungen':
+      'Costs & invoices',
+  'Auto & Automatik':
+      'Car & automation',
+  'Monatsüberblick, letzte Ladung, Auswertung mit Preis-Radar und Kostenverlauf, Kostentipps.':
+      'Month overview, last charge, analysis with price radar and cost history, cost tips.',
+  'Ladefenster, Reise-Knopf, Wächter-Modus je Ort, Akku-Verlust im Stand, Wann abstecken, Vorheizen, Mehrverbrauch, Reicht es bis morgen und der Ladeplan aus dem Kalender.':
+      'Charge window, trip button, Sentry Mode by place, battery loss while parked, when to unplug, preheating, extra consumption, enough for tomorrow and the calendar plan.',
+  'Akku-Gesundheit, Verbrauch nach Außentemperatur, Jahreszeiten, Rekorde und Fahrverhalten.':
+      'Battery health, consumption by outside temperature, seasons, records and driving.',
+  'Blende aus, was du nicht brauchst. Das Auto mit dem Akku, der nächste Ladestopp, deine Ladungen, die Exporte und die Einrichtung bleiben immer.':
+      'Hide what you do not need. The car with its battery, the next charging stop, your charges, exports and setup always stay.',
+  'Ausblenden ändert nur die Ansicht: Automatiken (Ladelimit im Auto, Reise, Wächter) und Benachrichtigungen laufen weiter, wie sie eingestellt sind. Die Wahl gilt auch für die Web-App.':
+      'Hiding only changes the view: automations (charge limit in the car, trip, Sentry Mode) and notifications keep running as set. The choice also applies to the web app.',
+  'Der Server kennt die Bereiche noch nicht. Bitte Ladecockpit aktualisieren.':
+      'The server does not know sections yet. Please update Ladecockpit.',
+  'Bereiche konnten nicht gespeichert werden (HTTP {0}).':
+      'Could not save the sections (HTTP {0}).',
   'Termine mit Fahrt':
       'Appointments with a trip',
   '{0} {1} hin und zurück · {2} % → {3} %':

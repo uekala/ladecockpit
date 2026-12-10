@@ -1,3 +1,11 @@
+## 0.55.0 – 2026-12-10
+- **Bereiche ein- und ausblenden.** Die App kann inzwischen viel, und nicht jeder braucht alles. Drei Bereiche lassen sich jetzt ausblenden – in der Web-App über *Bereiche wählen* unten auf der Seite, in der Handy-App über das neue Symbol oben rechts:
+  - *Kosten & Rechnungen*: Monatsüberblick, letzte Ladung mit Beleg, Preis-Radar, Ladeorte, Kostenverlauf, MultiPass, Abgleich mit Home Assistant und die Kostentipps. In der Handy-App verschwindet damit der Tab *Auswertung*; die Exporte (CSV, Fahrtenbuch, Sicherung) stehen dann unter *Ladevorgänge*.
+  - *Auto & Automatik*: Ladefenster ändern, Reise-Knopf, Wächter-Modus je Ort, Akku-Verlust im Stand, Wann abstecken, Vorheizen, Mehrverbrauch, Reicht es bis morgen und der Ladeplan aus dem Kalender.
+  - *Statistiken*: Akku-Gesundheit, Verbrauch nach Außentemperatur, Jahreszeiten, Rekorde, Fahrverhalten und Jahresvergleich. Sind Statistiken und Auto & Automatik aus, entfällt in der Handy-App der Tab *Statistiken*.
+- Was ausgeblendet ist, verschwindet ganz, auch seine Tipps. Immer da bleiben das Auto mit dem Akku, *Nächster Ladestopp*, die Ladungen, die Exporte und die Einrichtung. Der Server speichert die Wahl, sie gilt also auf allen Geräten. Standard ist alles an.
+- Ausblenden ändert nur die Ansicht: Automatiken (Ladelimit im Auto, Reise, Wächter) und Benachrichtigungen in Home Assistant laufen weiter, wie sie eingestellt sind. `sensor.ladecockpit_…` und `GET /api/ha` bleiben vollständig.
+- Neu im Server: `GET`/`PUT /api/areas`; das Dashboard-JSON hat das Feld `areas` und lässt die Felder ausgeblendeter Bereiche weg.
 ## 0.54.0 – 2026-12-10
 - **Klassische Ansicht in der Handy-App.** In den Einstellungen der Handy-App (Zahnrad) gibt es jetzt *Design: Klassisch / Dynamisch*, wie in der Fußzeile der Web-App. Die Wahl gilt für Web-App und Handy gemeinsam (`PUT /api/look`); die Handy-App folgt beim Laden dem Design des Servers. Klassisch sieht aus wie die Web-App: Weiß bzw. Schwarz mit grauen Karten, Blau für Aktionen, Grün für den Akku, hell oder dunkel wie das Handy. Dynamisch ist das bisherige Aussehen der Handy-App. Im Modus „Nur Handy“ merkt sich das Handy die Wahl selbst.
 ## 0.53.0 – 2026-12-09

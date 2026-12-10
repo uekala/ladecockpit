@@ -5,6 +5,88 @@ part of 'main.dart';
 // Verbindungseinstellungen und die Zeile zum Verbindungsstand.
 
 extension _DashboardSettings on _DashboardPageState {
+  // --- Bereiche ein- und ausblenden (app/areas.py) -------------------------------------------------
+  // Kosten & Rechnungen, Auto & Automatik und Statistiken. Der Server speichert die Wahl für alle Geräte und
+  // lässt Daten und Tipps ausgeblendeter Bereiche schon weg; ohne Angabe (älterer Server, Modus „Nur Handy“)
+  // ist alles an.
+  static const _areaKeys = ['costs', 'auto', 'stats'];
+
+  bool _areaOn(String key) => _map(_data?['areas'])?[key] != false;
+
+  /// Die Tabs, die es gerade gibt: Auswertung gehört zu den Kosten; Statistiken braucht Statistiken oder Auto.
+  List<int> _visibleTabs() => [
+        0,
+        1,
+        if (_areaOn('costs')) 2,
+        if (_areaOn('stats') || _areaOn('auto')) 3,
+      ];
+
+  Future<void> _editAreas() async {
+    final chosen = {for (final key in _areaKeys) key: _areaOn(key)};
+    final titles = {
+      'costs': tr('Kosten & Rechnungen'),
+      'auto': tr('Auto & Automatik'),
+      'stats': tr('Statistiken'),
+    };
+    final texts = {
+      'costs': tr('Monatsüberblick, letzte Ladung, Auswertung mit Preis-Radar und Kostenverlauf, Kostentipps.'),
+      'auto': tr('Ladefenster, Reise-Knopf, Wächter-Modus je Ort, Akku-Verlust im Stand, Wann abstecken, Vorheizen, Mehrverbrauch, Reicht es bis morgen und der Ladeplan aus dem Kalender.'),
+      'stats': tr('Akku-Gesundheit, Verbrauch nach Außentemperatur, Jahreszeiten, Rekorde und Fahrverhalten.'),
+    };
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(tr('Bereiche der App')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr('Blende aus, was du nicht brauchst. Das Auto mit dem Akku, der nächste Ladestopp, deine Ladungen, die Exporte und die Einrichtung bleiben immer.'),
+                    style: TextStyle(fontSize: 12, height: 1.35, color: AppTheme.textSecondary)),
+                SizedBox(height: 6),
+                for (final key in _areaKeys)
+                  SwitchListTile(
+                    key: ValueKey('area-$key'),
+                    contentPadding: EdgeInsets.zero,
+                    value: chosen[key]!,
+                    onChanged: (value) => setDialogState(() => chosen[key] = value),
+                    title: Text(titles[key]!, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                    subtitle: Text(texts[key]!, style: TextStyle(fontSize: 12, height: 1.3)),
+                  ),
+                SizedBox(height: 6),
+                Text(tr('Ausblenden ändert nur die Ansicht: Automatiken (Ladelimit im Auto, Reise, Wächter) und Benachrichtigungen laufen weiter, wie sie eingestellt sind. Die Wahl gilt auch für die Web-App.'),
+                    style: TextStyle(fontSize: 12, height: 1.35, color: AppTheme.textSecondary)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(tr('Abbrechen')),
+            ),
+            FilledButton(
+              key: ValueKey('areas-save'),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(tr('Speichern')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (result != true || !mounted) return;
+    try {
+      await _client.saveAreas(chosen);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Bereiche gespeichert'))));
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(error))));
+    }
+  }
+
   Future<void> _settings() async {
     final urlController = TextEditingController(text: await _client.serverUrl ?? '');
     final secondUrlController = TextEditingController(text: await _client.secondServerUrl ?? '');

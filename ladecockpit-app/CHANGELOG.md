@@ -1,3 +1,7 @@
+## 0.55.0 – 2026-12-10
+
+- Bereiche ein- und ausblenden: *Kosten & Rechnungen*, *Auto & Automatik* und *Statistiken* lassen sich in der Web-App und in der Handy-App ausblenden, damit die App nicht überladen wirkt. Die Wahl gilt für alle Geräte; Automatiken und Benachrichtigungen laufen weiter.
+
 ## 0.54.0 – 2026-12-10
 
 - Klassische Ansicht in der Handy-App: In den Einstellungen der App lässt sich das Design zwischen *Klassisch* und *Dynamisch* umschalten, gemeinsam mit der Web-App.

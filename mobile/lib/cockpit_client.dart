@@ -347,6 +347,26 @@ class CockpitClient {
     return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
   }
 
+  /// Bereiche ein- und ausblenden (costs, auto, stats). Der Server speichert die Wahl für alle Geräte.
+  Future<Map<String, dynamic>> saveAreas(Map<String, bool> areas) async {
+    final uri = await _endpoint('/api/areas');
+    final response = await _http.put(uri,
+        headers: {...await _headers(json: true), 'Content-Type': 'application/json'},
+        body: jsonEncode(areas))
+        .timeout(Duration(seconds: 30));
+    if (response.statusCode == 401) {
+      throw CockpitException(tr('Anmeldung fehlgeschlagen. Bitte App-Passwort prüfen.'));
+    }
+    if (response.statusCode == 404 || response.statusCode == 405) {
+      throw CockpitException(tr('Der Server kennt die Bereiche noch nicht. Bitte Ladecockpit aktualisieren.'));
+    }
+    if (response.statusCode != 200) {
+      throw CockpitException(trf('Bereiche konnten nicht gespeichert werden (HTTP {0}).', [response.statusCode]));
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
+    return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+  }
+
   /// Blendet einen Tipp der Einrichtungsprüfung aus; ohne ID erscheint jeder ausgeblendete Tipp wieder.
   Future<void> hideHint(String? id) async {
     final uri = await _endpoint(id == null ? '/api/hints/hidden' : '/api/hint');

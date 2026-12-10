@@ -1,7 +1,7 @@
   // --- Ladefenster einstellen: Untergrenze und Ladelimit, im Winter auf Wunsch anders ---------------------
   const windowButton = (d, s, floor, target) => {
     const label = esc(windowLabel(s, floor, target));
-    return s.window && !state.preview
+    return s.window && !state.preview && areaOn("auto")
       ? `<button class="link-btn window-edit" type="button" data-window-edit title="${esc(T("winEdit"))}">${label} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>`
       : `<span>${label}</span>`;
   };
@@ -9,7 +9,7 @@
   // --- Reise-Knopf: Ladelimit im Auto auf 100 %, nach der Abfahrt zurück (app/trip.py) -----------------
   const suitcase = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>`;
   const tripButton = (s) => {
-    if (state.preview) return "";
+    if (state.preview || !areaOn("auto")) return "";
     const t = s.trip;
     if (t) {
       return `<span class="trip-on">${suitcase} ${esc(T(t.phase === "ending" ? "tripEnding" : "tripOn", { t: t.target, b: t.back }))}
