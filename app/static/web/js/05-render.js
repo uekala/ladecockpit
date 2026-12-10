@@ -22,6 +22,7 @@
         ${multipassPanel(d)}` : ""}
         ${(d.setup?.ha_configured && (d.battery_health || d.climate)) || d.seasons ? `<div class="grid-2">${d.setup?.ha_configured ? healthPanel(d) + climatePanel(d) : ""}${seasonPanel(d)}</div>` : ""}
         ${d.unplug?.profile || d.preheat ? `<div class="grid-2">${unplugPanel(d)}${preheatPanel(d)}</div>` : ""}
+        ${yearPanel(d)}
         ${d.standby || d.records ? `<div class="grid-2">${standbyPanel(d)}${recordsPanel(d)}</div>` : ""}
         ${d.driving || d.yoy ? `<div class="grid-2">${drivingPanel(d)}${yoyPanel(d)}</div>` : ""}
         ${sessionsPanel(d)}
@@ -49,7 +50,7 @@
   // gerade gibt, springt hin und zeigt beim Scrollen, wo man ist.
   const JUMPS = [["jumpCar", ["h-car", "h-batt"]], ["jumpMonth", ["h-month"]], ["jumpTips", ["h-tips"]], ["jumpPrices", ["h-radar"]],
     ["jumpSites", ["h-sites"]], ["jumpCosts", ["h-hist"]], ["jumpBattery", ["h-health", "h-unplug", "h-preheat", "h-standby", "h-climate"]],
-    ["jumpDriving", ["h-driving", "h-records", "h-season"]], ["jumpSessions", ["h-list"]], ["jumpSystem", ["h-rec", "h-ops"]]];
+    ["jumpDriving", ["h-year", "h-driving", "h-records", "h-season"]], ["jumpSessions", ["h-list"]], ["jumpSystem", ["h-rec", "h-ops"]]];
   let jumpKey = "", jumpQueued = false;
   function renderJump() {
     const nav = $("#jump");
