@@ -1,3 +1,7 @@
+## 0.57.0 – 2026-12-10
+
+- Monatsbudget fürs Laden: in der App festlegen, Balken mit Stand und Hochrechnung, Tipp und Benachrichtigung, wenn der Monat über das Budget zu laufen droht oder es überschritten ist. Neue Optionen *Monatsbudget für Ladekosten* und *Melden, wenn das Budget knapp wird*.
+
 ## 0.56.0 – 2026-12-10
 
 - Dein Tesla-Jahr: Rückblick auf das Kalenderjahr mit Kilometern, Ladungen, Kosten, Ersparnis gegenüber dem Verbrenner, Lieblings-Lader und Bestwerten; am 31. Dezember als Benachrichtigung. Neue Option *Jahresrückblick am 31. Dezember*.
