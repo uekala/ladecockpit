@@ -887,6 +887,16 @@ const Map<String, String> english = {
       'Reports',
   'Ort oder Betreiber suchen':
       'Search place or operator',
+  'DESIGN':
+      'DESIGN',
+  'Klassisch':
+      'Classic',
+  'Dynamisch':
+      'Dynamic',
+  'Gilt wie in der Web-App für alle Geräte mit diesem Server. Klassisch folgt hell und dunkel des Handys.':
+      'Like in the web app, this applies to every device using this server. Classic follows the phone\'s light or dark setting.',
+  'Design konnte nicht gespeichert werden (HTTP {0}).':
+      'Could not save the design (HTTP {0}).',
   'App sperren':
       'Lock the app',
   'Fragt beim Öffnen nach Fingerabdruck, Gesicht oder der Geräte-PIN.':
