@@ -13,6 +13,7 @@ from . import (
     config,
     drift,
     i18n,
+    nearby,
     networks,
     preheat,
     route,
@@ -1146,9 +1147,19 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         insights.append({"kind": "limit_season", "text": i18n.t(
             lang, "in_limit_pending" if hint.get("pending") else f"in_limit_{hint['season_name']}",
             car=hint["car"], season=hint["season"])})
+    near = readings.get("nearby")
+    near_sites = (near or {}).get("sites") or []
+    free_now = nearby.tip(near_sites)
+    if free_now:
+        listed = ", ".join(i18n.t(lang, "nearby_entry", site=x["name"], free=x["free"], total=x["total"] or "?",
+                                  km=i18n.num(lang, x["km"] or 0, 0)) for x in free_now)
+        insights.insert(0, {"kind": "nearby", "text": i18n.t(lang, "in_nearby", sites=listed),
+                            "action": {"go": "nearby"}})
     route_charge = route.suggest(car_now.get("route"), sites, site_radar, floor)
     if route_charge:
         r = route_charge
+        stalls = nearby.match(near_sites, r["site_name"]) or nearby.match(near_sites, r["site"])
+        r["stalls"] = stalls
         parts = []
         if r["low_arrival"]:
             parts.append(i18n.t(lang, "in_route_low", dest=r["destination"], soc=r["arrival_soc"], floor=floor))
@@ -1157,6 +1168,8 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
             parts.append(i18n.t(lang, key, dest=r["destination"], site=_place(r["site"]), price=money(r["avg_price"]),
                                 n=r["sessions"], slot=(r["slot"] or {}).get("label", "").lower(),
                                 range=(r["slot"] or {}).get("range", ""), slot_price=money((r["slot"] or {}).get("avg_price") or 0)))
+        if stalls and stalls["free"] is not None:
+            parts.append(i18n.t(lang, "in_route_stalls", free=stalls["free"], total=stalls["total"] or "?"))
         insights.insert(0, {"kind": "route", "text": " ".join(parts),
                             "action": {"go": "radar", "site": r["site_name"]} if r["site"] else {"go": "none"}})
     tires = car_now.get("tires") or {}
@@ -1311,6 +1324,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         "standby": standby,
         "vehicle": car_now or None,
         "route_charge": route_charge,
+        "nearby": near,
         "yoy": yoy,
         "records": records,
         "year_review": year_review,

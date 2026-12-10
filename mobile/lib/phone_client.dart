@@ -206,6 +206,8 @@ class PhoneCockpitClient extends CockpitClient {
   @override
   Future<void> saveBudget(double? amount) async => throw _notYet();
   @override
+  Future<String> refreshNearby() async => throw _notYet();
+  @override
   Future<Map<String, dynamic>> sentryAuto() async => throw _notYet();
   @override
   Future<Map<String, dynamic>> saveSentryAuto(bool on, List<String> zones) async => throw _notYet();

@@ -17,11 +17,14 @@ AUTH_TOKEN_URL = "https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token"
 # Tesla-„Open Source Apps“ haben kein Client-Secret und melden sich an diesem Endpunkt mit PKCE an.
 AUTH_TOKEN_URL_OPEN_SOURCE = "https://auth.tesla.com/oauth2/v3/token"
 
-# Nur, was gebraucht wird: Anmeldung, Refresh-Token und die Ladehistorie samt Rechnungen.
+# Nur, was gebraucht wird: Anmeldung, Refresh-Token und die Ladehistorie samt Rechnungen (mit NEARBY_SITES
+# dazu die Fahrzeugdaten für freie Plätze in der Nähe).
 # Tesla fasst Ladehistorie und Ladebefehle im selben Scope zusammen.
 # Bei Tesla ruft Ladecockpit nur lesende Endpunkte auf (siehe tesla.py) – es gibt keinen Code für Tesla-Befehle.
 # Die Ausnahmen vom Nur-Lesen laufen über Home Assistant und sind standardmäßig aus: carlimit.py, sentry.py.
 SCOPES = "openid offline_access vehicle_charging_cmds"
+# Freie Plätze an Superchargern in der Nähe (nearby.py) brauchen zusätzlich die Fahrzeugdaten; nur lesend.
+SCOPE_NEARBY = "vehicle_device_data"
 
 DEFAULT_LOCALES = {"de": "de-DE", "en": "en-US"}
 
@@ -69,6 +72,7 @@ ADDON_OPTION_MAP = {
     "year_notify": "YEAR_NOTIFY",
     "budget_month": "BUDGET_MONTH",
     "budget_notify": "BUDGET_NOTIFY",
+    "nearby_sites": "NEARBY_SITES",
     "car_offline_alert_hours": "CAR_OFFLINE_ALERT_H",
     "charge_refresh_seconds": "CHARGE_REFRESH_SECONDS",
     "multipass_min_price": "MULTIPASS_MIN_PRICE",
@@ -274,6 +278,8 @@ class Settings:
     # Monatsbudget für Ladekosten (budget.py); 0 = aus, in der App einstellbar
     budget_month: float = 0.0
     budget_notify: bool = True
+    # Freie Plätze an Superchargern in der Nähe, unterwegs von Tesla (nearby.py)
+    nearby_sites: bool = True
     # MultiPass price rule (EUR/kWh; 0 = off), see networks.classify
     multipass_min_price: float = 0.50
     # Betreiber deutscher MultiPass-Stationen im Register der Bundesnetzagentur nachschlagen
@@ -489,6 +495,7 @@ def load() -> Settings:
         year_notify=_bool("YEAR_NOTIFY", True),
         budget_month=max(0.0, _float("BUDGET_MONTH", 0.0) or 0.0),
         budget_notify=_bool("BUDGET_NOTIFY", True),
+        nearby_sites=_bool("NEARBY_SITES", True),
         multipass_min_price=max(0.0, _float("MULTIPASS_MIN_PRICE", 0.50) or 0.0),
         operator_lookup=_bool("OPERATOR_LOOKUP", True),
         map_lookup=_bool("MAP_LOOKUP", True),

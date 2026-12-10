@@ -292,6 +292,20 @@ class CockpitClient {
     return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
   }
 
+  /// Freie Plätze an den Superchargern rund ums Auto abfragen; liefert ok, asleep, scope, wait, off oder failed.
+  Future<String> refreshNearby() async {
+    final uri = await _endpoint('/api/nearby/refresh');
+    final response = await _http.post(uri, headers: await _headers()).timeout(Duration(seconds: 30));
+    if (response.statusCode == 401) {
+      throw CockpitException(tr('Anmeldung fehlgeschlagen. Bitte App-Passwort prüfen.'));
+    }
+    if (response.statusCode != 200) {
+      throw CockpitException(trf('Abfrage fehlgeschlagen (HTTP {0}).', [response.statusCode]));
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
+    return decoded is Map ? (decoded['result']?.toString() ?? 'failed') : 'failed';
+  }
+
   /// Monatsbudget für Ladekosten speichern; `null` schaltet es ab.
   Future<void> saveBudget(double? amount) async {
     final uri = await _endpoint('/api/budget');

@@ -1,6 +1,20 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'Freie Plätze aktualisieren':
+      'Refresh free stalls',
+  'Freie Plätze aktualisiert':
+      'Free stalls updated',
+  'Das Auto schläft. Ladecockpit weckt es nicht.':
+      'The car is asleep. Ladecockpit does not wake it.',
+  'Bitte neu bei Tesla anmelden und die Fahrzeugdaten erlauben.':
+      'Please sign in to Tesla again and allow vehicle data.',
+  'Gerade erst abgefragt – in einer Minute wieder.':
+      'Just checked – try again in a minute.',
+  'Tesla hat nicht geantwortet.':
+      'Tesla did not answer.',
+  'Abfrage fehlgeschlagen (HTTP {0}).':
+      'Could not check (HTTP {0}).',
   'Monatsbudget festlegen':
       'Set a monthly budget',
   '{0} € über dem Budget':
