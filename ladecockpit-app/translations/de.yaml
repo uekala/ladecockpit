@@ -152,6 +152,12 @@ configuration:
   year_notify:
     name: Jahresrückblick am 31. Dezember
     description: Am 31. Dezember ab 18 Uhr einmal eine Benachrichtigung in Home Assistant mit deinem Tesla-Jahr und das Event ladecockpit_notice (kind year).
+  budget_month:
+    name: Monatsbudget für Ladekosten
+    description: Wie viel Laden im Monat kosten darf (Rechnungen und Laden zu Hause). Einfacher in der App einzustellen, dort gespeichert geht es vor. 0 oder leer schaltet ab.
+  budget_notify:
+    name: Melden, wenn das Budget knapp wird
+    description: Je Monat höchstens eine Benachrichtigung, wenn die Hochrechnung über dem Budget liegt, und eine, wenn es überschritten ist, mit dem Event ladecockpit_notice (kind budget).
   charge_refresh_seconds:
     name: Beim Schnellladen abfragen alle (Sekunden)
     description: Die Tesla-Integration fragt das Auto nur alle 10 Minuten ab, daher kam das Ladeende spät an. Beim Schnellladen (ab 25 kW) bittet Ladecockpit Home Assistant so oft um eine Abfrage, höchstens 2 Stunden je Ladung. Jede Abfrage kostet bei Tesla etwa 0,002 $ (eine halbe Stunde am Supercharger bei 120 s etwa 0,03 $). 0 schaltet ab.

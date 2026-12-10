@@ -67,6 +67,8 @@ ADDON_OPTION_MAP = {
     "calendar_days": "CALENDAR_DAYS",
     "calendar_notify": "CALENDAR_NOTIFY",
     "year_notify": "YEAR_NOTIFY",
+    "budget_month": "BUDGET_MONTH",
+    "budget_notify": "BUDGET_NOTIFY",
     "car_offline_alert_hours": "CAR_OFFLINE_ALERT_H",
     "charge_refresh_seconds": "CHARGE_REFRESH_SECONDS",
     "multipass_min_price": "MULTIPASS_MIN_PRICE",
@@ -269,6 +271,9 @@ class Settings:
     calendar_notify: bool = True
     # Am 31. Dezember der Jahresrückblick als Benachrichtigung (yearreview.py)
     year_notify: bool = True
+    # Monatsbudget für Ladekosten (budget.py); 0 = aus, in der App einstellbar
+    budget_month: float = 0.0
+    budget_notify: bool = True
     # MultiPass price rule (EUR/kWh; 0 = off), see networks.classify
     multipass_min_price: float = 0.50
     # Betreiber deutscher MultiPass-Stationen im Register der Bundesnetzagentur nachschlagen
@@ -482,6 +487,8 @@ def load() -> Settings:
         calendar_days=min(14, max(1, _int("CALENDAR_DAYS", 7))),
         calendar_notify=_bool("CALENDAR_NOTIFY", True),
         year_notify=_bool("YEAR_NOTIFY", True),
+        budget_month=max(0.0, _float("BUDGET_MONTH", 0.0) or 0.0),
+        budget_notify=_bool("BUDGET_NOTIFY", True),
         multipass_min_price=max(0.0, _float("MULTIPASS_MIN_PRICE", 0.50) or 0.0),
         operator_lookup=_bool("OPERATOR_LOOKUP", True),
         map_lookup=_bool("MAP_LOOKUP", True),
