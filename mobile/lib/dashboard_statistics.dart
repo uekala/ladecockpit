@@ -12,7 +12,8 @@ extension _DashboardStatistics on _DashboardPageState {
     final driving = _map(data['driving']);
     final unplug = _map(_map(data['unplug'])?['profile']) == null ? null : _map(data['unplug']);
     final preheat = _map(data['preheat']);
-    final available = [health, climate, seasons, standby, records, driving, unplug, preheat]
+    final year = _map(data['year_review']);
+    final available = [health, climate, seasons, standby, records, driving, unplug, preheat, year]
         .where((value) => value != null).length;
 
     return Column(
@@ -31,6 +32,7 @@ extension _DashboardStatistics on _DashboardPageState {
             message: tr('Sobald genügend Fahrzeug-, Lade- und Fahrdaten vorliegen, erscheinen die Auswertungen hier.'),
             color: AppTheme.textSecondary,
           ),
+        if (year != null) _yearStats(year),
         if (health != null) _batteryHealthStats(health),
         if (climate != null) _temperatureStats(climate, data['insights']),
         if (_map(data['drift']) != null) _driftStats(_map(data['drift'])!),
@@ -264,6 +266,44 @@ extension _DashboardStatistics on _DashboardPageState {
   }
 
   /// Mehrverbrauch, den die Außentemperatur nicht erklärt (letzte Wochen gegen eigene Tage mit gleicher Temperatur).
+  // Dein Tesla-Jahr: Rückblick auf das Kalenderjahr (yearreview.py).
+  Widget _yearStats(Map<String, dynamic> y) {
+    final unit = _statisticsUnit();
+    String money(dynamic v, [int digits = 2]) => v is num ? '${_statNumber(v, digits)} €' : '–';
+    String day(dynamic iso) {
+      final d = DateTime.tryParse(iso?.toString() ?? '');
+      return d == null ? '' : '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.';
+    }
+    final fav = _map(y['favorite']);
+    final fastest = _map(y['fastest']);
+    final cheapest = _map(y['cheapest']);
+    final longest = _map(y['longest_day']);
+    final change = y['per_100_change'];
+    return _statisticsCard(trf('Dein Tesla-Jahr {0}', [y['year']]), Icons.celebration_outlined, [
+      _statisticsMetric(tr('Gefahren'), y['distance'] is num ? '${_statNumber(y['distance'], 0)} $unit' : '–'),
+      _statisticsMetric(tr('Ladungen'), _statNumber(y['sessions'], 0),
+        detail: trf('{0} verschiedene Ladeorte', [y['sites']])),
+      _statisticsMetric(tr('Ladekosten'), money(y['cost']),
+        detail: y['per_100'] is num
+            ? '${money(y['per_100'])} / 100 $unit${change is num ? ' · ${trf('{0} % zum Vorjahr', ['${change > 0 ? '+' : ''}$change'])}' : ''}'
+            : null),
+      if (y['saved'] is num && (y['saved'] as num) > 0)
+        _statisticsMetric(tr('Günstiger als Verbrenner'), money(y['saved']), highlight: true,
+          detail: y['litres'] is num ? trf('{0} l Sprit nicht verbrannt', [y['litres']]) : null),
+      if (fav != null)
+        _statisticsMetric(tr('Lieblings-Lader'), fav['site']?.toString() ?? '–',
+          detail: trf('{0}-mal', [fav['sessions']])),
+      if (longest != null)
+        _statisticsMetric(tr('Längster Tag'), '${_statNumber(longest['km'], 0)} $unit', detail: day(longest['date'])),
+      if (fastest != null)
+        _statisticsMetric(tr('Schnellste Ladung'), '${_statNumber(fastest['kw'], 0)} kW',
+          detail: '${fastest['site'] ?? ''} · ${day(fastest['date'])}'),
+      if (cheapest != null)
+        _statisticsMetric(tr('Günstigste Ladung'), '${money(cheapest['price'], 3)}/kWh',
+          detail: '${cheapest['site'] ?? ''} · ${day(cheapest['date'])}'),
+    ], subtitle: y['complete'] == true ? tr('Dein Jahresrückblick.') : tr('Das laufende Jahr bis heute.'));
+  }
+
   // Ladeplan aus dem Kalender: Termine mit Strecke und Akku (calendarplan.py).
   Widget _calendarTrips(Map<String, dynamic> calendar) {
     final trips = calendar['trips'] is List ? (calendar['trips'] as List).whereType<Map>().take(3).toList() : <Map>[];

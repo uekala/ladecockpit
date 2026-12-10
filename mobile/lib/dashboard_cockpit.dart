@@ -550,6 +550,7 @@ extension _DashboardCockpit on _DashboardPageState {
           'drift' => Icons.trending_up_rounded,
           'tomorrow' => Icons.event_outlined,
           'calendar' => Icons.event_available_outlined,
+          'year' => Icons.celebration_outlined,
           _ => Icons.bolt,
         };
     Widget? actionOf(Map<String, dynamic> tip) {
@@ -603,6 +604,12 @@ extension _DashboardCockpit on _DashboardPageState {
         return TextButton(
           onPressed: () => _update(() => _selectedTab = 3),
           child: Text(tr('Zum Vorheizen')),
+        );
+      }
+      if (go == 'year' && _data?['year_review'] is Map) {
+        return TextButton(
+          onPressed: () => _update(() => _selectedTab = 3),
+          child: Text(tr('Zu deinem Tesla-Jahr')),
         );
       }
       if (go == 'unplug' && _data?['unplug'] is Map) {

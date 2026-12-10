@@ -8,7 +8,7 @@ Handy-App ausblenden; ausgeblendet verschwinden sie ganz aus der Ansicht, auch i
 - ``auto`` – *Auto & Automatik*: Ladefenster, Reise-Knopf, Wächter-Modus je Ort, Akku-Verlust im Stand,
   Wann abstecken, Vorheizen, Mehrverbrauch, Reicht es bis morgen und der Ladeplan aus dem Kalender.
 - ``stats`` – *Statistiken*: Akku-Gesundheit, Verbrauch nach Außentemperatur, Jahreszeiten, Rekorde,
-  Fahrverhalten und Jahresvergleich.
+  Fahrverhalten, Jahresvergleich und Dein Tesla-Jahr.
 
 Immer da bleiben das Auto mit dem Akku, *Nächster Ladestopp*, die Ladungen, die Exporte mit der Sicherung
 und die Einrichtung. Ausblenden ändert nur die Ansicht: Automatiken (Ladelimit im Auto, Reise, Wächter)
@@ -27,7 +27,7 @@ AREAS = ("costs", "auto", "stats")
 # Felder im Dashboard-JSON, die nur zu einem Bereich gehören; ausgeblendet fehlen sie.
 FIELDS = {
     "auto": ("unplug", "preheat", "drift", "tomorrow", "calendar", "standby", "sentry_auto"),
-    "stats": ("battery_health", "climate", "seasons", "records", "driving", "yoy"),
+    "stats": ("battery_health", "climate", "seasons", "records", "driving", "yoy", "year_review", "year_review_text"),
 }
 # Welche Tipps (insights[].kind) zu welchem Bereich gehören. Tipps ohne Eintrag bleiben immer
 # (Auto nicht erreichbar, Navigation, Reifendruck, langsame Ladung).
@@ -35,7 +35,7 @@ TIPS = {
     "costs": ("slot", "tariff", "site", "price", "network", "credit", "idle", "reference", "fuel"),
     "auto": ("unplug", "unplug_live", "preheat", "drift", "tomorrow", "calendar", "standby", "trip",
              "limit_season"),
-    "stats": ("climate", "season", "record"),
+    "stats": ("climate", "season", "record", "year"),
 }
 
 
