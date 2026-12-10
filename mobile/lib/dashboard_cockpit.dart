@@ -1145,28 +1145,34 @@ extension _DashboardCockpit on _DashboardPageState {
     ];
     if (stats.isEmpty) return SizedBox.shrink();
     final budget = _map(_data?['budget']);
+    // Das Budget steht unter dem Monat, nicht in ihm: Der Monat selbst bleibt auf dem ersten Bildschirm.
     return Column(
-      key: ValueKey('hero-month'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(height: 13),
-        Container(height: 1, color: AppTheme.border),
-        SizedBox(height: 11),
-        Row(
+        Column(
+          key: ValueKey('hero-month'),
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final (label, value) in stats)
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-                    SizedBox(height: 2),
-                    Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-                  ],
-                ),
-              ),
+            SizedBox(height: 13),
+            Container(height: 1, color: AppTheme.border),
+            SizedBox(height: 11),
+            Row(
+              children: [
+                for (final (label, value) in stats)
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+                        SizedBox(height: 2),
+                        Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
         if (_areaOn('costs') && _data?['month'] is Map) _budgetRow(budget),
