@@ -149,6 +149,9 @@ configuration:
   calendar_notify:
     name: Vor Terminen melden, wenn der Akku nicht reicht
     description: Etwa anderthalb Tage vor einem Termin, für den der Akku nicht reicht, gibt es einmal eine Benachrichtigung in Home Assistant und das Event ladecockpit_notice (kind calendar).
+  year_notify:
+    name: Jahresrückblick am 31. Dezember
+    description: Am 31. Dezember ab 18 Uhr einmal eine Benachrichtigung in Home Assistant mit deinem Tesla-Jahr und das Event ladecockpit_notice (kind year).
   charge_refresh_seconds:
     name: Beim Schnellladen abfragen alle (Sekunden)
     description: Die Tesla-Integration fragt das Auto nur alle 10 Minuten ab, daher kam das Ladeende spät an. Beim Schnellladen (ab 25 kW) bittet Ladecockpit Home Assistant so oft um eine Abfrage, höchstens 2 Stunden je Ladung. Jede Abfrage kostet bei Tesla etwa 0,002 $ (eine halbe Stunde am Supercharger bei 120 s etwa 0,03 $). 0 schaltet ab.

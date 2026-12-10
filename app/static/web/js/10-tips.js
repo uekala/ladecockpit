@@ -1,12 +1,12 @@
   // --- Tipps als Karten, jede mit einem Weg zu dem Bereich, um den es geht --------------------
-  const tipTargets = { radar: "#radar-panel", sessions: "#sessions-panel", month: "#h-month", climate: "#h-climate", season: "#h-season", standby: "#h-standby", records: "#h-records", unplug: "#h-unplug", preheat: "#h-preheat" };
+  const tipTargets = { radar: "#radar-panel", sessions: "#sessions-panel", month: "#h-month", climate: "#h-climate", season: "#h-season", standby: "#h-standby", records: "#h-records", unplug: "#h-unplug", preheat: "#h-preheat", year: "#h-year" };
   function tipButton(i, d) {
     const a = i.action || {};
     if (a.go === "radar" && a.site && (d.site_radar || []).some((r) => r.site_name === a.site)) {
       const r = d.site_radar.find((x) => x.site_name === a.site);
       return `<button type="button" data-go="radar" data-site="${esc(a.site)}">${esc(T("goSite", { site: r.site }))} →</button>`;
     }
-    const label = { radar: "goRadar", sessions: "goSessions", month: "goMonth", climate: "goClimate", season: "goSeason", standby: "goStandby", records: "goRecords", unplug: "goUnplug", preheat: "goPreheat" }[a.go];
+    const label = { radar: "goRadar", sessions: "goSessions", month: "goMonth", climate: "goClimate", season: "goSeason", standby: "goStandby", records: "goRecords", unplug: "goUnplug", preheat: "goPreheat", year: "goYear" }[a.go];
     if (!label || (a.go === "climate" && !d.climate) || (a.go === "season" && !d.seasons) || (a.go === "month" && !areaOn("costs"))) return "";
     return `<button type="button" data-go="${esc(a.go)}">${T(label)} →</button>`;
   }
