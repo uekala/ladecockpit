@@ -62,9 +62,11 @@ def _group(items: list[dict]) -> dict | None:
         return None
     paces = [i["pace"] for i in items if i["pace"] is not None]
     temps = [i["temp"] for i in items if i["temp"] is not None]
+    # Kurze Ladungen (unter 3 Minuten, z. B. ein kurzer Stopp an einer Fremdsäule) haben keine Leistung.
+    kws = [i["kw"] for i in items if i["kw"] is not None]
     return {"sessions": len(items),
             "min_per_10": round(median(paces), 1) if paces else None,
-            "avg_kw": round(median(i["kw"] for i in items)),
+            "avg_kw": round(median(kws)) if kws else None,
             "temp": round(median(temps)) if temps else None}
 
 
