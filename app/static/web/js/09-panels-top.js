@@ -139,7 +139,39 @@
       ${f.plan && areaOn("costs") ? `<div class="tip">${ico.bolt}<span>${esc(f.plan.text)}</span></div>`
         : slotTip ? `<div class="tip">${ico.clock}<span>${esc(slotTip.text)}</span></div>` : ""}
       ${calendarTrips(d.calendar)}
+      ${nearbyBlock(d.nearby)}
     </section>`;
+  }
+
+  // Freie Plätze an den Superchargern rund ums Auto (nearby.py): unterwegs automatisch, sonst auf Knopfdruck
+  function nearbyBlock(n) {
+    if (!n) return "";
+    const head = `<span class="eyebrow" id="h-nearby">${T("nearbyTitle")}</span>`;
+    if (n.error === "scope") return `<div class="nearby">${head}<p class="sub">${esc(T("nearbyScope"))}</p></div>`;
+    const btn = offline() ? "" : `<button type="button" class="link-btn" data-nearby-refresh>${T(n.sites?.length ? "nearbyRefresh" : "nearbyAsk")}</button>`;
+    if (!n.sites?.length && offline()) return "";
+    if (!n.sites?.length) return `<div class="nearby">${head}<p class="sub">${esc(T("nearbyNone"))} ${btn}</p></div>`;
+    const rows = n.sites.slice(0, 5).map((x) => {
+      const cls = x.closed || x.free === 0 ? "warn" : x.free != null && x.free < 3 ? "info" : "good";
+      const chip = x.closed ? T("nearbyClosed") : x.free == null ? "–" : T("nearbyFree", { f: x.free, t: x.total ?? "?" });
+      return `<li><b>${esc(x.name)}</b><span class="sub">${x.km == null ? "" : num(x.km, 0) + " km"}</span><span class="chip ${cls}">${esc(chip)}</span></li>`;
+    }).join("");
+    return `<div class="nearby">${head}<ul>${rows}</ul><p class="sub">${esc(T("nearbyAsOf", { t: tShort(n.as_of) }))} ${btn}</p></div>`;
+  }
+
+  async function refreshNearby(btn) {
+    btn.disabled = true;
+    try {
+      const r = await fetch("api/nearby/refresh", { method: "POST" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      if (j.result !== "ok") toast(T("nearby_" + j.result) || j.result, j.result !== "wait");
+      await load();
+      render();
+    } catch (err) {
+      toast(T("nearbyFailed", { e: err.message }), true);
+      btn.disabled = false;
+    }
   }
 
   // Ladeplan aus dem Kalender: die nächsten Termine mit Strecke und Akku (calendarplan.py)
