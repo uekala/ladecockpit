@@ -22,6 +22,8 @@ extension _DashboardSettings on _DashboardPageState {
     final showLockSwitch = await _lock.supported;
     final lockBefore = showLockSwitch && await _lock.enabled;
     var appLock = lockBefore;
+    final lookBefore = AppTheme.look.value;
+    var look = lookBefore;
     if (!mounted) {
       urlController.dispose();
       secondUrlController.dispose();
@@ -158,6 +160,33 @@ extension _DashboardSettings on _DashboardPageState {
                       style: TextStyle(fontSize: 12, height: 1.35),
                     ),
                   ),
+                SizedBox(height: 16),
+                Text(tr('DESIGN'),
+                  style: TextStyle(
+                    color: AppTheme.accentGreen,
+                    fontSize: 12,
+                    letterSpacing: 1.1,
+                    fontWeight: FontWeight.w800,
+                  )),
+                SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    key: ValueKey('look-pick'),
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: lookClassic, label: Text(tr('Klassisch'))),
+                      ButtonSegment(value: lookDynamic, label: Text(tr('Dynamisch'))),
+                    ],
+                    selected: {look},
+                    onSelectionChanged: (value) => setDialogState(() => look = value.first),
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  tr('Gilt wie in der Web-App für alle Geräte mit diesem Server. Klassisch folgt hell und dunkel des Handys.'),
+                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.35),
+                ),
                 SizedBox(height: 10),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -214,12 +243,33 @@ extension _DashboardSettings on _DashboardPageState {
           await _cache.clear();
           if (mounted) _update(() => _data = null);
         }
+        if (look != lookBefore && await _saveLook(look)) {
+          // Die Seite wird mit dem neuen Design neu aufgebaut und lädt dabei selbst.
+          _showLook(look);
+          return;
+        }
         await _load();
       }
     } finally {
       urlController.dispose();
       secondUrlController.dispose();
       passwordController.dispose();
+    }
+  }
+
+  /// Speichert das Design auf dem Server (im Modus „Nur Handy“ nur auf dem Handy). False, wenn es nicht ging.
+  Future<bool> _saveLook(String look) async {
+    if (_client is PhoneCockpitClient) return true;
+    try {
+      await _client.saveLook(look);
+      return true;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(connectionErrorMessage(e)),
+        ));
+      }
+      return false;
     }
   }
 

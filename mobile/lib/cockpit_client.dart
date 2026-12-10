@@ -256,6 +256,21 @@ class CockpitClient {
     }
   }
 
+  /// Speichert das Design (classic oder dynamic) auf dem Server, für Web-App und Handy.
+  Future<void> saveLook(String look) async {
+    final uri = await _endpoint('/api/look');
+    final response = await _http.put(uri,
+        headers: {...await _headers(json: true), 'Content-Type': 'application/json'},
+        body: jsonEncode({'look': look}))
+        .timeout(Duration(seconds: 30));
+    if (response.statusCode == 401) {
+      throw CockpitException(tr('Anmeldung fehlgeschlagen. Bitte App-Passwort prüfen.'));
+    }
+    if (response.statusCode != 200) {
+      throw CockpitException(trf('Design konnte nicht gespeichert werden (HTTP {0}).', [response.statusCode]));
+    }
+  }
+
   /// Speichert das Ladefenster (Untergrenze, Ladelimit, optional andere Werte im Winter) auf dem Server.
   /// Die Antwort sagt unter `car`, ob das Ladelimit auch im Auto gesetzt wurde (set, failed, unchanged, off).
   Future<Map<String, dynamic>> saveChargeWindow(Map<String, dynamic> window) async {

@@ -21,6 +21,7 @@ import 'l10n.dart';
 import 'phone_client.dart';
 import 'tesla_direct_page.dart';
 import 'theme/app_theme.dart';
+import 'theme/look_store.dart';
 import 'update_check.dart';
 
 part 'dashboard_common.dart';
@@ -31,9 +32,13 @@ part 'dashboard_analysis.dart';
 part 'dashboard_statistics.dart';
 part 'dashboard_exports.dart';
 
-void main() {
+Future<void> main() async {
   // Bis der Server geantwortet hat, spricht die App die Sprache des Handys.
   appLanguage = languageFrom(Platform.localeName) ?? 'en';
+  WidgetsFlutterBinding.ensureInitialized();
+  // Das zuletzt gewählte Design gleich beim Start, damit nicht kurz das andere aufblitzt.
+  final look = await LookStore().read();
+  if (look != null) AppTheme.look.value = look;
   runApp(const LadecockpitApp());
 }
 
@@ -54,24 +59,28 @@ class LadecockpitApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: tr('Ladecockpit'),
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      builder: (context, child) {
-        // Die Bildschirme lesen ihre Farben aus AppTheme. Wechselt das System
-        // zwischen hell und dunkel, werden sie mit den neuen Farben neu aufgebaut.
-        final brightness = Theme.of(context).brightness;
-        AppTheme.use(brightness);
-        return AppLockGate(
-          child: KeyedSubtree(
-            key: ValueKey(brightness),
-            child: child ?? SizedBox.shrink(),
-          ),
-        );
-      },
-      home: DashboardPage(),
+    // Klassisch oder dynamisch, wie in der Web-App; gewählt in den Einstellungen.
+    return ValueListenableBuilder<String>(
+      valueListenable: AppTheme.look,
+      builder: (context, look, _) => MaterialApp(
+        title: tr('Ladecockpit'),
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.themeFor(look, Brightness.light),
+        darkTheme: AppTheme.themeFor(look, Brightness.dark),
+        builder: (context, child) {
+          // Die Bildschirme lesen ihre Farben aus AppTheme. Wechselt das System zwischen hell und
+          // dunkel oder das Design, werden sie mit den neuen Farben neu aufgebaut.
+          final brightness = Theme.of(context).brightness;
+          AppTheme.use(brightness);
+          return AppLockGate(
+            child: KeyedSubtree(
+              key: ValueKey('$look-$brightness'),
+              child: child ?? SizedBox.shrink(),
+            ),
+          );
+        },
+        home: DashboardPage(),
+      ),
     );
   }
 }
@@ -229,6 +238,9 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       }
       unawaited(_cache.write(data, now));
       unawaited(HomeWidgetBridge.update(data, now));
+      // Das Design ist eine Einstellung des Servers, damit Web-App und Handy gleich aussehen.
+      // Im Modus „Nur Handy“ gilt die Wahl auf dem Handy.
+      if (client is! PhoneCockpitClient && data.containsKey('look')) _showLook(data['look']);
     } catch (e) {
       // Noch nichts auf dem Bildschirm: die letzten Zahlen zeigen, die das Handy behalten hat.
       final cached = _data == null ? await _cache.read() : null;
@@ -249,6 +261,14 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       if (mounted && !silent) setState(() => _loading = false);
       _scheduleRefresh();
     }
+  }
+
+  /// Wechselt das Design. Die Bildschirme werden dafür mit den neuen Farben neu aufgebaut.
+  void _showLook(Object? look) {
+    final next = normalizeLook(look);
+    if (next == AppTheme.look.value) return;
+    AppTheme.look.value = next;
+    unawaited(LookStore().write(next));
   }
 
   /// setState für die Teile in den anderen Dateien (setState ist nur in der Klasse selbst erlaubt).
