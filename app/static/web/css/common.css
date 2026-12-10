@@ -160,3 +160,8 @@ section.folded > :not(.fold-head) { display: none !important; }
 .cal-trips ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
 .cal-trips li { display: grid; gap: 2px; }
 .cal-trips li .chip { justify-self: start; }
+.win-dialog .area-list { display: grid; gap: 10px; margin: 10px 0; }
+.win-dialog .win-check.area-check { align-items: flex-start; }
+.win-dialog .area-check input { margin-top: 3px; }
+.win-dialog .area-check > span { display: grid; gap: 2px; }
+.win-dialog .area-check .sub { margin: 0; font-size: .85rem; }

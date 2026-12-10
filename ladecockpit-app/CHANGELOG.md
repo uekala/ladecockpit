@@ -1,3 +1,7 @@
+## 0.54.0 – 2026-12-10
+
+- Bereiche ein- und ausblenden: *Kosten & Rechnungen*, *Auto & Automatik* und *Statistiken* lassen sich in der Web-App und in der Handy-App ausblenden, damit die App nicht überladen wirkt. Die Wahl gilt für alle Geräte; Automatiken und Benachrichtigungen laufen weiter.
+
 ## 0.53.0 – 2026-12-09
 
 - Ladeplan aus dem Kalender: Für Termine mit Ort in deinen Kalendern von Home Assistant sagt Ladecockpit, ob der Akku reicht und auf wie viel Prozent du vorher laden solltest, mit Benachrichtigung etwa anderthalb Tage vorher. Neue Optionen *Kalender für den Ladeplan*, *Termine so viele Tage voraus* und *Vor Terminen melden, wenn der Akku nicht reicht*. Der Ort geht dafür an OpenStreetMap.

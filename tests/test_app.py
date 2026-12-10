@@ -105,6 +105,27 @@ def test_charge_window_is_saved_and_reset():
         assert client.get("/api/dashboard").json()["status"]["window"] == before
 
 
+def test_areas_hide_parts_of_the_dashboard():
+    with TestClient(app) as client:
+        full = client.get("/api/dashboard").json()
+        assert full["areas"] == {"costs": True, "auto": True, "stats": True}
+        assert client.get("/api/areas").json() == full["areas"]
+        assert client.put("/api/areas", json={"neon": False}).status_code == 400
+        assert client.put("/api/areas", json={"auto": "no"}).status_code == 400
+        saved = client.put("/api/areas", json={"costs": False, "stats": False}).json()
+        assert saved == {"costs": False, "auto": True, "stats": False}
+        d = client.get("/api/dashboard").json()
+        assert d["areas"] == saved
+        assert all(k not in d for k in ("battery_health", "climate", "seasons", "records", "driving", "yoy"))
+        assert not {i["kind"] for i in d["insights"]} & {"slot", "price", "site", "fuel", "climate", "season", "record"}
+        assert d["month"] == full["month"]          # Kosten blendet die App aus, die Daten bleiben
+        assert client.put("/api/areas", json={"auto": False}).json() == {"costs": True, "auto": False, "stats": True}
+        d = client.get("/api/dashboard").json()
+        assert "standby" not in d and "unplug" not in d and d["status"].get("trip_available") is not True
+        assert client.put("/api/areas", json={}).json() == full["areas"]
+        assert client.get("/api/dashboard").json().keys() == full.keys()
+
+
 def test_trip_needs_home_assistant():
     with TestClient(app) as client:
         assert client.post("/api/trip").status_code == 409            # Demo: kein Home Assistant

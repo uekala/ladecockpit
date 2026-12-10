@@ -136,7 +136,7 @@
         <div class="fact"><b>${f.dist_day == null ? "–" : num(f.dist_day, 0) + " " + unit()}</b><span>${T("distPerDay")}</span></div>
         <div class="fact"><b>${f.basis_days ? T("days", { n: num(f.basis_days, 0) }) : "–"}</b><span>${T("basis")}</span></div>
       </div>
-      ${f.plan ? `<div class="tip">${ico.bolt}<span>${esc(f.plan.text)}</span></div>`
+      ${f.plan && areaOn("costs") ? `<div class="tip">${ico.bolt}<span>${esc(f.plan.text)}</span></div>`
         : slotTip ? `<div class="tip">${ico.clock}<span>${esc(slotTip.text)}</span></div>` : ""}
       ${calendarTrips(d.calendar)}
     </section>`;

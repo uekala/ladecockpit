@@ -256,6 +256,10 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
 
   @override
   Widget build(BuildContext context) {
+    final costs = _areaOn('costs');
+    final tabs = _visibleTabs();
+    // Ein ausgeblendeter Tab (Bereiche gewählt): zurück ins Cockpit.
+    if (!tabs.contains(_selectedTab)) _selectedTab = 0;
     final month = _map(_data?['month']);
     final last = _map(_data?['last_charge']);
     final forecast = _map(_data?['forecast']);
@@ -325,6 +329,12 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                     )
                   : Icon(Icons.refresh),
             ),
+            if (_data?['areas'] is Map)
+              IconButton(
+                key: ValueKey('areas-edit'),
+                onPressed: _editAreas,
+                tooltip: tr('Bereiche'),
+                icon: Icon(Icons.dashboard_customize_outlined)),
             IconButton(onPressed: _settings, tooltip: tr('Verbindung'),
               icon: Icon(Icons.settings_outlined)),
           ],
@@ -339,7 +349,8 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
             onHorizontalDragEnd: (details) {
               final velocity = details.primaryVelocity ?? 0;
               if (velocity.abs() < 300) return;
-              final next = (_selectedTab + (velocity < 0 ? 1 : -1)).clamp(0, 3);
+              final at = tabs.indexOf(_selectedTab);
+              final next = tabs[(at + (velocity < 0 ? 1 : -1)).clamp(0, tabs.length - 1)];
               if (next != _selectedTab) setState(() => _selectedTab = next);
             },
             child: RefreshIndicator(
@@ -423,53 +434,55 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                 // Der Verbindungsstand steht oben nur, wenn etwas nicht stimmt; sonst unten.
                 if (connectionTrouble) _connectionStatus(),
                 _setupCheck(_map(_data?['setup'])),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(4, 2, 4, 9),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(tr('MONATSÜBERBLICK'),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: AppTheme.accentGreen,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.2)),
-                      SizedBox(height: 3),
-                      Text(tr('Ladeaktivität und Kosten auf einen Blick'),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.textSecondary)),
-                    ],
-                  ),
-                ),
-                if (overviewMetrics.isNotEmpty)
-                  // Große Systemschrift: eine Kachel je Zeile, höher, damit nichts abgeschnitten wird.
-                  Builder(builder: (context) {
-                    final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
-                    final large = scale > 1.3;
-                    return GridView.count(
-                      crossAxisCount: large ? 1 : 2,
-                      shrinkWrap: true,
-                      physics: NeverScrollableScrollPhysics(),
-                      crossAxisSpacing: 9,
-                      mainAxisSpacing: 9,
-                      childAspectRatio: large ? (3.6 / scale).clamp(1.4, 3.6).toDouble() : 1.85,
-                      children: overviewMetrics,
-                    );
-                  })
-                else
-                  Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(14),
-                      child: Text(tr('Für diesen Monat liegen noch keine Kennzahlen vor.'),
-                        style: TextStyle(color: AppTheme.textSecondary)),
+                if (costs) ...[
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(4, 2, 4, 9),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(tr('MONATSÜBERBLICK'),
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: AppTheme.accentGreen,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.2)),
+                        SizedBox(height: 3),
+                        Text(tr('Ladeaktivität und Kosten auf einen Blick'),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppTheme.textSecondary)),
+                      ],
                     ),
                   ),
-                _homeChargingSummary(_map(month?['home'])),
-                _section('Letzter Ladevorgang', last,
-                  keys: ['site', 'network', 'operator', 'start', 'end', 'duration_min',
-                    'kwh', 'price', 'cost', 'idle', 'credit', 'avg_kw'],
-                  summary: _summaryLine([
-                    last?['place'] ?? last?['site'], _shortDateLabel(last?['start']), money(last?['cost']),
-                  ])),
+                  if (overviewMetrics.isNotEmpty)
+                    // Große Systemschrift: eine Kachel je Zeile, höher, damit nichts abgeschnitten wird.
+                    Builder(builder: (context) {
+                      final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
+                      final large = scale > 1.3;
+                      return GridView.count(
+                        crossAxisCount: large ? 1 : 2,
+                        shrinkWrap: true,
+                        physics: NeverScrollableScrollPhysics(),
+                        crossAxisSpacing: 9,
+                        mainAxisSpacing: 9,
+                        childAspectRatio: large ? (3.6 / scale).clamp(1.4, 3.6).toDouble() : 1.85,
+                        children: overviewMetrics,
+                      );
+                    })
+                  else
+                    Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(14),
+                        child: Text(tr('Für diesen Monat liegen noch keine Kennzahlen vor.'),
+                          style: TextStyle(color: AppTheme.textSecondary)),
+                      ),
+                    ),
+                  _homeChargingSummary(_map(month?['home'])),
+                  _section('Letzter Ladevorgang', last,
+                    keys: ['site', 'network', 'operator', 'start', 'end', 'duration_min',
+                      'kwh', 'price', 'cost', 'idle', 'credit', 'avg_kw'],
+                    summary: _summaryLine([
+                      last?['place'] ?? last?['site'], _shortDateLabel(last?['start']), money(last?['cost']),
+                    ])),
+                ],
                 // Langfristige Gesamtsummen und Effizienzwerte gehören in
                 // Auswertung/Statistiken, nicht in das Live-Cockpit.
                 _section('Ladeprognose', forecast,
@@ -499,6 +512,8 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
                     message: tr('Sobald dein Ladecockpit Ladevorgänge erfasst hat, erscheinen sie hier.'),
                     color: AppTheme.textSecondary,
                   ),
+                // Ohne Kosten gibt es keine Auswertung; die Exporte (CSV, Fahrtenbuch, Sicherung) stehen dann hier.
+                if (!costs) _exports(_data?['monthly'], _data?['years']),
               ],
               if (_data != null && _selectedTab == 2) ...[
                 _tabIntro(
@@ -540,29 +555,32 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
           backgroundColor: AppTheme.surface,
           indicatorColor: AppTheme.accentGreen.withValues(alpha: 0.16),
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          selectedIndex: _selectedTab,
-          onDestinationSelected: (index) => setState(() => _selectedTab = index),
+          selectedIndex: tabs.indexOf(_selectedTab),
+          onDestinationSelected: (index) => setState(() => _selectedTab = tabs[index]),
           destinations: [
-            NavigationDestination(
-              icon: Icon(Icons.directions_car_outlined),
-              selectedIcon: Icon(Icons.directions_car),
-              label: tr('Cockpit'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.ev_station_outlined),
-              selectedIcon: Icon(Icons.ev_station),
-              label: tr('Ladevorgänge'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.insights_outlined),
-              selectedIcon: Icon(Icons.insights),
-              label: tr('Auswertung'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.query_stats_outlined),
-              selectedIcon: Icon(Icons.query_stats),
-              label: tr('Statistiken'),
-            ),
+            for (final (tab, destination) in <(int, NavigationDestination)>[
+              (0, NavigationDestination(
+                icon: Icon(Icons.directions_car_outlined),
+                selectedIcon: Icon(Icons.directions_car),
+                label: tr('Cockpit'),
+              )),
+              (1, NavigationDestination(
+                icon: Icon(Icons.ev_station_outlined),
+                selectedIcon: Icon(Icons.ev_station),
+                label: tr('Ladevorgänge'),
+              )),
+              (2, NavigationDestination(
+                icon: Icon(Icons.insights_outlined),
+                selectedIcon: Icon(Icons.insights),
+                label: tr('Auswertung'),
+              )),
+              (3, NavigationDestination(
+                icon: Icon(Icons.query_stats_outlined),
+                selectedIcon: Icon(Icons.query_stats),
+                label: tr('Statistiken'),
+              )),
+            ])
+              if (tabs.contains(tab)) destination,
           ],
         ),
       ),

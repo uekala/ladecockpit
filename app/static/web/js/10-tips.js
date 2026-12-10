@@ -7,7 +7,7 @@
       return `<button type="button" data-go="radar" data-site="${esc(a.site)}">${esc(T("goSite", { site: r.site }))} →</button>`;
     }
     const label = { radar: "goRadar", sessions: "goSessions", month: "goMonth", climate: "goClimate", season: "goSeason", standby: "goStandby", records: "goRecords", unplug: "goUnplug", preheat: "goPreheat" }[a.go];
-    if (!label || (a.go === "climate" && !d.climate) || (a.go === "season" && !d.seasons)) return "";
+    if (!label || (a.go === "climate" && !d.climate) || (a.go === "season" && !d.seasons) || (a.go === "month" && !areaOn("costs"))) return "";
     return `<button type="button" data-go="${esc(a.go)}">${T(label)} →</button>`;
   }
   function tipsPanel(d) {

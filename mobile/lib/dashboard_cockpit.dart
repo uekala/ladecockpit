@@ -611,7 +611,7 @@ extension _DashboardCockpit on _DashboardPageState {
           child: Text(tr('Zu Wann abstecken')),
         );
       }
-      if (go == 'month') {
+      if (go == 'month' && _areaOn('costs')) {
         return TextButton(
           onPressed: () => _update(() => _selectedTab = 0),
           child: Text(tr('Zum Monatsüberblick')),
@@ -751,7 +751,8 @@ extension _DashboardCockpit on _DashboardPageState {
     final finish = data['finish'];
     final target = data['target'] is num ? (data['target'] as num).round() : null;
     final season = data['season']?.toString();
-    final window = _map(data['window']);
+    // Ladefenster ändern gehört zum Bereich „Auto & Automatik“; ausgeblendet bleibt nur die Anzeige.
+    final window = _areaOn('auto') ? _map(data['window']) : null;
     final trip = _map(data['trip']);
     final seasonTarget = data['season_target'] is num ? (data['season_target'] as num).round() : null;
     final socSource = data['soc_source']?.toString();
@@ -1075,7 +1076,7 @@ extension _DashboardCockpit on _DashboardPageState {
                 ],
               ),
             ],
-            if (trip != null || data['trip_available'] == true) ...[
+            if (_areaOn('auto') && (trip != null || data['trip_available'] == true)) ...[
               SizedBox(height: 11),
               _tripRow(trip),
             ],
