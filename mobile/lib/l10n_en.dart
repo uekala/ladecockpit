@@ -1,6 +1,34 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'Dein Tesla-Jahr {0}':
+      'Your Tesla year {0}',
+  'Gefahren':
+      'Driven',
+  '{0} verschiedene Ladeorte':
+      '{0} different chargers',
+  '{0} % zum Vorjahr':
+      '{0} % vs. last year',
+  'Günstiger als Verbrenner':
+      'Less than a combustion car',
+  '{0} l Sprit nicht verbrannt':
+      '{0} l of fuel not burned',
+  'Lieblings-Lader':
+      'Favourite charger',
+  '{0}-mal':
+      '{0} times',
+  'Längster Tag':
+      'Longest day',
+  'Schnellste Ladung':
+      'Fastest charge',
+  'Günstigste Ladung':
+      'Cheapest charge',
+  'Dein Jahresrückblick.':
+      'Your year in review.',
+  'Das laufende Jahr bis heute.':
+      'The current year so far.',
+  'Zu deinem Tesla-Jahr':
+      'To your Tesla year',
   'Bereiche':
       'Sections',
   'Bereiche der App':

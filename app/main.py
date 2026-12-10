@@ -64,6 +64,7 @@ from .tesla import TeslaClient, TeslaError
 from .tomorrow import Forecast, TomorrowNotifier
 from .unplug import UnplugNotifier
 from .watcher import Watcher, car_stale_alert, car_stale_since
+from .yearreview import YearNotifier
 
 networks.configure(settings.multipass_min_price, settings.site_operators)
 
@@ -117,6 +118,7 @@ async def lifespan(_app: FastAPI):
             tasks.append(asyncio.create_task(StandbyAlerter(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(TomorrowNotifier(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(CalendarNotifier(settings, db, ha, dashboard).run_forever()))
+            tasks.append(asyncio.create_task(YearNotifier(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(UnplugNotifier(settings, db, ha, dashboard, _charging_now).run_forever()))
     log.info("Ladecockpit %s started (%s, language %s)", __version__,
              "demo mode" if settings.demo else "live", settings.lang)

@@ -165,3 +165,4 @@ section.folded > :not(.fold-head) { display: none !important; }
 .win-dialog .area-check input { margin-top: 3px; }
 .win-dialog .area-check > span { display: grid; gap: 2px; }
 .win-dialog .area-check .sub { margin: 0; font-size: .85rem; }
+.year-panel .facts { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }

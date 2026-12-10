@@ -272,6 +272,40 @@
     </section>`;
   }
 
+  // Dein Tesla-Jahr: Rückblick auf das Kalenderjahr (yearreview.py)
+  function yearPanel(d) {
+    const y = d.year_review;
+    if (!y) return "";
+    const day = (iso) => fmtDate(iso + "T12:00:00Z", { day: "2-digit", month: "2-digit" });
+    const monthName = (k) => fmtDate(k + "-15T12:00:00Z", { month: "long" });
+    const wd = new Intl.DateTimeFormat(locale(), { weekday: "long" }).format(new Date(Date.UTC(2024, 0, 1 + y.weekday, 12)));
+    const big = [
+      [y.distance == null ? "–" : num(y.distance, 0) + " " + unit(), T("yrDistance")],
+      [num(y.sessions, 0), T("yrSessions")],
+      [money(y.cost), T("yrCost")],
+      [y.saved == null ? "–" : money(y.saved), T("yrSaved")],
+    ];
+    const rows = [
+      y.favorite && [T("yrFavorite"), esc(y.favorite.site), T("yrTimes", { n: y.favorite.sessions })],
+      y.litres && [T("yrLitres"), num(y.litres, 0) + " l", ""],
+      y.per_100 != null && [T("yrPer100", { unit: unit() }), money(y.per_100),
+        y.per_100_change == null ? "" : T("yrChange", { pct: (y.per_100_change > 0 ? "+" : "") + num(y.per_100_change, 0) })],
+      y.longest_day && [T("yrLongest"), num(y.longest_day.km, 0) + " " + unit(), day(y.longest_day.date)],
+      y.top_month && [T("yrTopMonth"), esc(monthName(y.top_month.key)), num(y.top_month.km, 0) + " " + unit()],
+      y.fastest && [T("yrFastest"), num(y.fastest.kw, 0) + " kW", esc(y.fastest.site || "") + " · " + day(y.fastest.date)],
+      y.cheapest && [T("yrCheapest"), ppk(y.cheapest.price), esc(y.cheapest.site || "") + " · " + day(y.cheapest.date)],
+      [T("yrSites"), num(y.sites, 0), ""],
+      [T("yrWeekday"), esc(wd), T("yrNight", { pct: num(y.night_pct, 0) })],
+    ].filter(Boolean);
+    return `<section class="panel year-panel" aria-labelledby="h-year">
+      <div><span class="eyebrow">${T(y.complete ? "yrEyebrowDone" : "yrEyebrow")}</span><h2 id="h-year">${T("yrTitle", { year: y.year })}</h2></div>
+      <div class="facts">${big.map(([v, l]) => `<div class="fact"><b>${v}</b><span>${l}</span></div>`).join("")}</div>
+      <div class="scroll"><table><tbody>${rows.map(([l, v, s]) =>
+        `<tr><td>${l}${s ? `<div class="sub">${s}</div>` : ""}</td><td class="n">${v}</td></tr>`).join("")}</tbody></table></div>
+      <p class="sub">${T("yrSub")}</p>
+    </section>`;
+  }
+
   function drivingPanel(d) {
     const g = d.driving;
     if (!g) return "";

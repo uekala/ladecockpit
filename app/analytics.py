@@ -20,6 +20,7 @@ from . import (
     tomorrow,
     unplug,
     vehicle,
+    yearreview,
 )
 from .config import Settings
 from .networks import MULTIPASS, SUPERCHARGER
@@ -848,6 +849,27 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     first = next((i for i, m in enumerate(monthly) if m["sessions"] or m.get("home_kwh")), len(monthly) - 1)
     monthly = monthly[first:]
 
+    # --- Dein Tesla-Jahr (yearreview.py) ----------------------------------------------------
+    review_year = yearreview.which_year(now_local)
+    last_month = 12 if review_year < now_local.year else now_local.month
+    year_months = []
+    for m in range(1, last_month + 1):
+        key = f"{review_year}-{m:02d}"
+        md = month_distance(key)
+        hm = month_home(key) or {}
+        year_months.append(with_fuel({"key": key, "distance": md["distance"], "per_100": md["per_100"],
+                                      "distance_cost": md["distance_cost"], "home_kwh": hm.get("kwh"),
+                                      "home_cost": hm.get("cost")}, key))
+    prev_start = datetime(review_year - 1, 1, 1, tzinfo=tz)
+    prev_end = datetime(review_year - 1, 12, 31, 23, 59, 59, tzinfo=tz)
+    if review_year == now_local.year:      # das laufende Jahr gegen denselben Zeitraum im Vorjahr
+        prev_end = stats._year_back(now_local)
+    year_review = yearreview.review(
+        review_year, sessions=[x for x in priced if x["_local"].year == review_year], months=year_months,
+        odo=odo_all, tz=tz, fuel_consumption=(fuel or {}).get("consumption"), now_local=now_local,
+        prev=stats._window(priced, odo_all, home, prev_start, prev_end))
+    year_review_text = yearreview.summary(lang, year_review, unit, money) if year_review else None
+
     # --- price radar ----------------------------------------------------------------------
     overall = _stats(priced)
     slots = []
@@ -1145,6 +1167,8 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         value = money(r["value"]) if rid == "cheapest" else i18n.num(lang, r["value"], 0)
         insights.append({"kind": "record", "text": i18n.t(lang, f"in_record_{rid}", value=value,
                                                          site=_place(r.get("site") or i18n.t(lang, "unknown_site")))})
+    if year_review and yearreview.tip_time(now_local):
+        insights.append({"kind": "year", "text": year_review_text, "action": {"go": "year"}})
     drive = stats.driving(odo_all, tz, now_utc, SLOT_HOURS)
 
     # Reicht es bis morgen? Strecke des Wochentags, Temperatur der Vorhersage, Verbrauch dabei (tomorrow.py)
@@ -1279,6 +1303,8 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         "route_charge": route_charge,
         "yoy": yoy,
         "records": records,
+        "year_review": year_review,
+        "year_review_text": year_review_text,
         "driving": drive,
         "unplug": unplug_info,
         "preheat": heat,
