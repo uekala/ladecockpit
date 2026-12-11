@@ -19,6 +19,7 @@ import 'format.dart';
 import 'home_widget_bridge.dart';
 import 'l10n.dart';
 import 'phone_client.dart';
+import 'tesla_direct.dart' show LoopbackReceiver, isLoopbackRedirect;
 import 'tesla_direct_page.dart';
 import 'theme/app_theme.dart';
 import 'theme/look_store.dart';

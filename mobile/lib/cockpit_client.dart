@@ -292,6 +292,56 @@ class CockpitClient {
     return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
   }
 
+  /// Neue Tesla-Anmeldung auf dem Server beginnen, z. B. um später dazugekommene Berechtigungen wie
+  /// Fahrzeugdaten zu erlauben. Liefert die Tesla-Anmeldeseite und die Weiterleitungsadresse des Servers.
+  Future<({Uri url, String redirectUri})> startTeslaLogin() async {
+    final uri = await _endpoint('/auth/start');
+    final response = await _http.post(uri, headers: await _headers()).timeout(Duration(seconds: 30));
+    if (response.statusCode == 401) {
+      throw CockpitException(tr('Anmeldung fehlgeschlagen. Bitte App-Passwort prüfen.'));
+    }
+    if (response.statusCode == 404 || response.statusCode == 405) {
+      throw CockpitException(tr('Der Server kann die Tesla-Anmeldung noch nicht aus der App starten. Bitte Ladecockpit aktualisieren.'));
+    }
+    if (response.statusCode != 200) {
+      throw CockpitException(_detail(response) ??
+          trf('Tesla-Anmeldung konnte nicht gestartet werden (HTTP {0}).', [response.statusCode]));
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
+    final url = decoded is Map ? Uri.tryParse(decoded['url']?.toString() ?? '') : null;
+    if (url == null || !url.hasScheme) {
+      throw CockpitException(tr('Der Server hat keine Tesla-Anmeldeseite geliefert.'));
+    }
+    return (url: url, redirectUri: decoded['redirect_uri']?.toString() ?? '');
+  }
+
+  /// Schickt die Adresse nach der Tesla-Anmeldung (oder nur den Code) an den Server, der damit die Tokens holt.
+  Future<void> finishTeslaLogin(String address) async {
+    final uri = await _endpoint('/auth/code');
+    final response = await _http.post(uri,
+        headers: {...await _headers(json: true), 'Content-Type': 'application/json'},
+        body: jsonEncode({'value': address.trim()}))
+        .timeout(Duration(seconds: 30));
+    if (response.statusCode == 401) {
+      throw CockpitException(tr('Anmeldung fehlgeschlagen. Bitte App-Passwort prüfen.'));
+    }
+    if (response.statusCode != 200) {
+      throw CockpitException(_detail(response) ??
+          trf('Tesla-Anmeldung fehlgeschlagen (HTTP {0}).', [response.statusCode]));
+    }
+  }
+
+  /// Die Fehlermeldung des Servers (FastAPI: {"detail": "…"}), falls es eine gibt.
+  String? _detail(http.Response response) {
+    try {
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
+      final detail = decoded is Map ? decoded['detail'] : null;
+      return detail is String && detail.isNotEmpty ? detail : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Freie Plätze an den Superchargern rund ums Auto abfragen; liefert ok, asleep, scope, wait, off oder failed.
   Future<String> refreshNearby() async {
     final uri = await _endpoint('/api/nearby/refresh');
