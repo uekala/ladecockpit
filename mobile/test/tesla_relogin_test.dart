@@ -48,4 +48,13 @@ void main() {
     expect(refused.finishTeslaLogin('x'), throwsA(isA<CockpitException>()
         .having((e) => e.toString(), 'text', contains('No code found.'))));
   });
+
+  test('only the redirect of this sign-in is taken from the clipboard', () {
+    const address = 'http://localhost:8077/auth/callback?locale=de-DE&code=abc&state=S1&issuer=x';
+    expect(looksLikeTeslaRedirect(address), isTrue);
+    expect(looksLikeTeslaRedirect(address, state: 'S1'), isTrue);
+    expect(looksLikeTeslaRedirect(address, state: 'OLD'), isFalse);
+    expect(looksLikeTeslaRedirect('http://localhost:8077/auth/callback?error=denied'), isFalse);
+    expect(looksLikeTeslaRedirect('Einkaufsliste: Milch'), isFalse);
+  });
 }
