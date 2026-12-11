@@ -1,6 +1,12 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'In der Zwischenablage ist keine Adresse mit Code.':
+      'There is no address with a code on the clipboard.',
+  'Zeigt der Browser danach „Website nicht erreichbar“: oben auf die Adresse tippen, sie kopieren und zur App zurückwechseln. Die App übernimmt sie dann selbst.':
+      'If the browser then says the site cannot be reached: tap the address at the top, copy it and switch back to the app. The app picks it up by itself.',
+  'Aus der Zwischenablage einfügen':
+      'Paste from clipboard',
   'Bei Tesla neu anmelden':
       'Sign in to Tesla again',
   'Der Server kann die Tesla-Anmeldung noch nicht aus der App starten. Bitte Ladecockpit aktualisieren.':
@@ -21,8 +27,6 @@ const Map<String, String> english = {
       'Connecting to Tesla …',
   'Warte auf die Rückkehr vom Browser …':
       'Waiting for the browser to come back …',
-  'Landet die Weiterleitung nicht hier? Kopier die ganze Adresse aus dem Browser (…/auth/callback?code=…) und füg sie ein.':
-      'Redirect does not land here? Copy the whole address from the browser (…/auth/callback?code=…) and paste it.',
   'Adresse oder Code':
       'Address or code',
   'Verbinden':
