@@ -394,7 +394,8 @@ extension _DashboardSettings on _DashboardPageState {
     final done = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _TeslaSignInDialog(client: _client, received: received),
+      builder: (_) => _TeslaSignInDialog(
+        client: _client, received: received, state: start.url.queryParameters['state']),
     );
     await receiver.close();
     if (done == true) {
@@ -583,16 +584,19 @@ extension _DashboardSettings on _DashboardPageState {
 
 /// Wartet nach dem Öffnen der Tesla-Anmeldung auf die Weiterleitung oder auf die eingefügte Adresse.
 class _TeslaSignInDialog extends StatefulWidget {
-  const _TeslaSignInDialog({required this.client, this.received});
+  const _TeslaSignInDialog({required this.client, this.received, this.state});
 
   final CockpitClient client;
   final Future<String>? received;
+
+  /// Kennung dieser Anmeldung; eine kopierte Adresse einer älteren Anmeldung wird nicht übernommen.
+  final String? state;
 
   @override
   State<_TeslaSignInDialog> createState() => _TeslaSignInDialogState();
 }
 
-class _TeslaSignInDialogState extends State<_TeslaSignInDialog> {
+class _TeslaSignInDialogState extends State<_TeslaSignInDialog> with WidgetsBindingObserver {
   final _address = TextEditingController();
   bool _busy = false;
   bool _waiting = false;
@@ -601,6 +605,7 @@ class _TeslaSignInDialogState extends State<_TeslaSignInDialog> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final received = widget.received;
     if (received != null) {
       _waiting = true;
@@ -612,8 +617,31 @@ class _TeslaSignInDialogState extends State<_TeslaSignInDialog> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _address.dispose();
     super.dispose();
+  }
+
+  // Android friert die App im Hintergrund ein, dann kommt die Weiterleitung auf localhost nicht an
+  // (im Browser: ERR_CONNECTION_TIMED_OUT). Wer die Adresse dort kopiert hat, muss beim Zurückwechseln
+  // nichts mehr tun: Die App nimmt sie aus der Zwischenablage, wenn sie zur Anmeldung passt.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    // Kurz warten: Ist die Weiterleitung doch noch angekommen, hat sie Vorrang.
+    Future<void>.delayed(Duration(milliseconds: 600), () => _fromClipboard(quiet: true));
+  }
+
+  Future<void> _fromClipboard({bool quiet = false}) async {
+    if (!mounted || _busy) return;
+    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim() ?? '';
+    if (!mounted || _busy) return;
+    if (!looksLikeTeslaRedirect(text, state: widget.state)) {
+      if (!quiet) setState(() => _error = tr('In der Zwischenablage ist keine Adresse mit Code.'));
+      return;
+    }
+    _address.text = text;
+    await _send(text);
   }
 
   Future<void> _send(String address) async {
@@ -661,7 +689,7 @@ class _TeslaSignInDialogState extends State<_TeslaSignInDialog> {
                   style: small)),
               ]),
             if (_waiting || _busy) SizedBox(height: 12),
-            Text(tr('Landet die Weiterleitung nicht hier? Kopier die ganze Adresse aus dem Browser (…/auth/callback?code=…) und füg sie ein.'),
+            Text(tr('Zeigt der Browser danach „Website nicht erreichbar“: oben auf die Adresse tippen, sie kopieren und zur App zurückwechseln. Die App übernimmt sie dann selbst.'),
               style: small),
             SizedBox(height: 8),
             TextField(
@@ -671,6 +699,12 @@ class _TeslaSignInDialogState extends State<_TeslaSignInDialog> {
               decoration: InputDecoration(
                 labelText: tr('Adresse oder Code'),
                 hintText: 'http://localhost:8077/auth/callback?code=…',
+                suffixIcon: IconButton(
+                  key: ValueKey('tesla-relogin-paste'),
+                  tooltip: tr('Aus der Zwischenablage einfügen'),
+                  icon: Icon(Icons.content_paste),
+                  onPressed: _busy ? null : () => _fromClipboard(),
+                ),
               ),
             ),
             if (_error != null)
@@ -694,4 +728,12 @@ class _TeslaSignInDialogState extends State<_TeslaSignInDialog> {
       ],
     );
   }
+}
+
+/// Wahr für die Adresse, auf die Tesla nach der Anmeldung weiterleitet (…?code=…&state=…).
+/// Mit [state] nur, wenn sie zu genau dieser Anmeldung gehört.
+bool looksLikeTeslaRedirect(String text, {String? state}) {
+  final uri = Uri.tryParse(text.trim());
+  if (uri == null || !uri.hasScheme || uri.queryParameters['code']?.isNotEmpty != true) return false;
+  return state == null || state.isEmpty || uri.queryParameters['state'] == state;
 }
