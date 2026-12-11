@@ -1133,6 +1133,7 @@ async def auth_code(body: CodeIn):
         query = urlparse(value).query or value.split("?", 1)[-1]
         code = (parse_qs(query).get("code") or [""])[0]
     if not code:
+        log.warning("Tesla sign-in: no code in the pasted text")
         raise HTTPException(400, "No code found.")
     await _finish_login(code)
     return {"ok": True}
@@ -1145,6 +1146,8 @@ async def _finish_login(code: str) -> None:
     try:
         await tesla.exchange_code(code, verifier)
     except TeslaError as e:
+        # Ohne den Grund im Log bleibt eine gescheiterte Anmeldung aus der Handy-App ein Rätsel.
+        log.warning("Tesla sign-in failed: %s", e)
         raise HTTPException(400, str(e)) from e
     db.kv_del("oauth_state", "oauth_verifier")
     _nearby.clear_error()
