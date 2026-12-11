@@ -368,6 +368,41 @@ extension _DashboardSettings on _DashboardPageState {
     await _load();
   }
 
+  /// Neu bei Tesla anmelden, ohne die Verbindung vorher zu trennen (etwa für die Fahrzeugdaten ab 0.58.0).
+  /// Der Server beginnt die Anmeldung, die App öffnet Tesla im Browser. Zeigt die Weiterleitung auf
+  /// http://localhost:…, nimmt die App sie selbst an, sonst fügt man die Adresse aus dem Browser ein.
+  Future<void> _teslaSignInAgain() async {
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String text) => messenger.showSnackBar(SnackBar(content: Text(text)));
+    final ({Uri url, String redirectUri}) start;
+    try {
+      start = await _client.startTeslaLogin();
+    } catch (e) {
+      say(connectionErrorMessage(e));
+      return;
+    }
+    final receiver = LoopbackReceiver();
+    final received = isLoopbackRedirect(start.redirectUri) ? receiver.listen(start.redirectUri) : null;
+    // Kommt nichts an (Port belegt, Zeit abgelaufen), bleibt das Einfügefeld; der Fehler stört dann nicht.
+    received?.ignore();
+    final opened = await launchUrl(start.url, mode: LaunchMode.externalApplication);
+    if (!opened || !mounted) {
+      await receiver.close();
+      if (!opened) say(tr('Der Browser ließ sich nicht öffnen.'));
+      return;
+    }
+    final done = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _TeslaSignInDialog(client: _client, received: received),
+    );
+    await receiver.close();
+    if (done == true) {
+      say(tr('Neu bei Tesla angemeldet. Der Abgleich läuft.'));
+      await _load();
+    }
+  }
+
   Widget _connectionStatus() {
     final setup = _map(_data?['setup']) ?? {};
     final sync = _map(_data?['sync']) ?? {};
@@ -484,6 +519,19 @@ extension _DashboardSettings on _DashboardPageState {
                 child: Text(trf('Tesla-Fehler: {0}', [teslaError]),
                   style: TextStyle(color: AppTheme.warning, fontSize: 12, height: 1.35)),
               ),
+            if (teslaConfigured && setup['phone_mode'] != true && _client is! PhoneCockpitClient)
+              Padding(
+                padding: EdgeInsets.only(left: 20, bottom: 4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: ValueKey('tesla-relogin'),
+                    onPressed: _teslaSignInAgain,
+                    icon: Icon(Icons.login, size: 18),
+                    label: Text(tr('Bei Tesla neu anmelden')),
+                  ),
+                ),
+              ),
             if (setup['phone_mode'] == true)
               _statusLine(Icons.phone_android_outlined, tr('Modus'), tr('Nur Handy, ohne Server')),
             _statusLine(
@@ -529,6 +577,121 @@ extension _DashboardSettings on _DashboardPageState {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Wartet nach dem Öffnen der Tesla-Anmeldung auf die Weiterleitung oder auf die eingefügte Adresse.
+class _TeslaSignInDialog extends StatefulWidget {
+  const _TeslaSignInDialog({required this.client, this.received});
+
+  final CockpitClient client;
+  final Future<String>? received;
+
+  @override
+  State<_TeslaSignInDialog> createState() => _TeslaSignInDialogState();
+}
+
+class _TeslaSignInDialogState extends State<_TeslaSignInDialog> {
+  final _address = TextEditingController();
+  bool _busy = false;
+  bool _waiting = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final received = widget.received;
+    if (received != null) {
+      _waiting = true;
+      received.then(_send, onError: (Object _) {
+        if (mounted) setState(() => _waiting = false);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _address.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send(String address) async {
+    if (!mounted || _busy) return;
+    if (address.trim().isEmpty) {
+      setState(() => _error = tr('Bitte die Adresse aus dem Browser einfügen.'));
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.client.finishTeslaLogin(address);
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _waiting = false;
+          _error = connectionErrorMessage(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final small = TextStyle(color: AppTheme.textSecondary, fontSize: 13, height: 1.35);
+    return AlertDialog(
+      title: Text(tr('Bei Tesla neu anmelden')),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tr('Melde dich im Browser bei Tesla an und setze alle Häkchen, auch Fahrzeugdaten.')),
+            SizedBox(height: 12),
+            if (_waiting || _busy)
+              Row(children: [
+                SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                SizedBox(width: 10),
+                Expanded(child: Text(
+                  _busy ? tr('Verbinde mit Tesla …') : tr('Warte auf die Rückkehr vom Browser …'),
+                  style: small)),
+              ]),
+            if (_waiting || _busy) SizedBox(height: 12),
+            Text(tr('Landet die Weiterleitung nicht hier? Kopier die ganze Adresse aus dem Browser (…/auth/callback?code=…) und füg sie ein.'),
+              style: small),
+            SizedBox(height: 8),
+            TextField(
+              key: ValueKey('tesla-relogin-address'),
+              controller: _address,
+              enabled: !_busy,
+              decoration: InputDecoration(
+                labelText: tr('Adresse oder Code'),
+                hintText: 'http://localhost:8077/auth/callback?code=…',
+              ),
+            ),
+            if (_error != null)
+              Padding(
+                padding: EdgeInsets.only(top: 10),
+                child: Text(_error!, style: TextStyle(color: AppTheme.warning, fontSize: 13)),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+          child: Text(tr('Abbrechen')),
+        ),
+        FilledButton(
+          key: ValueKey('tesla-relogin-send'),
+          onPressed: _busy ? null : () => _send(_address.text),
+          child: Text(tr('Verbinden')),
+        ),
+      ],
     );
   }
 }
