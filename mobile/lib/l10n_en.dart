@@ -1,6 +1,32 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'Bei Tesla neu anmelden':
+      'Sign in to Tesla again',
+  'Der Server kann die Tesla-Anmeldung noch nicht aus der App starten. Bitte Ladecockpit aktualisieren.':
+      'The server cannot start the Tesla sign-in from the app yet. Please update Ladecockpit.',
+  'Tesla-Anmeldung konnte nicht gestartet werden (HTTP {0}).':
+      'Could not start the Tesla sign-in (HTTP {0}).',
+  'Der Server hat keine Tesla-Anmeldeseite geliefert.':
+      'The server did not return a Tesla sign-in page.',
+  'Tesla-Anmeldung fehlgeschlagen (HTTP {0}).':
+      'Tesla sign-in failed (HTTP {0}).',
+  'Neu bei Tesla angemeldet. Der Abgleich läuft.':
+      'Signed in to Tesla again. Sync is running.',
+  'Bitte die Adresse aus dem Browser einfügen.':
+      'Please paste the address from the browser.',
+  'Melde dich im Browser bei Tesla an und setze alle Häkchen, auch Fahrzeugdaten.':
+      'Sign in to Tesla in the browser and tick every box, including vehicle data.',
+  'Verbinde mit Tesla …':
+      'Connecting to Tesla …',
+  'Warte auf die Rückkehr vom Browser …':
+      'Waiting for the browser to come back …',
+  'Landet die Weiterleitung nicht hier? Kopier die ganze Adresse aus dem Browser (…/auth/callback?code=…) und füg sie ein.':
+      'Redirect does not land here? Copy the whole address from the browser (…/auth/callback?code=…) and paste it.',
+  'Adresse oder Code':
+      'Address or code',
+  'Verbinden':
+      'Connect',
   'Freie Plätze aktualisieren':
       'Refresh free stalls',
   'Freie Plätze aktualisiert':

@@ -1,3 +1,7 @@
+## 0.59.0 – 2026-12-11
+
+- Neu bei Tesla anmelden aus der Handy-App: Knopf *Bei Tesla neu anmelden* unter *Verbindungen*, ohne die Verbindung vorher zu trennen.
+
 ## 0.58.0 – 2026-12-10
 
 - Freie Plätze an Superchargern in der Nähe: unterwegs mit Navigationsziel oder wenig Akku zeigt Ladecockpit, wie viele Plätze an den Superchargern rund ums Auto frei sind. Braucht die Fahrzeugdaten: nach dem Update einmal neu bei Tesla anmelden. Neue Option *Freie Plätze an Superchargern in der Nähe*.

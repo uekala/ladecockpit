@@ -1082,8 +1082,8 @@ async def icon(size: int):
 
 
 # --- Tesla connection -------------------------------------------------------------------------
-@app.get("/auth/login", include_in_schema=False)
-async def auth_login():
+def _start_login() -> str:
+    """Neue Anmeldung bei Tesla beginnen; liefert die Adresse der Tesla-Anmeldeseite."""
     if not settings.tesla_configured:
         raise HTTPException(400, "TESLA_CLIENT_ID is missing.")
     state = secrets.token_urlsafe(16)
@@ -1095,7 +1095,19 @@ async def auth_login():
         db.kv_set("oauth_verifier", verifier)
     else:
         db.kv_del("oauth_verifier")
-    return RedirectResponse(tesla.authorize_url(state, verifier))
+    return tesla.authorize_url(state, verifier)
+
+
+@app.get("/auth/login", include_in_schema=False)
+async def auth_login():
+    return RedirectResponse(_start_login())
+
+
+@app.post("/auth/start")
+async def auth_start():
+    """Für die Handy-App: dieselbe Anmeldung wie /auth/login, aber als JSON. Die App öffnet die Adresse selbst
+    im Browser (der kennt das App-Passwort nicht) und schickt die Weiterleitung danach an /auth/code."""
+    return {"url": _start_login(), "redirect_uri": settings.tesla_redirect_uri}
 
 
 @app.get("/auth/callback", include_in_schema=False)
