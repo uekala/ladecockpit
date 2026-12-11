@@ -1,3 +1,7 @@
+## 0.59.1 – 2026-12-11
+
+- Handy-App: Nach *Bei Tesla neu anmelden* übernimmt die App die kopierte Adresse aus dem Browser beim Zurückwechseln selbst.
+
 ## 0.59.0 – 2026-12-11
 
 - Neu bei Tesla anmelden aus der Handy-App: Knopf *Bei Tesla neu anmelden* unter *Verbindungen*, ohne die Verbindung vorher zu trennen.
