@@ -27,6 +27,8 @@ void main() {
     test('parses plain and v-prefixed versions', () {
       expect(parseVersion('0.12.7'), [0, 12, 7]);
       expect(parseVersion('v1.2.3'), [1, 2, 3]);
+      expect(parseVersion('mobile-v1.2.3'), [1, 2, 3]);
+      expect(parseVersion('mobile-1.2.3'), [1, 2, 3]);
       expect(parseVersion(''), isNull);
       expect(parseVersion('0.12'), isNull);
       expect(parseVersion('0.12.7-beta'), isNull);
@@ -51,9 +53,27 @@ void main() {
       expect(update.downloadUrl, _apk['browser_download_url']);
     });
 
-    test('falls back to the release page without an APK', () {
-      final update = updateFromRelease(_release('v0.12.8', assets: [_sha]), '0.12.7');
-      expect(update!.downloadUrl, 'https://github.com/uekala/ladecockpit/releases/tag/v0.12.8');
+    test('offers nothing without an APK', () {
+      expect(updateFromRelease(_release('v0.12.8', assets: [_sha]), '0.12.7'), isNull);
+      expect(updateFromRelease(_release('v0.12.8'), '0.12.7'), isNull);
+    });
+
+    test('understands mobile-v tags', () {
+      final update = updateFromRelease(_release('mobile-v0.12.8', assets: [_apk]), '0.12.7');
+      expect(update?.version, '0.12.8');
+    });
+
+    test('picks the newest release with an APK from the list', () {
+      final releases = [
+        _release('v0.13.0'), // Dienst-Release ohne APK
+        _release('mobile-v0.12.9', assets: [_apk]),
+        _release('v0.12.8', assets: [_apk]),
+        _release('mobile-v0.14.0', assets: [_apk], prerelease: true),
+      ];
+      expect(updateFromReleases(releases, '0.12.7')?.version, '0.12.9');
+      expect(updateFromReleases(releases, '0.12.9'), isNull);
+      expect(updateFromReleases('nonsense', '0.12.7'), isNull);
+      expect(updateFromReleases([], '0.12.7'), isNull);
     });
 
     test('ignores the same, older and pre-releases', () {
@@ -72,8 +92,8 @@ void main() {
       var calls = 0;
       final client = MockClient((request) async {
         calls++;
-        expect(request.url.toString(), 'https://api.github.com/repos/uekala/ladecockpit/releases/latest');
-        return http.Response(jsonEncode(_release('v0.12.8', assets: [_apk])), 200);
+        expect(request.url.toString(), 'https://api.github.com/repos/uekala/ladecockpit/releases?per_page=20');
+        return http.Response(jsonEncode([_release('v0.12.8', assets: [_apk])]), 200);
       });
       final update = await checker(client).check();
       expect(update?.version, '0.12.8');
