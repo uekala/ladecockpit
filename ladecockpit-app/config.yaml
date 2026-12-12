@@ -1,5 +1,5 @@
 name: Ladecockpit
-version: "0.59.2"
+version: "0.59.3"
 slug: ladecockpit
 description: Charging costs and invoices for Tesla Model S, 3, X and Y in Home Assistant – price radar, next charging stop and a small web app.
 url: https://github.com/uekala/ladecockpit
