@@ -20,8 +20,8 @@ void main() {
     final data = jsonDecode(File('test/fixtures/dashboard_demo.json').readAsStringSync())
         as Map<String, dynamic>;
     final sessions = (data['sessions'] as List).cast<Map<String, dynamic>>();
-    sessions[0]['site'] = 'Moers, Germany';
-    sessions[0]['place'] = 'Moers';
+    sessions[0]['site'] = 'Lindenau, Germany';
+    sessions[0]['place'] = 'Lindenau';
     tester.view.physicalSize = const Size(1080, 30000);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.resetPhysicalSize);
@@ -40,20 +40,20 @@ void main() {
     await tester.tap(find.widgetWithText(NavigationDestination, 'Ladevorgänge').first);
     await _settle(tester);
 
-    expect(find.text('Moers'), findsOneWidget);
-    expect(find.text('Moers, Germany'), findsNothing);
+    expect(find.text('Lindenau'), findsOneWidget);
+    expect(find.text('Lindenau, Germany'), findsNothing);
     expect(find.text('IONITY Weiskirchen'), findsWidgets);
 
     await tester.enterText(find.byKey(const ValueKey('session-search')), 'ionity');
     await _settle(tester);
     expect(find.text('IONITY Weiskirchen'), findsWidgets);
-    expect(find.text('Moers'), findsNothing);
+    expect(find.text('Lindenau'), findsNothing);
     expect(find.text('Mainz'), findsNothing);
 
     // Das Land findet die Ladung weiterhin, obwohl die Liste nur den Ort zeigt.
-    await tester.enterText(find.byKey(const ValueKey('session-search')), 'moers germ');
+    await tester.enterText(find.byKey(const ValueKey('session-search')), 'lindenau germ');
     await _settle(tester);
-    expect(find.text('Moers'), findsOneWidget);
+    expect(find.text('Lindenau'), findsOneWidget);
     expect(find.text('IONITY Weiskirchen'), findsNothing);
   });
 }

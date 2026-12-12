@@ -12,19 +12,19 @@ from app.tesla import Rejected, TeslaClient
 NOW = datetime(2026, 12, 10, 17, 0, tzinfo=UTC)
 
 RESPONSE = {"superchargers": [
-    {"name": "Krefeld, Germany", "distance_miles": 7.5, "available_stalls": 0, "total_stalls": 8, "site_closed": False},
-    {"name": "Willich, Germany", "distance_miles": 2.1, "available_stalls": 5, "total_stalls": 12, "site_closed": False},
-    {"name": "Neuss, Germany", "distance_miles": 10.4, "available_stalls": 3, "total_stalls": 16, "site_closed": True},
+    {"name": "Talheim, Germany", "distance_miles": 7.5, "available_stalls": 0, "total_stalls": 8, "site_closed": False},
+    {"name": "Altdorf, Germany", "distance_miles": 2.1, "available_stalls": 5, "total_stalls": 12, "site_closed": False},
+    {"name": "Kirchdorf, Germany", "distance_miles": 10.4, "available_stalls": 3, "total_stalls": 16, "site_closed": True},
     {"distance_miles": 1.0},
 ]}
 
 
 def test_parse_sorts_and_cleans():
     sites = nearby.parse(RESPONSE)
-    assert [s["name"] for s in sites] == ["Willich", "Krefeld", "Neuss"]
-    assert sites[0] == {"name": "Willich", "km": 3.4, "free": 5, "total": 12, "closed": False}
-    assert [s["name"] for s in nearby.tip(sites)] == ["Willich"]     # ohne volle und geschlossene
-    assert nearby.match(sites, "Krefeld, Germany")["free"] == 0
+    assert [s["name"] for s in sites] == ["Altdorf", "Talheim", "Kirchdorf"]
+    assert sites[0] == {"name": "Altdorf", "km": 3.4, "free": 5, "total": 12, "closed": False}
+    assert [s["name"] for s in nearby.tip(sites)] == ["Altdorf"]     # ohne volle und geschlossene
+    assert nearby.match(sites, "Talheim, Germany")["free"] == 0
     assert nearby.match(sites, "Mainz") is None
 
 
@@ -62,7 +62,7 @@ def test_refresh_stores_and_throttles(settings, db):
     assert asyncio.run(n.refresh(NOW)) == "ok"
     assert db.kv_get(nearby.KV_VIN) == "VIN1"
     view = n.view(NOW + timedelta(minutes=5))
-    assert view["as_of"] == NOW.isoformat() and view["sites"][0]["name"] == "Willich"
+    assert view["as_of"] == NOW.isoformat() and view["sites"][0]["name"] == "Altdorf"
     assert asyncio.run(n.refresh(NOW + timedelta(minutes=2))) == "wait"
     assert asyncio.run(n.refresh(NOW + timedelta(minutes=2), force=True)) == "ok"
     assert fake.calls == 2
@@ -99,7 +99,7 @@ def test_dashboard_tip(settings):
                 "nearby": {"as_of": NOW.isoformat(), "sites": sites}}
     d = build_dashboard(sessions=[], live={"values": {}, "units": {}}, readings=readings,
                         settings=settings, meta={}, now=NOW)
-    assert d["nearby"]["sites"][0]["name"] == "Willich"
+    assert d["nearby"]["sites"][0]["name"] == "Altdorf"
     tip = next(i for i in d["insights"] if i["kind"] == "nearby")
-    assert "Willich 5 of 12 (3 km)" in tip["text"] and "Krefeld" not in tip["text"]
+    assert "Altdorf 5 of 12 (3 km)" in tip["text"] and "Talheim" not in tip["text"]
     json.dumps(d)

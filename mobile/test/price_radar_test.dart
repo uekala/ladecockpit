@@ -55,7 +55,7 @@ void main() {
       _slot('midday', 'Mittags', '11–16 Uhr', 0.376, 5),
       _slot('afternoon', 'Nachmittags', '16–20 Uhr', 0.405, 10),
     ], [
-      _site('Moers', 0.41, 9),
+      _site('Lindenau', 0.41, 9),
       _site('Gelsenkirchen', 0.36, 2),
       _site('Venlo', 0.29, 1),
     ]);
@@ -78,7 +78,7 @@ void main() {
       _slot('midday', 'Mittags', '11–16 Uhr', 0.376, 5),
       _slot('evening', 'Abends', '20–24 Uhr', 0.44, 2),
     ], [
-      _site('Moers', 0.41, 9),
+      _site('Lindenau', 0.41, 9),
       _site('Gelsenkirchen', 0.36, 2),
     ]);
 
@@ -88,9 +88,9 @@ void main() {
   });
 
   testWidgets('off-peak and peak price per site', (tester) async {
-    await _open(tester, [_slot('midday', 'Mittags', '11–16 Uhr', 0.40, 5)], [_site('Moers', 0.41, 9)], {
+    await _open(tester, [_slot('midday', 'Mittags', '11–16 Uhr', 0.40, 5)], [_site('Lindenau', 0.41, 9)], {
       'sites': [
-        {'site': 'Moers', 'site_name': 'Moers, Germany', 'offpeak': 0.28, 'peak': 0.46,
+        {'site': 'Lindenau', 'site_name': 'Lindenau, Germany', 'offpeak': 0.28, 'peak': 0.46,
          'off_times': ['06:00', '23:00'], 'saving': 9.0},
       ],
       'saving': 9.0, 'peak_kwh': 50.0,
@@ -104,7 +104,7 @@ void main() {
   });
 
   testWidgets('says how the tariffs will show up when none are known yet', (tester) async {
-    await _open(tester, [_slot('midday', 'Mittags', '11–16 Uhr', 0.40, 5)], [_site('Moers', 0.41, 9)],
+    await _open(tester, [_slot('midday', 'Mittags', '11–16 Uhr', 0.40, 5)], [_site('Lindenau', 0.41, 9)],
         {'sites': []});
     expect(find.text('Sobald du an einem Standort einmal nachts und einmal tagsüber geladen hast, stehen hier seine beiden Preise.'),
         findsOneWidget);
