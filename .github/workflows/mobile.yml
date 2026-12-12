@@ -282,20 +282,24 @@ jobs:
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
 
   attach-apk:
-    # Hängt die signierte APK über den gemeinsamen Workflow (Release-Schema) an das veröffentlichte
-    # Release: ladecockpit-<version>.apk + .sha256, danach Prüfung, dass sie wirklich dranhängt.
-    # Titel und Text des von Hand angelegten Releases bleiben (kein notes-command).
-    if: github.event_name == 'release'
+    # Release-Schema Stufe 2: Die APK bekommt ein eigenes Release mobile-vX.Y.Z (gleiche Nummer,
+    # gleicher Commit wie das Dienst-Release vX.Y.Z). Das Dienst-Release trägt keine APK mehr und
+    # bleibt „Latest“, damit HACS und Home Assistant weiter das Dienst-Release sehen.
+    # Voraussetzung: Handy-App ab 0.59.3 (Updater liest die Release-Liste und versteht mobile-v).
+    if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
     needs: android
     permissions:
       contents: write
     uses: uekala/.github/.github/workflows/apk-release.yml@main
     with:
       app: ladecockpit
-      title: Ladecockpit
-      tag: ${{ github.event.release.tag_name }}
+      title: Ladecockpit Mobile
+      tag: mobile-${{ github.event.release.tag_name }}
+      target: ${{ github.sha }}
+      latest: false
       artifact: ladecockpit-android-apk
       apk: app-release.apk
+      notes-command: echo "Android-App zu Ladecockpit $VERSION. Änderungen siehe https://github.com/${{ github.repository }}/releases/tag/v$VERSION"
 
   ios:
     runs-on: macos-latest
