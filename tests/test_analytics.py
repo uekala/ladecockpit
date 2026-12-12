@@ -110,18 +110,18 @@ def test_same_tesla_site_label_keeps_different_invoice_addresses_separate(settin
     now = datetime(2026, 11, 7, 12, tzinfo=UTC)
     sessions = [
         {
-            **_session("aldi-kleinewefers", now - timedelta(days=2), 20, 8.0),
-            "site": "ALDI SÜD Krefeld",
+            **_session("aldi-linden", now - timedelta(days=2), 20, 8.0),
+            "site": "ALDI SÜD Talheim",
             "network": "multipass",
-            "station": {"street": "Kleinewefersstraße", "number": "1", "postcode": "47803",
-                        "city": "Krefeld", "country": "DE"},
+            "station": {"street": "Lindenstraße", "number": "1", "postcode": "99801",
+                        "city": "Talheim", "country": "DE"},
         },
         {
             **_session("aldi-hafen", now - timedelta(days=1), 30, 12.0),
-            "site": "ALDI SÜD Krefeld",
+            "site": "ALDI SÜD Talheim",
             "network": "multipass",
-            "station": {"street": "Hafenstraße", "number": "1", "postcode": "47809",
-                        "city": "Krefeld", "country": "DE"},
+            "station": {"street": "Hafenstraße", "number": "1", "postcode": "99809",
+                        "city": "Talheim", "country": "DE"},
         },
     ]
     d = build_dashboard(sessions=sessions, live={"values": {}, "units": {}},
@@ -129,12 +129,12 @@ def test_same_tesla_site_label_keeps_different_invoice_addresses_separate(settin
 
     assert len(d["sites"]) == 2
     assert {row["address"] for row in d["sites"]} == {
-        "Kleinewefersstraße 1, Krefeld", "Hafenstraße 1, Krefeld"
+        "Lindenstraße 1, Talheim", "Hafenstraße 1, Talheim"
     }
     assert all(row["sessions"] == 1 for row in d["sites"])
     assert len(d["multipass"]["stations"]) == 2
     assert {row["address"] for row in d["multipass"]["stations"]} == {
-        "Kleinewefersstraße 1, Krefeld", "Hafenstraße 1, Krefeld"
+        "Lindenstraße 1, Talheim", "Hafenstraße 1, Talheim"
     }
 
 
@@ -186,40 +186,40 @@ def _tariff_dashboard(settings, rows, lang="de", now=None, values=None, **option
 
 
 def test_tariffs_per_site(settings):
-    # Moers: früh morgens und spät nachts günstig, tagsüber teuer (Zeiten in UTC, Berlin = +2 h).
+    # Lindenau: früh morgens und spät nachts günstig, tagsüber teuer (Zeiten in UTC, Berlin = +2 h).
     d = _tariff_dashboard(settings, [
-        ("Moers, Germany", 1, 4, 30, 0.28), ("Moers, Germany", 2, 21, 20, 0.28),
-        ("Moers, Germany", 3, 11, 40, 0.46), ("Moers, Germany", 4, 15, 10, 0.46),
-        # Willich: nur ein Preis – kein Tarif.
-        ("Willich, Germany", 5, 12, 30, 0.40), ("Willich, Germany", 6, 16, 30, 0.40),
+        ("Lindenau, Germany", 1, 4, 30, 0.28), ("Lindenau, Germany", 2, 21, 20, 0.28),
+        ("Lindenau, Germany", 3, 11, 40, 0.46), ("Lindenau, Germany", 4, 15, 10, 0.46),
+        # Altdorf: nur ein Preis – kein Tarif.
+        ("Altdorf, Germany", 5, 12, 30, 0.40), ("Altdorf, Germany", 6, 16, 30, 0.40),
         # Seestadt: Der Preis stieg, die günstige Ladung war tagsüber – eine Preisänderung, kein Tarif.
         ("Seestadt, Germany", 7, 10, 30, 0.42), ("Seestadt, Germany", 20, 12, 30, 0.52),
         # Bergstadt: only a few cents apart – no tariff.
         ("Bergstadt, Germany", 8, 4, 30, 0.44), ("Bergstadt, Germany", 9, 12, 30, 0.47),
     ])
     t = d["tariffs"]
-    assert [s["site_name"] for s in t["sites"]] == ["Moers, Germany"]
-    moers = t["sites"][0]
-    assert (moers["offpeak"], moers["peak"]) == (0.28, 0.46)
-    assert (moers["off_sessions"], moers["peak_sessions"]) == (2, 2)
-    assert moers["off_times"] == ["06:00", "23:00"]
-    assert moers["saving"] == round(50 * 0.18, 2) and t["saving"] == 9.0
+    assert [s["site_name"] for s in t["sites"]] == ["Lindenau, Germany"]
+    lindenau = t["sites"][0]
+    assert (lindenau["offpeak"], lindenau["peak"]) == (0.28, 0.46)
+    assert (lindenau["off_sessions"], lindenau["peak_sessions"]) == (2, 2)
+    assert lindenau["off_times"] == ["06:00", "23:00"]
+    assert lindenau["saving"] == round(50 * 0.18, 2) and t["saving"] == 9.0
     assert t["off_share"] == 0.5 and t["peak_kwh"] == 50.0
     tip = next(i["text"] for i in d["insights"] if i["kind"] == "tariff")
-    assert "Moers" in tip and "0,28 €" in tip and "0,46 €" in tip and "9,00 €" in tip
+    assert "Lindenau" in tip and "0,28 €" in tip and "0,46 €" in tip and "9,00 €" in tip
 
 
 def test_no_tariffs_without_both_prices(settings):
-    d = _tariff_dashboard(settings, [("Moers, Germany", 1, 11, 30, 0.46), ("Moers, Germany", 2, 12, 30, 0.47)])
+    d = _tariff_dashboard(settings, [("Lindenau, Germany", 1, 11, 30, 0.46), ("Lindenau, Germany", 2, 12, 30, 0.47)])
     assert d["tariffs"] == {"sites": []}
     assert not [i for i in d["insights"] if i["kind"] == "tariff"]
 
 
-# Moers hat einen Preis in Neben- und Hauptzeit, Willich nur einen Preis (Zeiten in UTC, Berlin = +2 h).
+# Lindenau hat einen Preis in Neben- und Hauptzeit, Altdorf nur einen Preis (Zeiten in UTC, Berlin = +2 h).
 _DAY_PRICE_ROWS = [
-    ("Moers, Germany", 1, 4, 30, 0.28), ("Moers, Germany", 2, 21, 20, 0.28),
-    ("Moers, Germany", 3, 11, 40, 0.46), ("Moers, Germany", 4, 15, 10, 0.46),
-    ("Willich, Germany", 5, 2, 30, 0.40), ("Willich, Germany", 6, 16, 30, 0.40),
+    ("Lindenau, Germany", 1, 4, 30, 0.28), ("Lindenau, Germany", 2, 21, 20, 0.28),
+    ("Lindenau, Germany", 3, 11, 40, 0.46), ("Lindenau, Germany", 4, 15, 10, 0.46),
+    ("Altdorf, Germany", 5, 2, 30, 0.40), ("Altdorf, Germany", 6, 16, 30, 0.40),
 ]
 _OCTOBER = datetime(2026, 10, 30, 12, tzinfo=UTC)
 
@@ -228,8 +228,8 @@ def test_reference_price_from_the_invoices_is_the_day_price_of_the_sites(setting
     d = _tariff_dashboard(settings, _DAY_PRICE_ROWS, now=_OCTOBER)
     c = d["compare"]
     assert c["reference_source"] == "invoices"
-    # Die 50 kWh der Nebenzeit in Moers zählen zu seinem Tagespreis; alles andere zu seinem eigenen Preis –
-    # auch Willich nachts, das keinen günstigeren Nachtpreis hat.
+    # Die 50 kWh der Nebenzeit in Lindenau zählen zu seinem Tagespreis; alles andere zu seinem eigenen Preis –
+    # auch Altdorf nachts, das keinen günstigeren Nachtpreis hat.
     listed = 30 * 0.28 + 20 * 0.28 + 40 * 0.46 + 10 * 0.46 + 30 * 0.40 + 30 * 0.40
     assert c["actual_cost"] == round(listed, 2)
     assert c["reference_saving"] == 9.0 and c["reference_off_kwh"] == 50.0
@@ -252,7 +252,7 @@ def test_no_saving_from_the_invoices_without_an_off_peak_price(settings):
     # Eine Preisänderung (später teuer, tagsüber günstig) ist keine Ersparnis, ebenso wenig ein Standort mit einem Preis.
     d = _tariff_dashboard(settings, [
         ("Seestadt, Germany", 7, 10, 30, 0.42), ("Seestadt, Germany", 20, 12, 30, 0.52),
-        ("Willich, Germany", 5, 2, 30, 0.40), ("Willich, Germany", 6, 16, 30, 0.40),
+        ("Altdorf, Germany", 5, 2, 30, 0.40), ("Altdorf, Germany", 6, 16, 30, 0.40),
     ], lang="en", now=_OCTOBER)
     c = d["compare"]
     assert c["reference_source"] == "invoices"
@@ -285,37 +285,37 @@ _NOVEMBER = datetime(2026, 11, 1, 12, tzinfo=UTC)
 
 
 def test_price_change_per_site(settings):
-    # Willich: wochenlang ein Preis den ganzen Tag, dann teurer – auch abends, wo es vorher günstig war.
+    # Altdorf: wochenlang ein Preis den ganzen Tag, dann teurer – auch abends, wo es vorher günstig war.
     d = _tariff_dashboard(settings, [
-        ("Willich, Germany", 4, 12, 40, 0.37), ("Willich, Germany", 7, 17, 30, 0.3701),
-        ("Willich, Germany", 15, 16, 30, 0.37), ("Willich, Germany", 22, 20, 6, 0.3704),
-        ("Willich, Germany", 28, 19, 20, 0.3999),
-        # Moers: night and day price – a tariff, no change.
-        ("Moers, Germany", 1, 4, 30, 0.28), ("Moers, Germany", 2, 21, 20, 0.28),
-        ("Moers, Germany", 3, 11, 40, 0.46), ("Moers, Germany", 4, 15, 10, 0.46),
+        ("Altdorf, Germany", 4, 12, 40, 0.37), ("Altdorf, Germany", 7, 17, 30, 0.3701),
+        ("Altdorf, Germany", 15, 16, 30, 0.37), ("Altdorf, Germany", 22, 20, 6, 0.3704),
+        ("Altdorf, Germany", 28, 19, 20, 0.3999),
+        # Lindenau: night and day price – a tariff, no change.
+        ("Lindenau, Germany", 1, 4, 30, 0.28), ("Lindenau, Germany", 2, 21, 20, 0.28),
+        ("Lindenau, Germany", 3, 11, 40, 0.46), ("Lindenau, Germany", 4, 15, 10, 0.46),
     ], now=_NOVEMBER)
-    assert [c["site_name"] for c in d["price_changes"]] == ["Willich, Germany"]
+    assert [c["site_name"] for c in d["price_changes"]] == ["Altdorf, Germany"]
     c = d["price_changes"][0]
     assert (c["before"], c["now"], c["sessions_before"], c["sessions_now"]) == (0.37, 0.4, 4, 1)
     assert c["since"] == "2026-10-28T20:00:00+01:00"
-    row = next(r for r in d["sites"] if r["site_name"] == "Willich, Germany")
+    row = next(r for r in d["sites"] if r["site_name"] == "Altdorf, Germany")
     assert row["price_now"] == 0.4 and row["price_since"] == c["since"]
-    assert next(r for r in d["sites"] if r["site_name"] == "Moers, Germany")["price_now"] is None
+    assert next(r for r in d["sites"] if r["site_name"] == "Lindenau, Germany")["price_now"] is None
     tip = next(i for i in d["insights"] if i["kind"] == "price")
-    assert tip["text"].startswith("Neuer Preis in Willich: Seit 28.10. kostet die kWh 0,40 € statt 0,37 € (+0,03 €/kWh).")
-    assert tip["action"] == {"go": "radar", "site": "Willich, Germany"}
+    assert tip["text"].startswith("Neuer Preis in Altdorf: Seit 28.10. kostet die kWh 0,40 € statt 0,37 € (+0,03 €/kWh).")
+    assert tip["action"] == {"go": "radar", "site": "Altdorf, Germany"}
 
 
 def test_latest_price_change_wins(settings):
     d = _tariff_dashboard(settings, [
-        ("Krefeld, Germany", 1, 19, 30, 0.45), ("Krefeld, Germany", 3, 19, 30, 0.45),
-        ("Krefeld, Germany", 10, 19, 30, 0.31), ("Krefeld, Germany", 12, 21, 30, 0.30),
-        ("Krefeld, Germany", 20, 19, 30, 0.35), ("Krefeld, Germany", 25, 6, 30, 0.35),
+        ("Talheim, Germany", 1, 19, 30, 0.45), ("Talheim, Germany", 3, 19, 30, 0.45),
+        ("Talheim, Germany", 10, 19, 30, 0.31), ("Talheim, Germany", 12, 21, 30, 0.30),
+        ("Talheim, Germany", 20, 19, 30, 0.35), ("Talheim, Germany", 25, 6, 30, 0.35),
     ], lang="en", now=_NOVEMBER)
     c = d["price_changes"][0]
     assert (c["before"], c["now"]) == (0.305, 0.35)
     tip = next(i["text"] for i in d["insights"] if i["kind"] == "price")
-    assert tip.startswith("New price in Krefeld: since Oct 20 a kWh costs €0.35 instead of €0.30 (+€0.04/kWh).")
+    assert tip.startswith("New price in Talheim: since Oct 20 a kWh costs €0.35 instead of €0.30 (+€0.04/kWh).")
 
 
 def test_no_price_change_from_a_different_time_of_day(settings):
@@ -328,8 +328,8 @@ def test_no_price_change_from_a_different_time_of_day(settings):
 
 
 def test_no_price_change_tip_when_too_old_or_too_few_sessions(settings):
-    rows = [("Willich, Germany", 2, 12, 40, 0.37), ("Willich, Germany", 3, 13, 30, 0.37),
-            ("Willich, Germany", 5, 12, 20, 0.40)]
+    rows = [("Altdorf, Germany", 2, 12, 40, 0.37), ("Altdorf, Germany", 3, 13, 30, 0.37),
+            ("Altdorf, Germany", 5, 12, 20, 0.40)]
     old = _tariff_dashboard(settings, rows, now=datetime(2027, 1, 15, 12, tzinfo=UTC))
     assert len(old["price_changes"]) == 1 and not [i for i in old["insights"] if i["kind"] == "price"]
     few = _tariff_dashboard(settings, rows[1:], now=_NOVEMBER)

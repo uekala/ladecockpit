@@ -54,7 +54,7 @@ Total (incl. tax)
 Gebühr
 Charge
 05.12.2026 16:40 - 2 Min. 13 Sek.
-Willich - Ladepark Willich
+Altdorf - Ladepark Altdorf
 Bezahlt
 Paid
 05.12.2026 16:43
@@ -76,7 +76,7 @@ def _pdf(text: str) -> bytes:
 def test_reads_an_electra_invoice():
     s = providers.parse(ELECTRA, BERLIN)
     assert s["session_id"] == "electra-UN20261205-016816" and s["provider"] == "electra"
-    assert s["site"] == "Willich - Ladepark Willich"
+    assert s["site"] == "Altdorf - Ladepark Altdorf"
     assert s["start_ts"] == "2026-12-05T15:40:00+00:00"   # 16:40 Ortszeit
     assert s["stop_ts"] == "2026-12-05T15:42:13+00:00"    # 2 Min. 13 Sek.
     assert (s["kwh"], s["price"], s["charge_cost"], s["total"], s["currency"]) == (1.382, 0.54, 0.75, 0.75, "EUR")
@@ -194,7 +194,7 @@ def test_upload_endpoint(monkeypatch, tmp_path):
         assert body["new"] and body["provider"] == "Electra" and body["kwh"] == 1.382 and body["total"] == 0.75
         pdf = client.get(f"/api/invoice/{body['session_id']}")
         assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
-        assert "electra-2026-12-05-Willich" in pdf.headers["content-disposition"]
+        assert "electra-2026-12-05-Altdorf" in pdf.headers["content-disposition"]
         assert client.post("/api/import/invoice", content=_pdf(ELECTRA),
                            headers={"Content-Type": "application/pdf"}).json()["new"] is False
     assert datetime.fromisoformat(db.sessions()[0]["start_ts"]) == datetime(2026, 12, 5, 15, 40, tzinfo=UTC)
