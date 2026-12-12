@@ -287,7 +287,7 @@
 
 ## 0.23.0 – 2026-11-21
 
-- **Neuer Preis an einem Standort.** Hat sich der Preis eines Standorts geändert, sagt Ladecockpit das: „Neuer Preis in Willich: seit 20.11. kostet eine kWh 0,40 € statt 0,37 € (+0,03 €/kWh).“ Die Standort-Tabelle zeigt den aktuellen Preis jetzt neben dem Durchschnitt, der die älteren Ladungen weiter enthält. Eine Änderung zählt nur, wenn die Ladungen davor und danach jeweils einen einheitlichen Preis haben, die Preise mindestens 0,02 auseinanderliegen und einige Ladungen zur gleichen Tageszeit stattfanden – ein Preis nach Tageszeit oder ein Standort mit günstigem Nachtpreis gilt also nie als Änderung. Der Tipp bleibt 60 Tage stehen. Neues Feld `price_changes` in `/api/dashboard`, `price_now` und `price_since` in `sites`.
+- **Neuer Preis an einem Standort.** Hat sich der Preis eines Standorts geändert, sagt Ladecockpit das: „Neuer Preis in Altdorf: seit 20.11. kostet eine kWh 0,40 € statt 0,37 € (+0,03 €/kWh).“ Die Standort-Tabelle zeigt den aktuellen Preis jetzt neben dem Durchschnitt, der die älteren Ladungen weiter enthält. Eine Änderung zählt nur, wenn die Ladungen davor und danach jeweils einen einheitlichen Preis haben, die Preise mindestens 0,02 auseinanderliegen und einige Ladungen zur gleichen Tageszeit stattfanden – ein Preis nach Tageszeit oder ein Standort mit günstigem Nachtpreis gilt also nie als Änderung. Der Tipp bleibt 60 Tage stehen. Neues Feld `price_changes` in `/api/dashboard`, `price_now` und `price_since` in `sites`.
 - **Langzeitstatistik in Home Assistant.** `sensor.ladecockpit_month_cost` hat jetzt `state_class: total` mit dem Monatsanfang als `last_reset`. Home Assistant behält die Monatssummen damit dauerhaft statt etwa zehn Tage. Neuer Sensor `sensor.ladecockpit_month_energy`: die in diesem Monat geladenen kWh (Rechnungen plus Laden zu Hause), ebenfalls mit Langzeitstatistik – er kann ins Energie-Dashboard.
 - **Home-Assistant-Integration (optional).** `custom_components/ladecockpit`, über HACS als benutzerdefiniertes Repository installierbar, macht aus den Entitäten von Ladecockpit echte: mit eindeutiger ID und Gerät, umbenennbar, einem Bereich zuordenbar und gleich nach einem Neustart wiederhergestellt. Die Entitäts-IDs bleiben gleich; die Integration übernimmt die Zustände, die die App vorher geschrieben hat. Einzustellen gibt es nichts: Innerhalb von fünf Minuten findet die App die geladene Integration (`/api/config`) und schickt jeden Wert als Event `ladecockpit_state`, statt Zustände zu schreiben, einmal pro Stunde alle erneut. Ohne die Integration ändert sich nichts.
 - Tests der Integration gegen Home Assistant selbst (`tests_ha`, eigener CI-Job); `httpx2` für den Testclient, damit die Tests nicht mehr warnen.
@@ -308,7 +308,7 @@
 
 ## 0.21.0 – 2026-11-21
 
-- **Benachrichtigungen aufs Handy ohne Home Assistant.** Neue Optionen *Push aufs Handy (ntfy-Thema)* (`NTFY_URL`) und *ntfy-Zugangstoken* (`NTFY_TOKEN`): Ladecockpit schickt jede neue Rechnung („⚡ Neue Rechnung · Moers“ – kWh, Betrag, Preis pro kWh), Probleme mit der Tesla-Anmeldung oder dem Abgleich (und wenn sie gelöst sind) und den Monatsbericht an ein ntfy-Thema – auf ntfy.sh oder deinem eigenen Server. Abonnierst du dasselbe Thema in der ntfy-App (Android, iOS), kommen die Nachrichten auch an, wenn das Handy nicht im Heimnetz ist, und ohne den Home-Assistant-Blueprint. Gesendet werden nur Ladungen, die nach dem Setzen der Option beginnen, jede einmal. *Testnachricht senden* unter *Betrieb* in der Web-App prüft die Einrichtung (`POST /api/push/test`). Der Monatsbericht läuft jetzt auch bei Installationen ohne Home Assistant. Auf ntfy.sh ist der Name des Themas das Geheimnis: lang und zufällig wählen.
+- **Benachrichtigungen aufs Handy ohne Home Assistant.** Neue Optionen *Push aufs Handy (ntfy-Thema)* (`NTFY_URL`) und *ntfy-Zugangstoken* (`NTFY_TOKEN`): Ladecockpit schickt jede neue Rechnung („⚡ Neue Rechnung · Lindenau“ – kWh, Betrag, Preis pro kWh), Probleme mit der Tesla-Anmeldung oder dem Abgleich (und wenn sie gelöst sind) und den Monatsbericht an ein ntfy-Thema – auf ntfy.sh oder deinem eigenen Server. Abonnierst du dasselbe Thema in der ntfy-App (Android, iOS), kommen die Nachrichten auch an, wenn das Handy nicht im Heimnetz ist, und ohne den Home-Assistant-Blueprint. Gesendet werden nur Ladungen, die nach dem Setzen der Option beginnen, jede einmal. *Testnachricht senden* unter *Betrieb* in der Web-App prüft die Einrichtung (`POST /api/push/test`). Der Monatsbericht läuft jetzt auch bei Installationen ohne Home Assistant. Auf ntfy.sh ist der Name des Themas das Geheimnis: lang und zufällig wählen.
 - Der Vergleich mit einem Verbrenner nimmt, was die Strecke wirklich gekostet hat: Die Zeile *Tesla* passt jetzt centgenau zu den Rechnungen (vorher wurde sie aus den gerundeten Kosten pro 100 km zurückgerechnet und konnte ein paar Cent abweichen), die Ersparnis damit auch. Neues Feld `distance_cost` in `month` und `monthly`.
 - Die Handy-App ist unverändert.
 
@@ -335,7 +335,7 @@
 
 ## 0.17.0 – 2026-11-15
 
-- **Nacht- und Tagpreis je Standort.** Viele Supercharger sind nachts und früh am Morgen günstiger als tagsüber. Ladecockpit findet jetzt beide Preise in deinen eigenen Rechnungen und zeigt sie unter dem Preis-Radar, in der Web-App und in der Handy-App: „Moers · Nacht 0,28 € · Tag 0,46 €“, mit den Zeiten, zu denen du günstig geladen hast, und wie viel weniger deine teuren kWh an diesen Standorten gekostet hätten. Zwei Preise bekommt ein Standort nur, wenn sie mindestens 0,06 €/kWh auseinanderliegen, jede günstigere Ladung vor 10 oder ab 20 Uhr begann und eine teurere tagsüber – sonst könnte eine Preisänderung als Tarif durchgehen. Bis du an einem Standort zu beiden Zeiten geladen hast, sagt der Abschnitt, wie er sich füllt. Neuer Tipp in den Auswertungen; `tariffs` in `/api/dashboard`.
+- **Nacht- und Tagpreis je Standort.** Viele Supercharger sind nachts und früh am Morgen günstiger als tagsüber. Ladecockpit findet jetzt beide Preise in deinen eigenen Rechnungen und zeigt sie unter dem Preis-Radar, in der Web-App und in der Handy-App: „Lindenau · Nacht 0,28 € · Tag 0,46 €“, mit den Zeiten, zu denen du günstig geladen hast, und wie viel weniger deine teuren kWh an diesen Standorten gekostet hätten. Zwei Preise bekommt ein Standort nur, wenn sie mindestens 0,06 €/kWh auseinanderliegen, jede günstigere Ladung vor 10 oder ab 20 Uhr begann und eine teurere tagsüber – sonst könnte eine Preisänderung als Tarif durchgehen. Bis du an einem Standort zu beiden Zeiten geladen hast, sagt der Abschnitt, wie er sich füllt. Neuer Tipp in den Auswertungen; `tariffs` in `/api/dashboard`.
 
 ## 0.16.1 – 2026-11-15
 
@@ -391,7 +391,7 @@
 
 - **Handy-App: Ladungen durchsuchen.** Ein Suchfeld über der Liste findet Ladungen nach Ort, Betreiber oder Adresse, zusätzlich zu den drei Filtern. Die Liste umfasst jetzt bis zu 400 Ladungen statt 40.
 - **Handy-App: optionale Sperre.** *App sperren* in den Verbindungseinstellungen fragt beim Öffnen und nach einer Minute im Hintergrund nach Fingerabdruck, Gesicht oder der PIN des Handys. Standardmäßig aus; ein Handy ohne Displaysperre sperrt die App nie.
-- **Kürzere Ortsnamen.** Ladungen im eigenen Land stehen mit dem Ort in der Liste – *Moers* statt *Moers, Germany*. Ladungen im Ausland behalten das Land. `place` in `/api/dashboard` enthält den Namen.
+- **Kürzere Ortsnamen.** Ladungen im eigenen Land stehen mit dem Ort in der Liste – *Lindenau* statt *Lindenau, Germany*. Ladungen im Ausland behalten das Land. `place` in `/api/dashboard` enthält den Namen.
 - **Benachrichtigung bei jeder neuen Rechnung.** Ein zweiter Home-Assistant-Blueprint (`notify_invoice.yaml`) schickt Ort, kWh, Betrag und Preis an die Home-Assistant-App auf deinem Handy, auf Wunsch nur für Ladungen, die deutlich langsamer als üblich waren. Er braucht keine Helfer.
 
 ## 0.13.1 – 2026-11-12
@@ -463,7 +463,7 @@
 
 ## 0.12.2 – 2026-11-07
 
-- **Ladestationen nach ihrer Rechnungsadresse getrennt.** Verwendet Tesla für verschiedene Stationen denselben allgemeinen Standortnamen, hält Ladecockpit diese Orte in der MultiPass-Übersicht und der Standort-Statistik jetzt auseinander, wenn sich ihre Adressen aus den Rechnungen unterscheiden. Das behebt Fälle wie zwei ALDI-Stationen in Krefeld, die als ein Ort erschienen.
+- **Ladestationen nach ihrer Rechnungsadresse getrennt.** Verwendet Tesla für verschiedene Stationen denselben allgemeinen Standortnamen, hält Ladecockpit diese Orte in der MultiPass-Übersicht und der Standort-Statistik jetzt auseinander, wenn sich ihre Adressen aus den Rechnungen unterscheiden. Das behebt Fälle wie zwei ALDI-Stationen in Talheim, die als ein Ort erschienen.
 
 ## 0.12.1 – 2026-11-02
 
