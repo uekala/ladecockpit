@@ -1,3 +1,6 @@
+## 0.59.3 – 2026-12-12
+- **Handy-App: Update-Prüfung für das gemeinsame Release-Schema.** Die App fragt jetzt die Liste der letzten Releases ab statt nur das neueste und nimmt das neueste mit `ladecockpit-….apk`. Sie versteht Tags `vX.Y.Z` und `mobile-vX.Y.Z`. Damit kann die App später eigene Releases `mobile-vX.Y.Z` bekommen, ohne dass installierte Apps Updates verpassen. Ein Release ohne APK bietet kein Update mehr an (vorher: Link auf die Release-Seite).
+- Die APK hängt jetzt der gemeinsame Workflow aus `uekala/.github` an das Release und prüft danach, dass sie wirklich dranhängt.
 ## 0.59.2 – 2026-12-12
 - Abhängigkeiten aktualisiert: FastAPI 0.165.1 → 0.168.0, Uvicorn 0.55.0 → 0.56.0, pypdf 7.2.0 → 7.3.1, idna 3.21 → 3.22, uvloop 0.23.0 → 0.24.0.
 ## 0.59.1 – 2026-12-11
