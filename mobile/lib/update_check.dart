@@ -9,21 +9,24 @@ import 'package:http/http.dart' as http;
 /// suchen nie nach Updates.
 const appVersion = String.fromEnvironment('LADECOCKPIT_VERSION');
 
-const _latestReleaseUrl = 'https://api.github.com/repos/uekala/ladecockpit/releases/latest';
+/// Die letzten Releases. Nicht `releases/latest`: Seit dem gemeinsamen Release-Schema
+/// tragen App-Releases `mobile-vX.Y.Z` und Dienst-Releases `vX.Y.Z` (ohne APK); das
+/// neueste Release ist also nicht unbedingt eines mit APK.
+const _releasesUrl = 'https://api.github.com/repos/uekala/ladecockpit/releases?per_page=20';
 
 class UpdateInfo {
   const UpdateInfo({required this.version, required this.downloadUrl, required this.pageUrl});
 
   final String version;
 
-  /// Direkter Link zur APK oder die Release-Seite, wenn das Release keine APK hat.
+  /// Direkter Link zur APK.
   final String downloadUrl;
   final String pageUrl;
 }
 
-/// Zerlegt "0.12.7" oder "v0.12.7" in Zahlen; null für alles andere.
+/// Zerlegt "0.12.7", "v0.12.7" oder "mobile-v0.12.7" in Zahlen; null für alles andere.
 List<int>? parseVersion(String value) {
-  final match = RegExp(r'^v?(\d+)\.(\d+)\.(\d+)$').firstMatch(value.trim());
+  final match = RegExp(r'^(?:mobile-)?v?(\d+)\.(\d+)\.(\d+)$').firstMatch(value.trim());
   if (match == null) return null;
   return [for (var i = 1; i <= 3; i++) int.parse(match.group(i)!)];
 }
@@ -75,18 +78,34 @@ class UpdateChecker {
     if (!supported || !await enabled) return null;
     try {
       final response = await _http.get(
-        Uri.parse(_latestReleaseUrl),
+        Uri.parse(_releasesUrl),
         headers: {'Accept': 'application/vnd.github+json', 'User-Agent': 'Ladecockpit-App'},
       ).timeout(const Duration(seconds: 10));
       if (response.statusCode != 200) return null;
-      return updateFromRelease(jsonDecode(response.body), _current);
+      return updateFromReleases(jsonDecode(response.body), _current);
     } catch (_) {
       return null;
     }
   }
 }
 
-/// Sucht das Update aus GitHubs Antwort „latest release“ heraus.
+/// Sucht aus GitHubs Release-Liste das neueste Release mit APK heraus, das neuer ist
+/// als [currentVersion]. Versteht `vX.Y.Z` (bis 0.59) und `mobile-vX.Y.Z` (Release-Schema).
+UpdateInfo? updateFromReleases(dynamic releases, String currentVersion) {
+  if (releases is! List) return null;
+  UpdateInfo? best;
+  for (final release in releases) {
+    final update = updateFromRelease(release, currentVersion);
+    if (update != null && (best == null || isNewerVersion(update.version, best.version))) {
+      best = update;
+    }
+  }
+  return best;
+}
+
+/// Prüft ein einzelnes Release: veröffentlicht, neuer als [currentVersion] und mit
+/// `ladecockpit-….apk`. Releases ohne APK (Dienst-Releases, oder die APK hängt noch
+/// nicht dran) bieten kein Update an.
 UpdateInfo? updateFromRelease(dynamic release, String currentVersion) {
   if (release is! Map) return null;
   final tag = release['tag_name'];
@@ -94,19 +113,17 @@ UpdateInfo? updateFromRelease(dynamic release, String currentVersion) {
   if (tag is! String || page is! String) return null;
   if (release['draft'] == true || release['prerelease'] == true) return null;
   if (!isNewerVersion(tag, currentVersion)) return null;
-  final version = tag.startsWith('v') ? tag.substring(1) : tag;
-  var download = page;
+  final version = parseVersion(tag)!.join('.');
   final assets = release['assets'];
-  if (assets is List) {
-    for (final asset in assets) {
-      if (asset is Map &&
-          asset['name'] is String &&
-          RegExp(r'^ladecockpit-.*\.apk$').hasMatch(asset['name'] as String) &&
-          asset['browser_download_url'] is String) {
-        download = asset['browser_download_url'] as String;
-        break;
-      }
+  if (assets is! List) return null;
+  for (final asset in assets) {
+    if (asset is Map &&
+        asset['name'] is String &&
+        RegExp(r'^ladecockpit-[0-9.]+\.apk$').hasMatch(asset['name'] as String) &&
+        asset['browser_download_url'] is String) {
+      return UpdateInfo(
+          version: version, downloadUrl: asset['browser_download_url'] as String, pageUrl: page);
     }
   }
-  return UpdateInfo(version: version, downloadUrl: download, pageUrl: page);
+  return null;
 }

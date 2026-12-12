@@ -1,3 +1,7 @@
+## 0.59.3 – 2026-12-12
+
+- Handy-App: Update-Prüfung versteht das gemeinsame Release-Schema (`mobile-vX.Y.Z`) und bietet nur Releases mit APK an.
+
 ## 0.59.2 – 2026-12-12
 
 - Abhängigkeiten aktualisiert: FastAPI 0.165.1 → 0.168.0, Uvicorn 0.55.0 → 0.56.0, pypdf 7.2.0 → 7.3.1, idna 3.21 → 3.22, uvloop 0.23.0 → 0.24.0.

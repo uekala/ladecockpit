@@ -282,27 +282,20 @@ jobs:
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
 
   attach-apk:
-    # Hängt die signierte APK an das veröffentlichte Release, damit man sie ohne GitHub-Konto laden kann.
+    # Hängt die signierte APK über den gemeinsamen Workflow (Release-Schema) an das veröffentlichte
+    # Release: ladecockpit-<version>.apk + .sha256, danach Prüfung, dass sie wirklich dranhängt.
+    # Titel und Text des von Hand angelegten Releases bleiben (kein notes-command).
     if: github.event_name == 'release'
     needs: android
-    runs-on: ubuntu-latest
     permissions:
       contents: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ladecockpit-android-apk
-      - name: Upload APK to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
-        run: |
-          set -euo pipefail
-          FILE="ladecockpit-${TAG#v}.apk"
-          mv app-release.apk "$FILE"
-          sha256sum "$FILE" | tee "$FILE.sha256"
-          gh release upload "$TAG" "$FILE" "$FILE.sha256" --clobber --repo "$GITHUB_REPOSITORY"
-          echo "APK an Release $TAG angehängt: $FILE" >> "$GITHUB_STEP_SUMMARY"
+    uses: uekala/.github/.github/workflows/apk-release.yml@main
+    with:
+      app: ladecockpit
+      title: Ladecockpit
+      tag: ${{ github.event.release.tag_name }}
+      artifact: ladecockpit-android-apk
+      apk: app-release.apk
 
   ios:
     runs-on: macos-latest
