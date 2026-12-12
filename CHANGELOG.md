@@ -1,3 +1,5 @@
+## 0.59.2 – 2026-12-12
+- Abhängigkeiten aktualisiert: FastAPI 0.165.1 → 0.168.0, Uvicorn 0.55.0 → 0.56.0, pypdf 7.2.0 → 7.3.1, idna 3.21 → 3.22, uvloop 0.23.0 → 0.24.0.
 ## 0.59.1 – 2026-12-11
 - **Handy-App: Rücksprung nach der Tesla-Anmeldung.** Android friert die App ein, solange der Browser vorne ist; die Weiterleitung auf `http://localhost:8077/auth/callback` lief dann ins Leere (*ERR_CONNECTION_TIMED_OUT*). Jetzt reicht es, die Adresse im Browser zu kopieren und zur App zurückzuwechseln: Der Dialog *Bei Tesla neu anmelden* übernimmt sie aus der Zwischenablage, wenn sie zu genau dieser Anmeldung gehört, und meldet sich an. Dazu ein Knopf zum Einfügen im Adressfeld. Scheitert eine Anmeldung, schreibt der Server jetzt den Grund ins Log.
 ## 0.59.0 – 2026-12-11
