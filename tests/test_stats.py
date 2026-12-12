@@ -11,7 +11,7 @@ utc = lambda *a: datetime(*a, tzinfo=UTC)  # noqa: E731
 
 
 def _session(sid, start, kwh, total, stop=None):
-    return {"session_id": sid, "site": "Krefeld, Germany", "start_ts": start.isoformat(timespec="seconds"),
+    return {"session_id": sid, "site": "Talheim, Germany", "start_ts": start.isoformat(timespec="seconds"),
             "stop_ts": stop.isoformat(timespec="seconds") if stop else None, "kwh": kwh, "charge_cost": total,
             "idle_fee": 0.0, "total": total, "currency": "EUR", "price": total / kwh, "invoices": [],
             "push_state": "pushed"}
