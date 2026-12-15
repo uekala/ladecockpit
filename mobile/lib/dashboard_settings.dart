@@ -104,6 +104,10 @@ extension _DashboardSettings on _DashboardPageState {
     final showLockSwitch = await _lock.supported;
     final lockBefore = showLockSwitch && await _lock.enabled;
     var appLock = lockBefore;
+    // Den Schalter gibt es erst, wenn der Server Mitteilungen bereithält (ab 0.60.0).
+    final showNotices = _notices.supported && _data?['notices'] == true;
+    final noticesBefore = await _notices.isOn;
+    var notices = noticesBefore;
     final lookBefore = AppTheme.look.value;
     var look = lookBefore;
     if (!mounted) {
@@ -230,6 +234,26 @@ extension _DashboardSettings on _DashboardPageState {
                     ),
                   ),
                 ],
+                if (showNotices || noticesBefore) ...[
+                  SwitchListTile(
+                    key: ValueKey('notices-switch'),
+                    contentPadding: EdgeInsets.zero,
+                    value: notices,
+                    onChanged: (value) => setDialogState(() => notices = value),
+                    title: Text(tr('Benachrichtigungen')),
+                    subtitle: Text(
+                      tr('Rechnungen, Hinweise und Berichte kommen direkt von dieser App statt aus Home Assistant. Sie sieht etwa alle 15 Minuten nach, beim Laden öfter.'),
+                      style: TextStyle(fontSize: 12, height: 1.35),
+                    ),
+                  ),
+                  if (noticesBefore)
+                    TextButton.icon(
+                      key: ValueKey('notices-kinds'),
+                      onPressed: _notices.openSettings,
+                      icon: Icon(Icons.tune, size: 18),
+                      label: Text(tr('Arten und Töne wählen')),
+                    ),
+                ],
                 if (showLockSwitch)
                   SwitchListTile(
                     key: ValueKey('app-lock-switch'),
@@ -325,6 +349,8 @@ extension _DashboardSettings on _DashboardPageState {
           await _cache.clear();
           if (mounted) _update(() => _data = null);
         }
+        // Auch unverändert an: Adresse oder Passwort können neu sein.
+        if (notices || noticesBefore) await _saveNotices(notices, quiet: noticesBefore);
         if (look != lookBefore && await _saveLook(look)) {
           // Die Seite wird mit dem neuen Design neu aufgebaut und lädt dabei selbst.
           _showLook(look);
@@ -336,6 +362,31 @@ extension _DashboardSettings on _DashboardPageState {
       urlController.dispose();
       secondUrlController.dispose();
       passwordController.dispose();
+    }
+  }
+
+  /// Schaltet die eigenen Mitteilungen dieses Handys um, beim Server und auf dem Handy.
+  Future<void> _saveNotices(bool on, {required bool quiet}) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (on && !await _notices.askPermission()) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(tr('Android erlaubt Ladecockpit keine Benachrichtigungen.')),
+        action: SnackBarAction(label: tr('Einstellungen'), onPressed: _notices.openSettings),
+      ));
+      return;
+    }
+    // Aus heißt aus, auch wenn der Server gerade nicht antwortet; er merkt es nach drei Tagen selbst.
+    if (!on) await _notices.turnOff();
+    try {
+      final answer = await _server.switchNotices(await _notices.phoneId, on);
+      final token = answer['token'];
+      final after = answer['after'];
+      if (on && token is String) {
+        await _notices.turnOn(
+            urls: await _server.noticeUrls(), token: token, after: after is int ? after : 0, quiet: quiet);
+      }
+    } catch (e) {
+      if (on) messenger.showSnackBar(SnackBar(content: Text(connectionErrorMessage(e))));
     }
   }
 
@@ -363,6 +414,8 @@ extension _DashboardSettings on _DashboardPageState {
     final after = await _mode.isPhone;
     if (after != before) {
       await _cache.clear();
+      // Ohne Server gibt es niemanden, den das Handy fragen könnte.
+      if (after && await _notices.isOn) await _saveNotices(false, quiet: true);
       if (mounted) _update(() => _data = null);
     }
     await _load();

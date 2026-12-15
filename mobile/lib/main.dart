@@ -20,6 +20,7 @@ import 'format.dart';
 import 'home_widget_bridge.dart';
 import 'l10n.dart';
 import 'phone_client.dart';
+import 'phone_notices.dart';
 import 'tesla_direct.dart' show LoopbackReceiver, isLoopbackRedirect;
 import 'tesla_direct_page.dart';
 import 'theme/app_theme.dart';
@@ -88,13 +89,14 @@ class LadecockpitApp extends StatelessWidget {
 }
 
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key, this.client, this.updates, this.cache, this.lock});
+  const DashboardPage({super.key, this.client, this.updates, this.cache, this.lock, this.notices});
 
   /// Für Tests austauschbar; die App nutzt die Standards.
   final CockpitClient? client;
   final UpdateChecker? updates;
   final DashboardCache? cache;
   final AppLock? lock;
+  final PhoneNotices? notices;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -109,6 +111,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
   late final UpdateChecker _updates = widget.updates ?? UpdateChecker();
   late final DashboardCache _cache = widget.cache ?? DashboardCache();
   late final AppLock _lock = widget.lock ?? AppLock();
+  late final PhoneNotices _notices = widget.notices ?? PhoneNotices();
   // True, solange die Zahlen auf dem Bildschirm aus der eigenen Kopie des Handys stammen.
   bool _fromCache = false;
   Map<String, dynamic>? _data;
@@ -137,6 +140,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     WidgetsBinding.instance.addObserver(this);
     _load();
     _checkForUpdate();
+    _notices.listen(_openTarget);
   }
 
   @override
@@ -159,6 +163,23 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       _inForeground = false;
       _refreshTimer?.cancel();
     }
+  }
+
+  /// Öffnet, worum es in der angetippten Mitteilung geht. Einen ausgeblendeten Tab fängt build ab.
+  Future<void> _openTarget(String target) async {
+    if (!mounted) return;
+    // Ein offener Dialog oder eine Unterseite läge sonst über dem Ziel.
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    setState(() => _selectedTab = switch (target) {
+          'sessions' => 1,
+          'month' => 2,
+          'standby' || 'year' => 3,
+          _ => 0,
+        });
+    if (target != 'standby') return;
+    await WidgetsBinding.instance.endOfFrame;
+    final standby = _standbyKey.currentContext;
+    if (standby != null && standby.mounted) await Scrollable.ensureVisible(standby);
   }
 
   Duration get _refreshInterval => refreshInterval(_data);
