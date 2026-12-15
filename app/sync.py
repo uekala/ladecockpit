@@ -15,7 +15,7 @@ import logging
 import time
 from datetime import UTC, datetime, timedelta
 
-from . import i18n, invoices, networks, osm, stations, vehicle
+from . import i18n, invoices, networks, notices, osm, stations, vehicle
 from .config import Settings
 from .db import DB, utcnow_iso
 from .homeassistant import HAClient
@@ -125,20 +125,20 @@ class SyncService:
         current = self.db.kv_get("problem_kind")
         if kind == current:
             return
-        enabled = self.ha.configured and self.s.notify_problems
+        enabled = self.s.notify_problems and bool(self.ha.configured or notices.listening_since(self.db))
         if kind is None:
             self.db.kv_del("problem_kind")
             if enabled:
-                await self.ha.call_service("persistent_notification", "dismiss", {"notification_id": PROBLEM_ID})
+                await notices.withdraw(self.db, self.ha, PROBLEM_ID)
             return
         self.db.kv_set("problem_kind", kind)
         message = i18n.t(self.s.lang, f"problem_{kind}", detail=detail[:200])
         if not enabled:
             return
-        await self.ha.call_service("persistent_notification", "create", {
-            "notification_id": PROBLEM_ID, "title": i18n.t(self.s.lang, "problem_title"), "message": message,
-        })
-        await self.ha.fire_event("ladecockpit_problem", {"kind": kind, "message": message})
+        await notices.announce(self.db, self.ha, PROBLEM_ID, i18n.t(self.s.lang, "problem_title"), message,
+                               kind="problems")
+        if self.ha.configured:
+            await self.ha.fire_event("ladecockpit_problem", {"kind": kind, "message": message})
 
     # --- sync -------------------------------------------------------------------
     async def sync_once(self) -> int:
@@ -313,7 +313,27 @@ class SyncService:
         if extra:
             log.info("Session %s has fields Ladecockpit does not know yet: %s", session_id, ", ".join(extra))
 
+    def tell_phones(self) -> None:
+        """Neue Rechnungen für Handys bereitlegen, die selbst melden – auch ohne Home Assistant, jede einmal."""
+        since = notices.listening_since(self.db)
+        if not since:
+            return
+        oldest = datetime.now(UTC) - timedelta(hours=self.s.push_max_age_h)
+        for s in self.db.sessions_to_push():
+            # Was vor dem Einschalten da war, kennt man schon.
+            if s["kwh"] is None or s["total"] is None or s["first_seen"] < since:
+                continue
+            if s["start_ts"] and datetime.fromisoformat(s["start_ts"]) < oldest:
+                continue
+            key = f"invoice:{s['session_id']}"
+            if self.db.read("SELECT 1 FROM notices WHERE key=?", (key,)):
+                continue
+            msg = self.event_payload(s)
+            notices.add(self.db, "invoices", key, i18n.t(self.s.lang, "notice_invoice", site=msg["site"]), msg["text"],
+                        "sessions")
+
     async def push_pending(self) -> int:
+        self.tell_phones()
         if not self.ha.configured:
             return 0
         pushed = 0

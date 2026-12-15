@@ -118,6 +118,38 @@ class CockpitClient {
     return [...urls.where(first), ...urls.where((url) => !first!(url))];
   }
 
+  /// Die Adressen für den Abruf im Hintergrund, die aus dem Heimnetz zuerst.
+  Future<List<String>> noticeUrls() async {
+    final urls = <String>{
+      for (final url in [await secondServerUrl, await serverUrl])
+        if (url != null && _clean(url).isNotEmpty) _clean(url),
+    };
+    return [
+      for (final url in urls)
+        if (Uri.tryParse(url) case final uri? when uri.scheme == 'https' ||
+            (uri.scheme == 'http' && allowsCleartextHttp(uri.host)))
+          url,
+    ];
+  }
+
+  /// Schaltet die Mitteilungen dieses Handys am Server ein oder aus. Beim Einschalten kommen der Schlüssel
+  /// (`token`) und der Stand (`after`) für den Abruf im Hintergrund zurück.
+  Future<Map<String, dynamic>> switchNotices(String phone, bool enabled) async {
+    final uri = await _endpoint('/api/notices');
+    final response = await _http.put(uri,
+        headers: {...await _headers(json: true), 'Content-Type': 'application/json'},
+        body: jsonEncode({'phone': phone, 'enabled': enabled}))
+        .timeout(Duration(seconds: 30));
+    if (response.statusCode == 401) {
+      throw CockpitException(tr('Anmeldung fehlgeschlagen. Bitte App-Passwort prüfen.'));
+    }
+    if (response.statusCode != 200) {
+      throw CockpitException(trf('Benachrichtigungen konnten nicht umgestellt werden (HTTP {0}).', [response.statusCode]));
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
+    return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+  }
+
   Future<Map<String, String>> _headers({bool json = false}) async {
     return cockpitRequestHeaders(await password, json: json);
   }

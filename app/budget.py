@@ -16,7 +16,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
-from . import i18n
+from . import i18n, notices
 from .config import Settings
 from .db import DB
 from .homeassistant import HAClient
@@ -142,8 +142,7 @@ class BudgetNotifier:
         msg = {"kind": "budget", "title": title, "text": d["budget_text"], **b}
         if not await self.ha.fire_event(EVENT, msg):
             return None
-        await self.ha.call_service("persistent_notification", "create", {
-            "notification_id": NOTIFY_ID, "title": title, "message": msg["text"]})
+        await notices.announce(self.db, self.ha, NOTIFY_ID, title, msg["text"])
         self.db.kv_set(KV_NOTIFIED, json.dumps({month: [*done, b["state"]]}))
         log.info("Budget notice (%s): %s of %s", b["state"], b["spent"], b["amount"])
         return msg
