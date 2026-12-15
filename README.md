@@ -102,6 +102,8 @@ Eine eigene App für Android und iOS zeigt dasselbe Dashboard wie die Web-App in
 
 **Widget (Android).** Akku, Ladezustand, Kosten des Monats und bis wann du laden solltest, auf dem Startbildschirm; lange auf den Startbildschirm drücken → *Widgets* → *Ladecockpit*. Es zeigt den Stand, den die App zuletzt geladen hat.
 
+**Benachrichtigungen (Android, ab 0.60.0).** Mit dem Schalter *Benachrichtigungen* in den Einstellungen meldet sich die App selbst: neue Rechnungen, Hinweise, Monats- und Jahresbericht und Verbindungsprobleme, ohne Home Assistant und ohne fremden Dienst. Sie fragt dafür etwa alle 15 Minuten deinen Server (beim Laden etwa alle 3), auch wenn sie geschlossen ist; ruht das Handy lange, verschiebt Android das. Unterwegs muss der Server erreichbar sein, sonst kommen die Meldungen nach. Solange ein Handy selbst meldet, legt Ladecockpit dieselben Meldungen nicht mehr in Home Assistant an. Schickst du die Events per Blueprint aufs Handy, schalte diese Automationen aus, sonst kommt es doppelt.
+
 Die App lädt das Cockpit im selben Takt wie die Web-App neu (beim Laden alle 10 Sekunden, sonst alle 30) und pausiert im Hintergrund. Die App folgt der Sprache deines Ladecockpits (`APP_LANG`, Deutsch oder Englisch). Ist der Server nicht erreichbar, etwa weil Tailscale aus ist, zeigt sie den letzten Stand, den das Handy gespeichert hat, mit Datum und Uhrzeit. Die Ladevorgänge lassen sich nach Ort oder Betreiber durchsuchen. Eine optionale Sperre in den Verbindungseinstellungen fragt nach Fingerabdruck, Gesicht oder der Geräte-PIN, bevor die App etwas zeigt.
 
 Auf dem Handy funktioniert auch die Web-App selbst gut: im Browser öffnen und zum Startbildschirm hinzufügen.
@@ -407,6 +409,8 @@ Unterstützt werden aktuell Electra-Rechnungen. Der Upload-Endpunkt lautet POST 
 | `GET /api/car` | Bild des Autos mit allem, was sich auswählen lässt |
 | `POST /api/car/preview` | Bild für eine Auswahl, nichts wird gespeichert |
 | `PUT /api/car` / `DELETE /api/car` | Auswahl speichern / Auto wieder anhand der VIN erkennen |
+| `PUT /api/notices` | Mitteilungen eines Handys ein- oder ausschalten (`{"phone": "<Kennung>", "enabled": true}`); liefert den Schlüssel für den Abruf |
+| `GET /api/notices/new?after=<id>` | Neue Mitteilungen, nur mit diesem Schlüssel (`Authorization: Bearer …`) |
 | `GET /api/debug/raw` | Letzte Rohantwort von Tesla, um Feldnamen zu prüfen |
 | `GET /healthz` | Zustandsprüfung |
 

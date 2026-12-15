@@ -13,7 +13,7 @@ from collections import Counter
 from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime
 
-from . import i18n, stats
+from . import i18n, notices, stats
 from .config import Settings
 from .db import DB
 from .homeassistant import HAClient
@@ -149,8 +149,7 @@ class YearNotifier:
                "text": (d.get("year_review_text") or ""), **{k: y[k] for k in ("year", "sessions", "distance", "cost", "saved")}}
         if not msg["text"] or not await self.ha.fire_event(EVENT, msg):
             return None
-        await self.ha.call_service("persistent_notification", "create", {
-            "notification_id": NOTIFY_ID, "title": msg["title"], "message": msg["text"]})
+        await notices.announce(self.db, self.ha, NOTIFY_ID, msg["title"], msg["text"], kind="reports", target="year")
         self.db.kv_set(KV_KEY, str(local.year))
         log.info("Year review sent for %s", y["year"])
         return msg

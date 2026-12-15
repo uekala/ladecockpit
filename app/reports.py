@@ -12,7 +12,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 
-from . import i18n
+from . import i18n, notices
 from .config import Settings
 from .db import DB
 from .homeassistant import HAClient
@@ -100,11 +100,9 @@ class MonthReporter:
         if report:
             if use_ha and not await self.ha.fire_event(EVENT, report):
                 return None
-            if use_ha and self.s.month_report:
-                await self.ha.call_service("persistent_notification", "create", {
-                    "notification_id": f"ladecockpit_report_{previous}",
-                    "title": report["title"], "message": report["text"],
-                })
+            if self.s.month_report:
+                await notices.announce(self.db, self.ha, f"ladecockpit_report_{previous}", report["title"],
+                                       report["text"], kind="reports", target="month")
             log.info("Monthly report for %s sent", previous)
         self.db.kv_set(KV_KEY, current)
         return report

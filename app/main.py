@@ -17,10 +17,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
 from . import (
@@ -42,6 +42,7 @@ from . import (
     mailbox,
     monthpdf,
     networks,
+    notices,
     pdfview,
     providers,
     sentry,
@@ -119,8 +120,9 @@ async def lifespan(_app: FastAPI):
             tasks.append(asyncio.create_task(watcher.run_forever()))
         if ha.configured and settings.publish_entities:
             tasks.append(asyncio.create_task(EntityPublisher(settings, ha, dashboard).run_forever()))
+        # Den Monatsbericht zeigt auch das Handy; er braucht Home Assistant nicht.
+        tasks.append(asyncio.create_task(MonthReporter(settings, db, ha, dashboard).run_forever()))
         if ha.configured:
-            tasks.append(asyncio.create_task(MonthReporter(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(StandbyAlerter(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(TomorrowNotifier(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(CalendarNotifier(settings, db, ha, dashboard).run_forever()))
@@ -180,6 +182,10 @@ async def basic_auth(request: Request, call_next):
             status_code=403,
             content="Direct access is disabled until an app password is configured.",
         )
+
+    # Der Abruf der Mitteilungen hat einen eigenen Schlüssel und prüft ihn selbst (new_notices).
+    if request.url.path == "/api/notices/new" and request.method == "GET":
+        return await call_next(request)
 
     if settings.app_password:
         header = request.headers.get("authorization", "")
@@ -364,8 +370,36 @@ async def dashboard():
         d["sentry_auto"] = {"on": opts["on"], "zones": opts["zones"]}
     d["car"] = _car(sessions)
     d["look"] = _look()
+    d["notices"] = True              # die Handy-App kann Mitteilungen selbst zeigen (PUT /api/notices)
     d["years"] = yearpdf.years(sessions, settings.tz)
     return d
+
+
+# --- Mitteilungen der Handy-App (notices.py) ----------------------------------------------------------
+class NoticesIn(BaseModel):
+    phone: str = Field(min_length=16, max_length=64)      # zufällige Kennung, die sich die App selbst gibt
+    enabled: bool
+
+
+@app.put("/api/notices")
+async def switch_notices(body: NoticesIn):
+    """Mitteilungen eines Handys ein- oder ausschalten; beim Einschalten kommt der Schlüssel für den Abruf."""
+    if settings.demo:
+        raise HTTPException(409, "Not available in demo mode")
+    if body.enabled:
+        return {"enabled": True, **notices.turn_on(db, body.phone, settings.app_password)}
+    notices.turn_off(db, body.phone)
+    return {"enabled": False}
+
+
+@app.get("/api/notices/new")
+async def new_notices(request: Request, after: int = Query(0, ge=0, le=2**53)):
+    """Was seit ``after`` neu ist. Meldet sich mit dem Schlüssel aus ``PUT /api/notices`` an."""
+    kind, _, token = request.headers.get("authorization", "").partition(" ")
+    if kind.lower() == "bearer" and notices.known(db, token.strip()[:200], settings.app_password):
+        return notices.pull(db, after, charging=_charging_now())
+    # Am Kopf erkennt die App, dass wirklich Ladecockpit ablehnt und nicht ein fremdes Gerät unter derselben Adresse.
+    return JSONResponse({"detail": "Notices are off for this phone."}, status_code=401, headers={"X-Notices": "off"})
 
 
 # --- Ladefenster (Untergrenze und Ladelimit, im Winter optional anders) --------------------------------

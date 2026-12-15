@@ -21,7 +21,7 @@ import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime, timedelta
 
-from . import i18n, stats
+from . import i18n, notices, stats
 from .config import Settings
 from .db import DB
 from .homeassistant import HAClient
@@ -178,8 +178,7 @@ class TomorrowNotifier:
         msg = notice(t, (d.get("forecast") or {}).get("plan"), self.s.lang)
         if not await self.ha.fire_event(EVENT, msg):
             return None
-        await self.ha.call_service("persistent_notification", "create", {
-            "notification_id": NOTIFY_ID, "title": msg["title"], "message": msg["text"]})
+        await notices.announce(self.db, self.ha, NOTIFY_ID, msg["title"], msg["text"], hours=10)
         self.db.kv_set(KV_KEY, today)
         log.info("Tomorrow notice: %s km, end at %s %%", t["km"], t["end_soc"])
         return msg
