@@ -17,7 +17,7 @@ import json
 import logging
 from datetime import UTC, datetime, timedelta
 
-from . import carlimit, carstate, curve, drain, i18n, sentry, trip
+from . import carlimit, carstate, curve, drain, i18n, notices, sentry, trip
 from .config import Settings
 from .db import DB
 from .homeassistant import INVALID_STATES, HAClient, as_float
@@ -221,8 +221,7 @@ class Watcher:
                 if self.db.kv_get(STALE_NOTIFIED_KEY):
                     self.db.kv_del(STALE_NOTIFIED_KEY)
                     if self.s.notify_problems:
-                        await self.ha.call_service("persistent_notification", "dismiss",
-                                                   {"notification_id": STALE_NOTIFICATION_ID})
+                        await notices.withdraw(self.db, self.ha, STALE_NOTIFICATION_ID)
                     log.info("Home Assistant has values from the car again")
             return
         if not since:
@@ -234,9 +233,9 @@ class Watcher:
         self.db.kv_set(STALE_NOTIFIED_KEY, "1")
         log.warning("Home Assistant has had no values from the car since %s", since)
         if self.s.notify_problems:
-            await self.ha.call_service("persistent_notification", "create", {
-                "notification_id": STALE_NOTIFICATION_ID, "title": i18n.t(self.s.lang, "problem_title"),
-                "message": i18n.t(self.s.lang, "problem_car_stale", since=_local(start, self.s))})
+            await notices.announce(self.db, self.ha, STALE_NOTIFICATION_ID, i18n.t(self.s.lang, "problem_title"),
+                                   i18n.t(self.s.lang, "problem_car_stale", since=_local(start, self.s)),
+                                   kind="problems")
 
     def drain_sources(self) -> dict[str, dict]:
         return drain.load_sources(self.db.kv_get("drain_entities"))

@@ -14,7 +14,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 
-from . import i18n
+from . import i18n, notices
 from .config import Settings
 from .db import DB
 from .homeassistant import HAClient
@@ -123,8 +123,8 @@ class StandbyAlerter:
             return None
         if not await self.ha.fire_event(EVENT, alert):
             return None                         # Home Assistant nicht erreichbar: beim nächsten Mal
-        await self.ha.call_service("persistent_notification", "create", {
-            "notification_id": "ladecockpit_standby_alert", "title": alert["title"], "message": alert["text"]})
+        await notices.announce(self.db, self.ha, "ladecockpit_standby_alert", alert["title"], alert["text"],
+                               target="standby")
         self.db.kv_set(KV_KEY, alert["end"])
         log.info("Standby alert: %s %% a day over %s h", alert["pct_day"], alert["hours"])
         return alert

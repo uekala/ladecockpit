@@ -1,6 +1,30 @@
 // Englische Texte der App, mit dem deutschen Text im Code als Schlüssel.
 // Ein Text, der hier fehlt, bleibt deutsch.
 const Map<String, String> english = {
+  'Neue Mitteilung':
+      'New notification',
+  'Benachrichtigungen sind an':
+      'Notifications are on',
+  'Ab jetzt meldet sich Ladecockpit hier.':
+      'From now on Ladecockpit tells you here.',
+  'Hinweise zum Auto und Laden':
+      'Tips about the car and charging',
+  'Neue Rechnungen':
+      'New invoices',
+  'Monats- und Jahresbericht':
+      'Monthly and yearly report',
+  'Benachrichtigungen konnten nicht umgestellt werden (HTTP {0}).':
+      'Could not change the notifications (HTTP {0}).',
+  'Benachrichtigungen':
+      'Notifications',
+  'Rechnungen, Hinweise und Berichte kommen direkt von dieser App statt aus Home Assistant. Sie sieht etwa alle 15 Minuten nach, beim Laden öfter.':
+      'Invoices, tips and reports come straight from this app instead of Home Assistant. It checks about every 15 minutes, more often while charging.',
+  'Arten und Töne wählen':
+      'Choose kinds and sounds',
+  'Android erlaubt Ladecockpit keine Benachrichtigungen.':
+      'Android does not allow Ladecockpit to show notifications.',
+  'Einstellungen':
+      'Settings',
   'In der Zwischenablage ist keine Adresse mit Code.':
       'There is no address with a code on the clipboard.',
   'Zeigt der Browser danach „Website nicht erreichbar“: oben auf die Adresse tippen, sie kopieren und zur App zurückwechseln. Die App übernimmt sie dann selbst.':

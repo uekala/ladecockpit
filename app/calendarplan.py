@@ -28,7 +28,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import httpx
 
-from . import i18n
+from . import i18n, notices
 from .config import Settings
 from .db import DB
 from .homeassistant import HAClient
@@ -337,8 +337,7 @@ class CalendarNotifier:
             msg = notice(self.s.lang, t, now, self.s.tz, (d.get("calendar") or {}).get("unit") or "km")
             if not await self.ha.fire_event(EVENT, msg):
                 return None
-            await self.ha.call_service("persistent_notification", "create", {
-                "notification_id": NOTIFY_ID, "title": msg["title"], "message": msg["text"]})
+            await notices.announce(self.db, self.ha, NOTIFY_ID, msg["title"], msg["text"])
             done[key] = t["start"]
             self.db.kv_set(KV_NOTIFIED, json.dumps(done))
             log.info("Calendar notice: %s km round trip, %s %% needed", 2 * t["km"], round(t["pct"]))

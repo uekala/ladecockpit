@@ -1,3 +1,7 @@
+## 0.60.0 – 2026-12-15
+
+- Benachrichtigungen direkt von der Handy-App (Android), ohne Home Assistant: neue Rechnungen, Hinweise, Berichte und Verbindungsprobleme. Einschalten in den Einstellungen der App. Solange ein Handy selbst meldet, legt Ladecockpit dieselben Meldungen nicht mehr in Home Assistant an; die Events für Automationen bleiben.
+
 ## 0.59.3 – 2026-12-12
 
 - Handy-App: Update-Prüfung versteht das gemeinsame Release-Schema (`mobile-vX.Y.Z`) und bietet nur Releases mit APK an.

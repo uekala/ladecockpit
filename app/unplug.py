@@ -23,7 +23,7 @@ from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from statistics import median
 
-from . import i18n
+from . import i18n, notices
 from .config import Settings
 from .db import DB
 from .homeassistant import HAClient
@@ -253,8 +253,7 @@ class UnplugNotifier:
         msg = notice(lv, status["soc"], status.get("target") or 80, prof, self.s.lang)
         if not await self.ha.fire_event(EVENT, msg):
             return None                         # Home Assistant nicht erreichbar: beim nächsten Mal
-        await self.ha.call_service("persistent_notification", "create", {
-            "notification_id": NOTIFY_ID, "title": msg["title"], "message": msg["text"]})
+        await notices.announce(self.db, self.ha, NOTIFY_ID, msg["title"], msg["text"], hours=0.75)
         self.db.kv_set(KV_KEY, now.isoformat(timespec="seconds"))
         log.info("Unplug notice at %s %%", msg["soc"])
         return msg

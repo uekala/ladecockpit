@@ -152,6 +152,8 @@ jobs:
           PY
       - name: Add the home screen widget
         run: python3 tool/add-android-widget.py
+      - name: Add the notifications the app shows by itself
+        run: python3 tool/add-android-notices.py
       - name: Use Gradle direct download host
         run: |
           python3 - <<'PY'
@@ -260,6 +262,7 @@ jobs:
           echo "Inspecting compiled APK: $APK"
           "$AAPT" dump permissions "$APK" | tee /tmp/ladecockpit-apk-permissions.txt
           grep -q "android.permission.INTERNET" /tmp/ladecockpit-apk-permissions.txt
+          grep -q "android.permission.POST_NOTIFICATIONS" /tmp/ladecockpit-apk-permissions.txt
           "$AAPT" dump xmltree "$APK" AndroidManifest.xml | tee /tmp/ladecockpit-apk-manifest.txt
           grep -q "networkSecurityConfig" /tmp/ladecockpit-apk-manifest.txt
           echo "Verified INTERNET permission and network security config in compiled APK"

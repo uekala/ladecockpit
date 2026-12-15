@@ -14,6 +14,10 @@ Flutter-App für den bestehenden FastAPI-Dienst von Ladecockpit.
 
 `lib/home_widget_bridge.dart` schickt nach jedem Laden die Werte über den Kanal `ladecockpit/widget` an Android. Den nativen Teil (MainActivity mit dem Kanal, `LadecockpitWidget`, Layout, Texte) liegt in `android_widget/`; die CI baut ihn mit `tool/add-android-widget.py` in das von `flutter create` erzeugte Projekt ein. Lokal nach `flutter create` und dem Schritt für die App-Sperre ebenfalls `python3 tool/add-android-widget.py` ausführen.
 
+## Eigene Benachrichtigungen (Android)
+
+`lib/phone_notices.dart` schaltet sie über den Kanal `ladecockpit/mitteilungen` ein. `android_notices/Mitteilungen.kt` fragt den Server danach im Hintergrund (JobScheduler, etwa alle 15 Minuten, beim Laden alle 3) unter `GET /api/notices/new` mit einem eigenen Schlüssel und zeigt an, was neu ist. Kein Firebase, kein Plugin. Die CI baut das mit `tool/add-android-notices.py` nach dem Widget ein; lokal ebenso.
+
 ## Modus „Nur Handy“ (ohne Server, Vorschau)
 
 Die App kann ohne Ladecockpit-Server laufen. Die Seite *Nur Handy, ohne Server* (aus den Verbindungseinstellungen) meldet sich per PKCE bei Tesla an (`lib/tesla_direct.dart`; Rücksprung über `http://localhost:<Port>/…`, auf dem die App kurz lauscht, oder eingefügte Adresse) und schaltet den Modus ein.

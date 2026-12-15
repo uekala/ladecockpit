@@ -49,6 +49,22 @@ CREATE TABLE IF NOT EXISTS api_calls (
     category TEXT NOT NULL,
     status   INTEGER
 );
+-- Mitteilungen, die die Handy-App selbst abholt, und die Schlüssel der Handys dafür (notices.py).
+CREATE TABLE IF NOT EXISTS notices (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind    TEXT NOT NULL,
+    key     TEXT NOT NULL,
+    title   TEXT NOT NULL,
+    message TEXT NOT NULL,
+    target  TEXT NOT NULL,
+    until   TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS notice_phones (
+    phone      TEXT PRIMARY KEY,
+    token_hash TEXT NOT NULL UNIQUE,
+    since      TEXT NOT NULL,
+    seen       TEXT NOT NULL
+);
 """
 
 # Felder, die sich nach dem ersten Abruf noch ändern können (Tesla rechnet eventuell später ab).
@@ -102,6 +118,17 @@ class DB:
             self._conn.executemany("DELETE FROM kv WHERE key=?", [(k,) for k in keys])
             self._conn.commit()
 
+    # --- einfache Abfragen (notices.py) ----------------------------------------
+    def read(self, sql: str, args: tuple = ()) -> list[dict]:
+        with self._lock:
+            return [dict(r) for r in self._conn.execute(sql, args).fetchall()]
+
+    def write(self, sql: str, args: tuple = ()) -> int:
+        with self._lock:
+            count = self._conn.execute(sql, args).rowcount
+            self._conn.commit()
+        return count
+
     # --- Sichern und Wiederherstellen -----------------------------------------
     # Die Tesla-Anmeldung bleibt bei der Installation: Sie wird weder in eine Sicherung geschrieben
     # noch durch eine ersetzt.
@@ -115,6 +142,8 @@ class DB:
             try:
                 self._conn.backup(dest)
                 dest.execute(f"DELETE FROM kv WHERE {self._LOCAL_KV}")
+                dest.execute("DELETE FROM notices")        # gehören zu dieser Installation und ihren Handys
+                dest.execute("DELETE FROM notice_phones")
                 dest.commit()
                 dest.execute("PRAGMA journal_mode=DELETE")  # eine einfache Datei, kein -wal daneben
                 dest.execute("VACUUM")
