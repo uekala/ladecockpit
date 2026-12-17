@@ -15,7 +15,7 @@ import re
 SUPERCHARGER = "supercharger"
 MULTIPASS = "multipass"
 DIRECT = "direct"
-PROVIDERS = {"electra": "Electra"}
+PROVIDERS = {"electra": "Electra", "enbw": "EnBW mobility+"}
 
 
 def provider_name(provider: str | None) -> str | None:
