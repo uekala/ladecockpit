@@ -1,4 +1,4 @@
-"""Ladungen aus der Rechnung eines anderen Anbieters (Electra): lesen, speichern, anzeigen, weitergeben."""
+"""Ladungen aus der Rechnung eines anderen Anbieters (Electra, EnBW mobility+): lesen, speichern, anzeigen, weitergeben."""
 import asyncio
 import dataclasses
 import json
@@ -63,6 +63,44 @@ SAS Electra - 104 rue de Richelieu 75002 Paris
 https://www.go-electra.com/
 """
 
+# Aufbau einer EnBW-mobility+-Rechnung, wie pypdf ihn liest; Kunde, Nummern, Ort und Werte sind erfunden.
+ENBW = """EnBW Energie Baden-Württemberg AG · Durlacher Allee 93 · 76131 Karlsruhe
+Erika Mustermann
+Musterweg 1
+12345 Musterstadt
+Ihre EnBW mobility+ Rechnung
+für Deutschland im Dezember 2026
+10. Dezember 2026
+Nettobetrag Umsatzsteuer Bruttobetrag
+Ladeenergie 10,00 € 1,90 € (19%) 11,90 €
+Summe 1 10,00 € 1,90 € 11,90 €
+Rechnungsendbetrag 11,90 €
+Der Rechnungsendbetrag in Höhe von 11,90 € wird automatisch von dem Konto
+IBAN XXXXXXXXXXXXXXXXXX0000 frühestens zum Fälligkeitstag 10.12.2026
+1 ggf. gerundet
+Rechnungs-Nr. 
+100 200 300 400
+Abrechnungskonto 
+700000000000
+EnBW
+Energie Baden-Württemberg AG
+
+Ihre Einzelladevorgänge im Detail
+Nr Datum Adresse Ladeart Kostenart Menge Einheit Nettobetrag Bruttobetrag
+1 10.12.2026 Am Musterpark 2
+12345 Musterstadt
+DC Energie
+Gesamt
+23,80 kWh 10,00 €
+10,00 €
+11,90 €
+11,90 €
+Ladestart: 10.12.2026 18:20:03 Ladepunkt-ID: DE*EBW*E000000*1
+Ladeende: 10.12.2026 18:41:05 Transaktions-ID: DEEBW0000000000000000000000000
+Ladedauer: 00:21:02 Ladevorgang über: Ladekarte (XXXX-XXXX-XXXX-0000)
+Details: Ladekosten für 23,804 kWh zu 50 ct/kWh = 1190 ct
+"""
+
 
 def _pdf(text: str) -> bytes:
     pdf = FPDF()
@@ -94,6 +132,45 @@ def test_fees_besides_energy_are_kept_apart():
     s = providers.parse(text, BERLIN)
     assert (s["kwh"], s["charge_cost"], s["idle_fee"], s["other_fee"], s["total"]) == (31.5, 17.01, 1.2, 0.5, 18.71)
     assert s["stop_ts"] == "2026-12-05T16:45:00+00:00"
+
+
+def test_reads_an_enbw_invoice():
+    s = providers.parse(ENBW, BERLIN)
+    assert s["session_id"] == "enbw-100200300400" and s["provider"] == "enbw"
+    assert s["site"] == "Am Musterpark 2, Musterstadt" and s["country"] == "DE"
+    assert s["start_ts"] == "2026-12-10T17:20:03+00:00"
+    assert s["stop_ts"] == "2026-12-10T17:41:05+00:00"
+    assert (s["kwh"], s["price"], s["charge_cost"], s["total"], s["currency"]) == (23.804, 0.5, 11.9, 11.9, "EUR")
+    assert s["idle_fee"] == 0.0 and s["other_fee"] == 0.0
+    assert s["raw"]["net"] == 10.0 and s["raw"]["evseId"] == "DE*EBW*E000000*1"
+
+
+def test_enbw_fees_are_kept_apart():
+    text = ENBW.replace("Summe 1 10,00 €", "Blockiergebühr 1,01 € 0,19 € (19%) 1,20 €\nSumme 1 11,01 €").replace(
+        "Rechnungsendbetrag 11,90 €", "Rechnungsendbetrag 13,10 €")
+    s = providers.parse(text, BERLIN)
+    assert (s["charge_cost"], s["idle_fee"], s["other_fee"], s["total"]) == (11.9, 1.2, 0.0, 13.1)
+    assert s["raw"]["net"] == 11.01
+
+
+def test_enbw_invoices_it_cannot_read_safely_are_refused():
+    detail = ENBW[ENBW.index("Ladestart:"):]
+    for text, reason in ((ENBW + detail, "more than one"), (ENBW.replace(detail, ""), "without a charging session"),
+                         (ENBW.replace("Ladeenergie", "Grundpreis"), "without amounts")):
+        with pytest.raises(providers.InvoiceError, match=reason):
+            providers.parse(text, BERLIN)
+
+
+def test_enbw_pdf_is_stored_once(tmp_path):
+    db = DB(tmp_path / "t.db")
+    session, new = providers.import_pdf(db, tmp_path, _pdf(ENBW), BERLIN, None)
+    _, again = providers.import_pdf(db, tmp_path, _pdf(ENBW), BERLIN, None)
+    assert new and not again and len(db.sessions()) == 1
+    saved = db.session(session["session_id"])
+    assert saved["network"] == networks.DIRECT and saved["net_total"] == 10.0 and saved["list_price"] == 0.5
+    sessions = db.sessions()
+    stations.describe(sessions)
+    assert sessions[0]["_operator"] == "EnBW mobility+"
 
 
 def test_other_invoices_are_refused():
