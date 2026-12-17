@@ -131,6 +131,12 @@ configuration:
   unplug_notify:
     name: Remind me to unplug when fast charging
     description: When the car is fast charging and reaches the point where it charges much slower (or, with a navigation destination, has enough battery for it), there is one notification in Home Assistant per session and the event ladecockpit_notice (kind unplug).
+  low_notify:
+    name: Notify when the battery is low
+    description: If the battery drops below the minimum of your charge window plus the margin below and the car is not charging, there is one notification per discharge and the event ladecockpit_notice (kind low), with free Superchargers nearby or the cheapest time to charge.
+  low_margin:
+    name: Margin above the minimum (percentage points)
+    description: The notice comes this many points above your minimum (default 5; 0 = right at the minimum).
   tomorrow_notify:
     name: Evening notice when tomorrow is tight
     description: If your usual distance on the next weekday and the temperature forecast would take the battery below your minimum, there is one notification in Home Assistant in the evening and the event ladecockpit_notice (kind tomorrow).
