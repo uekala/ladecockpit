@@ -63,6 +63,8 @@ ADDON_OPTION_MAP = {
     "month_report": "MONTH_REPORT",
     "standby_alert": "STANDBY_ALERT_PCT",
     "unplug_notify": "UNPLUG_NOTIFY",
+    "low_notify": "LOW_NOTIFY",
+    "low_margin": "LOW_MARGIN",
     "tomorrow_notify": "TOMORROW_NOTIFY",
     "tomorrow_hour": "TOMORROW_HOUR",
     "entity_weather": "HA_ENT_WEATHER",
@@ -265,6 +267,9 @@ class Settings:
     standby_alert_pct: float
     # Beim Schnellladen melden, ab wann sich Weiterladen kaum noch lohnt (siehe unplug.py)
     unplug_notify: bool = True
+    # Melden, wenn der Akku unter Untergrenze + low_margin fällt (lowbattery.py)
+    low_notify: bool = True
+    low_margin: int = 5
     # Abends melden, wenn der Akku morgen voraussichtlich unter die Untergrenze fällt (tomorrow.py)
     tomorrow_notify: bool = True
     tomorrow_hour: int = 20
@@ -486,6 +491,8 @@ def load() -> Settings:
         month_report=_bool("MONTH_REPORT", True),
         standby_alert_pct=max(0.0, _float("STANDBY_ALERT_PCT", 3.0) or 0.0),
         unplug_notify=_bool("UNPLUG_NOTIFY", True),
+        low_notify=_bool("LOW_NOTIFY", True),
+        low_margin=min(30, max(0, _int("LOW_MARGIN", 5))),
         tomorrow_notify=_bool("TOMORROW_NOTIFY", True),
         tomorrow_hour=min(23, max(0, _int("TOMORROW_HOUR", 20))),
         ent_weather=_env("HA_ENT_WEATHER"),

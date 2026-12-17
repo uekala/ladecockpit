@@ -61,6 +61,7 @@ from .db import DB
 from .entities import EntityPublisher
 from .export import sessions_csv
 from .homeassistant import HAClient
+from .lowbattery import LowBatteryNotifier
 from .nearby import Nearby
 from .reports import MonthReporter
 from .sync import SyncService
@@ -125,6 +126,7 @@ async def lifespan(_app: FastAPI):
         if ha.configured:
             tasks.append(asyncio.create_task(StandbyAlerter(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(TomorrowNotifier(settings, db, ha, dashboard).run_forever()))
+            tasks.append(asyncio.create_task(LowBatteryNotifier(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(CalendarNotifier(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(YearNotifier(settings, db, ha, dashboard).run_forever()))
             tasks.append(asyncio.create_task(BudgetNotifier(settings, db, ha, dashboard).run_forever()))

@@ -1,3 +1,7 @@
+## 0.62.0 – 2026-12-17
+
+- Neue Meldung *Akku niedrig*: Fällt der Akku unter die Untergrenze des Ladefensters plus 5 Prozentpunkte (Option *Abstand zur Untergrenze*) und lädt das Auto nicht, gibt es einmal je Entladung eine Benachrichtigung mit Reichweite und freien Superchargern in der Nähe, sonst dem günstigsten Ladetermin. Event `ladecockpit_notice` mit `kind: low`.
+
 ## 0.61.0 – 2026-12-17
 
 - Rechnungen von EnBW mobility+ lassen sich als PDF einlesen (*Export → Andere Anbieter*), bisher ging das nur mit Electra. Eine Ladung pro Rechnung.
