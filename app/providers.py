@@ -1,6 +1,6 @@
 """Ladungen, die nicht über Tesla laufen: aus der Rechnung eines anderen Anbieters.
 
-Wer mit der Ladekarte oder App eines Ladenetzes lädt (z. B. Electra), bekommt die Rechnung von
+Wer mit der Ladekarte oder App eines Ladenetzes lädt (z. B. Electra oder EnBW mobility+), bekommt die Rechnung von
 diesem Anbieter, nicht von Tesla, und die Ladung steht nicht in der Tesla-Ladehistorie. Lädt man
 das Rechnungs-PDF hoch, wird daraus eine eigene Ladung mit dem Netz DIRECT: Ort, Beginn, Dauer,
 kWh, Preis und Betrag kommen aus der Rechnung, das PDF bleibt wie eine Tesla-Rechnung gespeichert.
@@ -142,7 +142,82 @@ def parse_electra(text: str, tz: tzinfo) -> dict | None:
     }
 
 
-PARSERS = (parse_electra,)
+_ENBW_IDLE = re.compile(r"blockier|standgeb", re.I)
+
+
+def _enbw_totals(text: str) -> list[tuple[str, float, float]]:
+    """Die Summenzeilen der ersten Seite („Ladeenergie 0,53 € 0,10 € (19%) 0,63 €“) als (Name, netto, brutto)."""
+    head = re.search(r"Nettobetrag\s+Umsatzsteuer\s+Bruttobetrag(.*?)Rechnungsendbetrag", text, re.S)
+    if not head:
+        return []
+    cur = r"\s?(?:€|EUR)"
+    row = re.compile(rf"^(?P<name>\S.*?)\s+(?P<net>-?[\d.,]+){cur}\s+-?[\d.,]+{cur}\s+\([^)]*%\)\s+(?P<gross>-?[\d.,]+){cur}\s*$",
+                     re.M)
+    return [(m["name"], _num(m["net"]), _num(m["gross"])) for m in row.finditer(head.group(1))]
+
+
+def parse_enbw(text: str, tz: tzinfo) -> dict | None:
+    """Eine Ladung aus dem Text einer Rechnung von EnBW mobility+, oder None, wenn es keine ist."""
+    if not re.search(r"EnBW mobility\+ Rechnung", text, re.I):
+        return None
+    number = re.search(r"Rechnungs-Nr\.\s*(\d[\d ]*\d)", text)
+    if not number:
+        raise InvoiceError("EnBW invoice without an invoice number.")
+    starts = re.findall(r"Ladestart:\s*(\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}:\d{2})", text)
+    if not starts:
+        raise InvoiceError("EnBW invoice without a charging session.")
+    if len(starts) > 1:
+        # Lieber gar nicht als halb: Es würde nur eine Ladung mit dem Betrag aller Ladungen entstehen.
+        raise InvoiceError("EnBW invoices with more than one charging session are not supported yet.")
+    start = datetime.strptime(starts[0], "%d.%m.%Y %H:%M:%S").replace(tzinfo=tz).astimezone(UTC)
+    length = re.search(r"Ladedauer:\s*(\d+):(\d{2}):(\d{2})", text)
+    stop = start + timedelta(hours=int(length[1]), minutes=int(length[2]), seconds=int(length[3])) if length else None
+
+    place = re.search(r"^1 \d{2}\.\d{2}\.\d{4} ([^\n]+)\n\s*\d{4,5} ([^\n]+)", text, re.M)
+    if not place:
+        raise InvoiceError("EnBW invoice without the address of the station.")
+    # „1,179 kWh zu 54 ct/kWh“ ist genauer als die gerundete Menge in der Tabelle.
+    energy = re.search(r"([\d.,]+)\s?kWh zu ([\d.,]+)\s?(ct|€|EUR)\s?/\s?kWh", text)
+    if not energy:
+        raise InvoiceError("EnBW invoice without energy in kWh.")
+    kwh = _num(energy[1])
+    price = _num(energy[2]) / (100 if energy[3] == "ct" else 1)
+
+    rows = [r for r in _enbw_totals(text) if not r[0].startswith("Summe")]
+    charging = [r for r in rows if r[0].startswith("Ladeenergie")]
+    total = re.search(r"^Rechnungsendbetrag\s+(-?[\d.,]+)\s?(?:€|EUR)\s*$", text, re.M)
+    if not charging or not total:
+        raise InvoiceError("EnBW invoice without amounts.")
+    fees = [r for r in rows if r not in charging]
+    evse = re.search(r"Ladepunkt-ID:\s*([A-Z]{2})(\S+)", text)
+    ident = number.group(1).replace(" ", "")
+    return {
+        "session_id": f"enbw-{ident}",
+        "provider": "enbw",
+        "vin": None,
+        "site": f"{place[1].strip()}, {place[2].strip()}",
+        "country": evse[1] if evse else None,
+        "start_ts": start.isoformat(timespec="seconds"),
+        "stop_ts": stop.isoformat(timespec="seconds") if stop else None,
+        "unlatch_ts": None,
+        "kwh": round(kwh, 3),
+        "charge_cost": round(sum(r[2] for r in charging), 2),
+        "idle_fee": round(sum((r[2] for r in fees if _ENBW_IDLE.search(r[0])), 0.0), 2),
+        "other_fee": round(sum((r[2] for r in fees if not _ENBW_IDLE.search(r[0])), 0.0), 2),
+        "total": round(_num(total[1]), 2),
+        "currency": "EUR",
+        "price": round(price, 4),
+        "raw": {"provider": "enbw", "invoiceNumber": ident, "net": round(sum(r[1] for r in rows), 2),
+                "evseId": evse[1] + evse[2] if evse else None,
+                "fees": [{"feeType": "CHARGING", "uom": "kwh", "usageBase": kwh, "rateBase": price,
+                          "totalDue": gross, "netDue": net, "currencyCode": "EUR"} for _, net, gross in charging]
+                + [{"feeType": "IDLE" if _ENBW_IDLE.search(label) else "OTHER", "description": label,
+                    "totalDue": gross, "netDue": net, "currencyCode": "EUR"} for label, net, gross in fees]},
+        "invoice_name": f"{ident}.pdf",
+    }
+
+
+PARSERS = (parse_electra, parse_enbw)
 
 
 def parse(text: str, tz: tzinfo) -> dict:

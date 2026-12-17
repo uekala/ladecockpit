@@ -378,13 +378,13 @@ Wird eine MultiPass-Ladung als Supercharger angezeigt (oder umgekehrt), bitte ei
 
 ### Andere Ladekarten
 
-Ladungen mit einer fremden Ladekarte erscheinen nicht in Teslas Ladehistorie. Unter Export → Andere Anbieter kannst du aktuell Electra-Rechnungen als PDF hochladen. Alternativ liest Ladecockpit ein eingerichtetes IMAP-Postfach regelmäßig und ausschließlich lesend aus. Die Nachrichten bleiben ungelesen und werden nicht verschoben.
+Ladungen mit einer fremden Ladekarte erscheinen nicht in Teslas Ladehistorie. Unter Export → Andere Anbieter kannst du aktuell Rechnungen von Electra und EnBW mobility+ als PDF hochladen. Electra-Rechnungen kommen per Mail: Ist ein IMAP-Postfach eingerichtet, liest Ladecockpit es regelmäßig und ausschließlich lesend aus. Die Nachrichten bleiben ungelesen und werden nicht verschoben.
 
 Bei Docker auf Unraid liegt das persistente Datenverzeichnis in /mnt/user/appdata/ladecockpit/data und wird nach /data eingebunden. **Vor einer Umstellung von einem bestehenden Docker-Volume zuerst den bisherigen Inhalt von /data sichern und in dieses Verzeichnis kopieren**, sonst startet Ladecockpit mit einer leeren Datenbank und ohne bisherige Rechnungen/Tokens.
 
 Konfiguration in .env: IMAP_HOST, IMAP_PORT (Standard 993), IMAP_USER, IMAP_PASSWORD, IMAP_FOLDER (Standard INBOX), MAILBOX_INTERVAL_MIN (Standard 30) und MAILBOX_DAYS (erster Suchzeitraum, Standard 120). Für Gmail ein App-Passwort statt des normalen Kontopassworts verwenden. Zugangsdaten nicht in Git einchecken.
 
-Unterstützt werden aktuell Electra-Rechnungen. Der Upload-Endpunkt lautet POST /api/import/invoice mit Content-Type: application/pdf.
+Unterstützt werden aktuell Rechnungen von Electra und EnBW mobility+. EnBW verschickt sie nicht per Mail: In der EnBW-App unter *Profil → Rechnungen* herunterladen und hier hochladen (eine Ladung pro Rechnung). Der Upload-Endpunkt lautet POST /api/import/invoice mit Content-Type: application/pdf.
 
 ## Schnittstelle (API)
 
