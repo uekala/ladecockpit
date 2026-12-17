@@ -7,7 +7,8 @@ blueprint:
     now take about 6 min."), the evening notice when the battery is tight
     for tomorrow and the notice before an appointment in your calendar that
     needs more battery than you will have, your Tesla year on 31 December and
-    the warning when your monthly charging budget gets tight.
+    the warning when your monthly charging budget gets tight, and the low
+    battery notice with free Superchargers nearby.
     Ladecockpit sends each notice once.
   domain: automation
   author: uekala
@@ -56,6 +57,11 @@ blueprint:
           default: true
           selector:
             boolean: {}
+        low:
+          name: Battery low (minimum of the charge window plus margin)
+          default: true
+          selector:
+            boolean: {}
 
 mode: queued
 max: 10
@@ -66,6 +72,7 @@ variables:
   calendar: !input calendar
   year: !input year
   budget: !input budget
+  low: !input low
   kind: "{{ trigger.event.data.kind | default('') }}"
   title: "{{ trigger.event.data.title | default('Ladecockpit') }}"
   text: "{{ (trigger.event.data.text | default(''))[:255] }}"
@@ -81,6 +88,7 @@ conditions:
   - "{{ kind != 'calendar' or calendar }}"
   - "{{ kind != 'year' or year }}"
   - "{{ kind != 'budget' or budget }}"
+  - "{{ kind != 'low' or low }}"
 
 actions:
   - action: notify.send_message
