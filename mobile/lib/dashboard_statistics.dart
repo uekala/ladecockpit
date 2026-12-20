@@ -350,6 +350,13 @@ extension _DashboardStatistics on _DashboardPageState {
         ? (seasons['quarters'] as List).whereType<Map>().toList()
         : <Map>[];
     String seasonName(dynamic id) => id == 'winter' ? tr('Winterzeit') : tr('Sommerzeit');
+    String quarterName(dynamic id) => switch (id) {
+          'winter' => tr('Winter'),
+          'spring' => tr('Frühling'),
+          'summer' => tr('Sommer'),
+          'autumn' => tr('Herbst'),
+          _ => '$id',
+        };
     final insights = rawInsights is List ? rawInsights.whereType<Map>().toList() : <Map>[];
     final matchingTips = insights.where((item) => item['kind'] == 'season').toList();
     final tip = matchingTips.isEmpty ? null : matchingTips.first;
@@ -385,7 +392,7 @@ extension _DashboardStatistics on _DashboardPageState {
           Text(tr('Jahreszeiten im Detail'), style: TextStyle(fontWeight: FontWeight.w700)),
           for (final quarter in quarters)
             _statisticsMetric(
-              tr(quarter['id']?.toString() ?? ''),
+              quarterName(quarter['id']),
               quarter['kwh_per_100'] is num ? '${_statNumber(quarter['kwh_per_100'])} kWh/100 ${_statisticsUnit()}' : '–',
               detail: trf('{0} {1}', [_statNumber(quarter['distance'], 0), _statisticsUnit()]),
             ),

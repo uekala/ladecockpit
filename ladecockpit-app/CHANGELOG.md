@@ -1,3 +1,7 @@
+## 0.62.1 – 2026-12-20
+
+- Handy-App: Die Jahreszeiten unter *Statistiken* stehen jetzt auf Deutsch (Winter, Frühling, Sommer, Herbst) statt englisch und klein geschrieben.
+
 ## 0.62.0 – 2026-12-17
 
 - Neue Meldung *Akku niedrig*: Fällt der Akku unter die Untergrenze des Ladefensters plus 5 Prozentpunkte (Option *Abstand zur Untergrenze*) und lädt das Auto nicht, gibt es einmal je Entladung eine Benachrichtigung mit Reichweite und freien Superchargern in der Nähe, sonst dem günstigsten Ladetermin. Event `ladecockpit_notice` mit `kind: low`.
