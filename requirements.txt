@@ -16,7 +16,7 @@ certifi==2026.11.20
     #   httpx
 click==8.5.1
     # via uvicorn
-fastapi==0.168.0
+fastapi==0.168.3
     # via -r requirements.in
 fonttools==4.69.1
     # via fpdf2
@@ -36,7 +36,7 @@ idna==3.22
     # via
     #   anyio
     #   httpx
-opentelemetry-api==1.46.1
+opentelemetry-api==1.46.2
     # via
     #   -r requirements.in
     #   fastapi
@@ -46,15 +46,15 @@ pydantic==2.14.4
     # via fastapi
 pydantic-core==2.50.5
     # via pydantic
-pypdf==7.3.1
+pypdf==7.4.2
     # via -r requirements.in
 pypdfium2==5.15.2
     # via -r requirements.in
 python-dotenv==1.2.4
     # via uvicorn
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via uvicorn
-starlette==1.10.0
+starlette==1.11.2
     # via fastapi
 typing-extensions==4.16.0
     # via
@@ -70,7 +70,7 @@ typing-inspection==0.4.5
     #   pydantic
 tzdata==2026.6
     # via -r requirements.in
-uvicorn==0.56.0
+uvicorn==0.58.0
     # via -r requirements.in
 uvloop==0.24.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
     # via uvicorn

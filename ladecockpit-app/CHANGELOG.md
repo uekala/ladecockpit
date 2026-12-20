@@ -1,6 +1,8 @@
 ## 0.62.0 – 2026-12-17
 
 - Neue Meldung *Akku niedrig*: Fällt der Akku unter die Untergrenze des Ladefensters plus 5 Prozentpunkte (Option *Abstand zur Untergrenze*) und lädt das Auto nicht, gibt es einmal je Entladung eine Benachrichtigung mit Reichweite und freien Superchargern in der Nähe, sonst dem günstigsten Ladetermin. Event `ladecockpit_notice` mit `kind: low`.
+- Fehlerbehebung: Liefert ein vorgeschalteter Proxy statt Home Assistant mit HTTP 200 eine Anmeldeseite, brach das Lesen einzelner Werte, der Zonen für den Wächter-Modus und des Verlaufs mit einem Fehler ab. Das zählt jetzt wie „nicht erreichbar“.
+- Abhängigkeiten aktualisiert: FastAPI 0.168.0 → 0.168.3, Starlette 1.10.0 → 1.11.2, Uvicorn 0.56.0 → 0.58.0, pypdf 7.3.1 → 7.4.2 (mit Sicherheitskorrekturen beim Lesen von PDFs), opentelemetry-api 1.46.1 → 1.46.2, PyYAML 6.0.4 → 6.0.5.
 
 ## 0.61.0 – 2026-12-17
 
