@@ -37,6 +37,16 @@ def parse_dt(value) -> datetime | None:
     return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
+def json_list(response: httpx.Response) -> list:
+    """Die Antwort als Liste – leer, wenn Home Assistant etwas anderes liefert, etwa die Anmeldeseite eines
+    vorgeschalteten Proxys mit HTTP 200."""
+    try:
+        body = response.json()
+    except ValueError:
+        return []
+    return body if isinstance(body, list) else []
+
+
 def websocket_url(ha_url: str) -> str:
     """WebSocket-Adresse zur REST-Adresse: im Add-on über den Supervisor-Proxy, sonst /api/websocket."""
     base = ha_url.rstrip("/")
@@ -101,7 +111,11 @@ class HAClient:
         if r.status_code >= 400:
             self.last_error = f"Home Assistant answered HTTP {r.status_code}"
             return None
-        return r.json()
+        try:
+            return r.json()
+        except ValueError:
+            self.last_error = "Home Assistant did not answer with JSON"
+            return None
 
     async def zones(self) -> list[dict]:
         """Die Zonen von Home Assistant: [{"id": "zone.home", "name": "Home"}, …] – für den Wächter-Modus."""
@@ -114,7 +128,7 @@ class HAClient:
         if r.status_code >= 400:
             return []
         out = []
-        for item in r.json() or []:
+        for item in json_list(r):
             eid = str(item.get("entity_id") or "")
             if eid.startswith("zone."):
                 attrs = item.get("attributes") or {}
@@ -166,7 +180,7 @@ class HAClient:
         if r.status_code >= 400:
             return []
         points: list[tuple[datetime, float]] = []
-        for series in r.json() or []:
+        for series in json_list(r):
             for row in series:
                 val = as_float(row.get("state"))
                 dt = parse_dt(row.get("last_changed") or row.get("last_updated"))
@@ -256,7 +270,7 @@ class HAClient:
         if r.status_code >= 400:
             return []
         out: list[tuple[datetime, str]] = []
-        for series in r.json() or []:
+        for series in json_list(r):
             for row in series:
                 dt = parse_dt(row.get("last_changed") or row.get("last_updated"))
                 if dt is not None:
