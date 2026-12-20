@@ -847,13 +847,9 @@ const Map<String, String> english = {
       'Since {0}',
   'Jahreszeiten im Detail':
       'Seasons in detail',
-  'winter':
-      'Winter',
-  'spring':
+  'Frühling':
       'Spring',
-  'summer':
-      'Summer',
-  'autumn':
+  'Herbst':
       'Autumn',
   'Gesamtstrecke':
       'Total distance',
