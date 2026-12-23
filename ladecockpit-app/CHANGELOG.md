@@ -1,3 +1,7 @@
+## 0.63.0 – 2026-12-23
+
+- Handy-App: Eine Sicherung lässt sich jetzt auch in der App einspielen (*Auswertung → Berichte & Export → Sicherung einspielen*), mit Rückfrage vor dem Ersetzen.
+
 ## 0.62.2 – 2026-12-23
 
 - Neues Basis-Image mit Python 3.14.11 und aktuellen Debian-Paketen: schließt bekannte Lücken in OpenSSL, glibc und weiteren Systembibliotheken. An den Funktionen ändert sich nichts.

@@ -27,6 +27,77 @@ extension _DashboardExports on _DashboardPageState {
     }
   }
 
+  static Future<XFile?> _pickBackupFile() => openFile(acceptedTypeGroups: [
+        XTypeGroup(
+          label: 'ZIP',
+          extensions: ['zip'],
+          // Manche Dateiablagen auf Android melden eine ZIP-Datei nur unter einem der anderen Namen.
+          mimeTypes: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'],
+          uniformTypeIdentifiers: ['public.zip-archive'],
+        ),
+      ]);
+
+  /// Eine Sicherung vom Handy auswählen und nach einer Rückfrage auf dem Server einspielen.
+  Future<void> _restoreBackup() async {
+    if (_restoring) return;
+    try {
+      final file = await (widget.pickBackup ?? _pickBackupFile)();
+      if (file == null || !mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          icon: Icon(Icons.warning_amber_rounded, color: Theme.of(dialogContext).colorScheme.error),
+          title: Text(tr('Sicherung einspielen?')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(file.name, style: TextStyle(fontWeight: FontWeight.w700)),
+                SizedBox(height: 10),
+                Text(tr('Ladehistorie, Messwerte und Einstellungen auf deinem Server werden durch den Stand aus dieser Datei ersetzt. Was danach dazugekommen ist, geht verloren. Das lässt sich nicht rückgängig machen.')),
+                SizedBox(height: 10),
+                Text(tr('Im Zweifel vorher unter „Datensicherung“ den jetzigen Stand speichern. Die Tesla-Anmeldung bleibt erhalten.'),
+                  style: TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(tr('Abbrechen')),
+            ),
+            FilledButton(
+              key: ValueKey('backup-restore-confirm'),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(tr('Ersetzen')),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      _update(() => _restoring = true);
+      final result = await _client.restoreBackup(await file.readAsBytes());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(trf('Sicherung eingespielt: {0} Ladungen, {1} Rechnungen.',
+            [result['sessions'] ?? 0, result['invoices'] ?? 0]))),
+      );
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(friendlyError(error))),
+      );
+    } finally {
+      if (mounted && _restoring) _update(() => _restoring = false);
+    }
+  }
+
   Future<void> _shareInvoicePdf(String sessionId, String site) async {
     try {
       final bytes = await _client.invoicePdf(sessionId);
@@ -294,6 +365,32 @@ extension _DashboardExports on _DashboardPageState {
               subtitle: Text(tr('Ladehistorie, Messwerte und Rechnungen in einer Datei teilen oder speichern')),
               trailing: Icon(Icons.chevron_right, color: AppTheme.textSecondary),
               onTap: _shareBackup,
+            ),
+          ),
+        // Im Modus „Nur Handy“ gibt es keinen Server, auf dem man etwas einspielen könnte.
+        if (_data?['mode'] != 'demo' && _client is! PhoneCockpitClient)
+          Card(
+            child: ListTile(
+              key: ValueKey('backup-restore'),
+              contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+              leading: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppTheme.accentTeal.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(Icons.settings_backup_restore, color: AppTheme.accentTeal),
+              ),
+              title: Text(tr('Sicherung einspielen'),
+                style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(_restoring
+                  ? tr('Wird eingespielt …')
+                  : tr('Den Stand aus einer gespeicherten Sicherung wiederherstellen')),
+              trailing: _restoring
+                  ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+              onTap: _restoring ? null : _restoreBackup,
             ),
           ),
         for (final year in years)

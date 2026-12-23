@@ -1,3 +1,5 @@
+## 0.63.0 – 2026-12-23
+- **Handy-App: Sicherung einspielen.** Unter *Auswertung → Berichte & Export* steht neben *Datensicherung* jetzt *Sicherung einspielen*, das ging bisher nur in der Web-App. Du wählst die ZIP-Datei auf dem Handy aus; bevor etwas ersetzt wird, nennt die App die Datei und fragt nach. Danach steht da, wie viele Ladungen und Rechnungen eingespielt wurden. Eine defekte oder fremde Datei ändert nichts, die Tesla-Anmeldung bleibt erhalten. Im Modus „Nur Handy“ und in der Demo gibt es den Punkt nicht.
 ## 0.62.2 – 2026-12-23
 - Neues Basis-Image mit Python 3.14.11 und aktuellen Debian-Paketen: schließt bekannte Lücken in OpenSSL, glibc und weiteren Systembibliotheken. An den Funktionen ändert sich nichts.
 ## 0.62.1 – 2026-12-20

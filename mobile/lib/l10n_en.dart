@@ -1101,6 +1101,34 @@ const Map<String, String> english = {
       'Backup',
   'Datensicherung fehlgeschlagen (HTTP {0}).':
       'Backup failed (HTTP {0}).',
+  'Der Server hat nicht rechtzeitig geantwortet. Bitte in den Ladevorgängen prüfen, ob die Sicherung eingespielt wurde.':
+      'The server did not answer in time. Please check your charging sessions to see whether the backup was restored.',
+  'Der Server kann noch keine Sicherung einspielen. Bitte Ladecockpit aktualisieren.':
+      'The server cannot restore a backup yet. Please update Ladecockpit.',
+  'Die Sicherung ist zu groß. Es wurde nichts geändert.':
+      'The backup is too large. Nothing was changed.',
+  'Die Sicherung stammt von einem neueren Ladecockpit. Bitte zuerst den Server aktualisieren. Es wurde nichts geändert.':
+      'This backup was made by a newer Ladecockpit. Please update the server first. Nothing was changed.',
+  'Die Datei ist keine lesbare Ladecockpit-Sicherung. Es wurde nichts geändert.':
+      'This file is not a readable Ladecockpit backup. Nothing was changed.',
+  'Einspielen fehlgeschlagen (HTTP {0}).':
+      'Restore failed (HTTP {0}).',
+  'Sicherung einspielen?':
+      'Restore backup?',
+  'Ladehistorie, Messwerte und Einstellungen auf deinem Server werden durch den Stand aus dieser Datei ersetzt. Was danach dazugekommen ist, geht verloren. Das lässt sich nicht rückgängig machen.':
+      'The charging history, readings and settings on your server will be replaced with those in this file. Anything added since then is lost. This cannot be undone.',
+  'Im Zweifel vorher unter „Datensicherung“ den jetzigen Stand speichern. Die Tesla-Anmeldung bleibt erhalten.':
+      'If in doubt, save the current state under “Backup” first. The Tesla sign-in is kept.',
+  'Ersetzen':
+      'Replace',
+  'Sicherung eingespielt: {0} Ladungen, {1} Rechnungen.':
+      'Backup restored: {0} sessions, {1} invoices.',
+  'Sicherung einspielen':
+      'Restore backup',
+  'Wird eingespielt …':
+      'Restoring …',
+  'Den Stand aus einer gespeicherten Sicherung wiederherstellen':
+      'Bring back the state from a saved backup',
   'Einrichtung prüfen':
       'Setup check',
   'Gespart':
