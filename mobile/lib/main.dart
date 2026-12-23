@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:file_selector/file_selector.dart' show XTypeGroup, openFile;
 import 'package:flutter/services.dart' show Clipboard;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -89,7 +90,7 @@ class LadecockpitApp extends StatelessWidget {
 }
 
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key, this.client, this.updates, this.cache, this.lock, this.notices});
+  const DashboardPage({super.key, this.client, this.updates, this.cache, this.lock, this.notices, this.pickBackup});
 
   /// Für Tests austauschbar; die App nutzt die Standards.
   final CockpitClient? client;
@@ -97,6 +98,7 @@ class DashboardPage extends StatefulWidget {
   final DashboardCache? cache;
   final AppLock? lock;
   final PhoneNotices? notices;
+  final Future<XFile?> Function()? pickBackup;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -118,6 +120,8 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
   String? _error;
   bool _loading = false;
   bool _silentLoading = false;
+  // True, solange eine Sicherung hochgeladen und eingespielt wird.
+  bool _restoring = false;
   int _selectedTab = 0;
   String _statisticsRange = 'all';
   DateTime? _lastSuccessfulFetch;
