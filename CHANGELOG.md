@@ -1,3 +1,5 @@
+## 0.62.2 – 2026-12-23
+- Neues Basis-Image mit Python 3.14.11 und aktuellen Debian-Paketen: schließt bekannte Lücken in OpenSSL, glibc und weiteren Systembibliotheken. An den Funktionen ändert sich nichts.
 ## 0.62.1 – 2026-12-20
 - **Handy-App: Jahreszeiten auf Deutsch.** Unter *Statistiken → Winter gegen Sommer → Jahreszeiten im Detail* standen die Jahreszeiten englisch und klein geschrieben („winter“, „spring“ …). Jetzt stehen dort Winter, Frühling, Sommer und Herbst.
 ## 0.62.0 – 2026-12-17
