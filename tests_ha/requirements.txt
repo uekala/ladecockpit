@@ -1,4 +1,3 @@
 pytest-homeassistant-custom-component==0.13.375
-# Ohne feste Version nimmt pip das neueste habluetooth; in 10.0.1 fehlt recover_adapter, das die Test-Fixtures patchen.
-# Kann weg, sobald pytest-homeassistant-custom-component dazu passt.
+# habluetooth 10 hat recover_adapter nicht mehr, das die Test-Bibliothek ersetzt; bis sie nachzieht, bleibt es bei 9.
 habluetooth==9.0.0
