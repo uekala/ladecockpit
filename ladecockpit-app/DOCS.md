@@ -51,7 +51,7 @@ Möchtest du lieber mit einem eigenen Preis vergleichen, z. B. dem, mit dem du d
 
 ## Datensicherung und Jahresübersicht
 
-In der Web-App gibt es unter **Verbindungen & API-Kosten** die Knöpfe **Sicherung herunterladen** und **Sicherung einspielen**: Ladehistorie, Messwerte und Rechnungen in einer Datei, ohne die Tesla-Anmeldung. Das Einspielen ersetzt die Ladehistorie; Ladungen, die schon an Home Assistant gemeldet wurden, werden nicht doppelt gebucht. Nach einem Umzug auf ein anderes Home Assistant einmal bei Tesla anmelden.
+In der Web-App gibt es unter **Exporte und Sicherung** die Knöpfe **Sicherung herunterladen** und **Sicherung einspielen**, in der Handy-App unter **Auswertung → Berichte & Export** die Punkte **Datensicherung** und **Sicherung einspielen**: Ladehistorie, Messwerte und Rechnungen in einer Datei, ohne die Tesla-Anmeldung. Das Einspielen ersetzt die Ladehistorie; Ladungen, die schon an Home Assistant gemeldet wurden, werden nicht doppelt gebucht. Nach einem Umzug auf ein anderes Home Assistant einmal bei Tesla anmelden.
 
 Unter **Export** steht für jedes Jahr mit Ladungen eine **Jahresübersicht** als PDF: eine Zeile pro Monat mit Ladungen, kWh, netto, MwSt., brutto und Gutschriften. Mit einer Entität für den Kilometerstand kommen die gefahrene Strecke je Monat und fürs ganze Jahr dazu und was 100 km gekostet haben (alles Laden, auch zu Hause).
 
