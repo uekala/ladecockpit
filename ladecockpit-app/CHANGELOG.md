@@ -2,6 +2,10 @@
 
 - Handy-App: Eine Sicherung lässt sich jetzt auch in der App einspielen (*Auswertung → Berichte & Export → Sicherung einspielen*), mit Rückfrage vor dem Ersetzen.
 
+## 0.62.2 – 2026-12-23
+
+- Neues Basis-Image mit Python 3.14.11 und aktuellen Debian-Paketen: schließt bekannte Lücken in OpenSSL, glibc und weiteren Systembibliotheken. An den Funktionen ändert sich nichts.
+
 ## 0.62.1 – 2026-12-20
 
 - Handy-App: Die Jahreszeiten unter *Statistiken* stehen jetzt auf Deutsch (Winter, Frühling, Sommer, Herbst) statt englisch und klein geschrieben.
