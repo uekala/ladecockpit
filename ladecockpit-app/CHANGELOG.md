@@ -1,3 +1,7 @@
+## 0.63.0 – 2026-12-23
+
+- Handy-App: Eine Sicherung lässt sich jetzt auch in der App einspielen (*Auswertung → Berichte & Export → Sicherung einspielen*), mit Rückfrage vor dem Ersetzen.
+
 ## 0.62.1 – 2026-12-20
 
 - Handy-App: Die Jahreszeiten unter *Statistiken* stehen jetzt auf Deutsch (Winter, Frühling, Sommer, Herbst) statt englisch und klein geschrieben.

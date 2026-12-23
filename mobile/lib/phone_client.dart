@@ -218,6 +218,8 @@ class PhoneCockpitClient extends CockpitClient {
   @override
   Future<List<int>> backupZip() async => throw _notYet();
   @override
+  Future<Map<String, dynamic>> restoreBackup(List<int> zip) async => throw _notYet();
+  @override
   Future<List<int>> invoiceZip(String month) async => throw _notYet();
   @override
   Future<Map<String, dynamic>> monthReportPages(String month) async => throw _notYet();

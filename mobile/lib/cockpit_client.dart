@@ -527,6 +527,42 @@ class CockpitClient {
     return response.bodyBytes;
   }
 
+  /// Spielt eine Sicherung ein: Der Server prüft die ZIP-Datei und ersetzt dann seine Ladehistorie.
+  /// Liefert die Zahl der Ladungen (`sessions`) und Rechnungen (`invoices`) aus der Sicherung.
+  Future<Map<String, dynamic>> restoreBackup(List<int> zip) async {
+    final uri = await _endpoint('/api/restore');
+    final http.Response response;
+    try {
+      response = await _http.post(uri,
+          headers: {...await _headers(json: true), 'Content-Type': 'application/zip'},
+          body: zip)
+          .timeout(Duration(minutes: 10));
+    } on TimeoutException {
+      // Der Server kann schon dabei sein: nicht behaupten, es sei nichts passiert.
+      throw CockpitException(tr('Der Server hat nicht rechtzeitig geantwortet. Bitte in den Ladevorgängen prüfen, ob die Sicherung eingespielt wurde.'));
+    }
+    if (response.statusCode == 401) {
+      throw CockpitException(tr('Anmeldung fehlgeschlagen. Bitte App-Passwort prüfen.'));
+    }
+    if (response.statusCode == 404 || response.statusCode == 405) {
+      throw CockpitException(tr('Der Server kann noch keine Sicherung einspielen. Bitte Ladecockpit aktualisieren.'));
+    }
+    if (response.statusCode == 413) {
+      throw CockpitException(tr('Die Sicherung ist zu groß. Es wurde nichts geändert.'));
+    }
+    if (response.statusCode == 400) {
+      // Der Server prüft die Datei, bevor er etwas ersetzt.
+      throw CockpitException(utf8.decode(response.bodyBytes, allowMalformed: true).contains('newer Ladecockpit')
+          ? tr('Die Sicherung stammt von einem neueren Ladecockpit. Bitte zuerst den Server aktualisieren. Es wurde nichts geändert.')
+          : tr('Die Datei ist keine lesbare Ladecockpit-Sicherung. Es wurde nichts geändert.'));
+    }
+    if (response.statusCode != 200) {
+      throw CockpitException(trf('Einspielen fehlgeschlagen (HTTP {0}).', [response.statusCode]));
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
+    return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+  }
+
   Future<List<int>> invoiceZip(String month) async {
     final uri = await _endpoint('/api/invoices/$month.zip');
     final response = await _http.get(uri, headers: await _headers())

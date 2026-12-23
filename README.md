@@ -276,7 +276,7 @@ content: >-
 
 ### Datensicherung und Umzug
 
-In der Web-App unter **Verbindungen & API-Kosten** gibt es **Sicherung herunterladen** und **Sicherung einspielen**. Die Datei (`ladecockpit-backup-JJJJ-MM-TT.zip`) enthält die Ladehistorie, die Messwerte von Akku und Kilometerstand, die Einstellungen aus der Web-App und alle bereits geholten Rechnungen.
+In der Web-App unter **Exporte und Sicherung** gibt es **Sicherung herunterladen** und **Sicherung einspielen**, in der Handy-App unter **Auswertung → Berichte & Export** die Punkte **Datensicherung** und **Sicherung einspielen**. Die Datei (`ladecockpit-backup-JJJJ-MM-TT.zip`) enthält die Ladehistorie, die Messwerte von Akku und Kilometerstand, die Einstellungen aus der Web-App und alle bereits geholten Rechnungen.
 
 - Die Tesla-Anmeldung steckt nicht in der Datei. Nach einem Umzug auf ein anderes Gerät meldest du dich dort einmal neu bei Tesla an.
 - Beim Einspielen wird die Ladehistorie der Installation durch die aus der Sicherung ersetzt. Die Datei wird vorher geprüft; eine defekte oder fremde Datei ändert nichts.
