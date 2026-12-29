@@ -144,3 +144,24 @@ def test_call_service_and_events_report_failures(settings):
     ha = _client(settings, lambda r: httpx.Response(403))
     assert _run(ha.fire_event("ladecockpit_notice", {})) is False
     assert ha.last_error == "Home Assistant rejected the event (HTTP 403)"
+
+
+def test_failed_service_call_keeps_a_short_reason(settings):
+    answers = [httpx.Response(500, json={"message": "Vehicle\n is " + "x" * 500}), httpx.Response(502, text="Bad Gateway"),
+               httpx.Response(200, json=[])]
+
+    async def go():
+        ha = _client(settings, lambda request: answers.pop(0))
+        assert not await ha.call_service("switch", "turn_on", {})
+        assert ha.last_call_error.startswith("HTTP 500: Vehicle is xxx") and len(ha.last_call_error) < 220
+        assert not await ha.call_service("switch", "turn_on", {})
+        assert ha.last_call_error == "HTTP 502: Bad Gateway"
+        assert await ha.call_service("switch", "turn_on", {}) and ha.last_call_error is None
+
+        def down(request):
+            raise httpx.ConnectError("no route")
+        ha = _client(settings, down)
+        assert not await ha.call_service("switch", "turn_on", {})
+        assert ha.last_call_error == "not reachable (ConnectError)"
+
+    _run(go())

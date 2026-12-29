@@ -1,7 +1,7 @@
 """0.52.0: Reicht es bis morgen?"""
 import asyncio
 import dataclasses
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from app import tomorrow
@@ -31,6 +31,43 @@ def test_weekday_distance_and_low_battery():
     ok = tomorrow.check(odo=odometer(), soc=60, floor=20, climate=CLIMATE, fallback_pct_km=0.18,
                         standby_pct_day=1.0, temp=15.0, temp_source="recent", tz=TZ, now=NOW)
     assert ok["pct"] == 13.8 and not ok["low"]
+
+
+def _days(km: dict[date, float], start: date, end: date, tz=TZ):
+    """Kilometerstand mit ``km`` je Tag, sonst 10 km."""
+    pts, odo, d = [], 1000.0, start
+    while d < end:
+        at = datetime(d.year, d.month, d.day, 8, tzinfo=tz)
+        pts.append((at.astimezone(UTC), odo))
+        odo += km.get(d, 10.0)
+        pts.append(((at + timedelta(hours=1)).astimezone(UTC), odo))
+        d += timedelta(days=1)
+    return pts
+
+
+def test_one_long_trip_does_not_count():
+    day = date(2026, 12, 10)
+    odo = _days({day - timedelta(weeks=2): 700.0}, day - timedelta(weeks=8), day)
+    assert tomorrow.weekday_km(odo, TZ, day) == (10.0, 8)
+
+
+def test_german_holidays_count_like_a_sunday():
+    assert [tomorrow.easter(y) for y in (2024, 2025, 2026, 2027, 2038)] == [
+        date(2024, 3, 31), date(2025, 4, 20), date(2026, 4, 5), date(2027, 3, 28), date(2038, 4, 25)]
+    found = [d for n in range(365) if tomorrow.is_holiday(d := date(2026, 1, 1) + timedelta(days=n))]
+    assert found == [date(2026, 1, 1), date(2026, 4, 3), date(2026, 4, 6), date(2026, 5, 1), date(2026, 5, 14),
+                     date(2026, 5, 25), date(2026, 10, 3), date(2026, 12, 25), date(2026, 12, 26)]
+    day = date(2026, 12, 25)                                  # Freitag: sonst 80 km, sonntags 5 km
+    km = {day - timedelta(days=n): {4: 80.0, 6: 5.0}.get((day - timedelta(days=n)).weekday(), 10.0) for n in range(1, 57)}
+    odo = _days(km, day - timedelta(days=56), day)
+    assert tomorrow.weekday_km(odo, TZ, day) == (5.0, 8)
+    vienna = ZoneInfo("Europe/Vienna")
+    assert tomorrow.weekday_km(odo, vienna, day) == (80.0, 8)
+    # am Freitag darauf ist Neujahr; am 8. Januar fehlen beide Feiertage bei den Freitagen
+    later = date(2027, 1, 8)
+    odo = _days({d: 80.0 for n in range(1, 57) if (d := later - timedelta(days=n)).weekday() == 4},
+                later - timedelta(days=56), later)
+    assert tomorrow.weekday_km(odo, TZ, later) == (80.0, 6)
 
 
 def test_too_little_history():

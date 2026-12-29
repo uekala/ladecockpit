@@ -184,18 +184,21 @@ def measured_kw(states: dict[str, list[tuple[datetime, float]]],
     """Richtwerte, ersetzt durch gemessene Leistung, wo das Auto sie im Stand gemeldet hat.
 
     Tesla meldet die Leistung nur in ganzen kW – für Klima, Kabinenschutz und Akkuheizung reicht das,
-    für das wache Auto (≈ 0,2 kW) nicht. Gezählt wird nur, wenn genau dieser Verbraucher lief."""
+    für das wache Auto (≈ 0,2 kW) nicht. Gezählt wird nur, wenn genau dieser Verbraucher lief.
+    Negative Werte sind Laden (z. B. −130 kW am Supercharger), kein Verbrauch, und zählen nicht."""
     prior = dict(DEFAULT_KW)
     series = {k: v for k, v in states.items() if v}
     times = {k: [p[0] for p in v] for k, v in series.items()}
     seen: dict[str, list[float]] = {k: [] for k in MEASURED}
     for ts, kw in power:
+        if kw < 0:
+            continue
         now = {k: _value_at(series[k], times[k], ts) for k in series}
         if now.get("awake") != 1:
             continue
         on = [k for k in MEASURED if now.get(k) == 1 or (k == "climate" and now.get("precondition") == 1)]
         if len(on) == 1:
-            seen[on[0]].append(abs(kw))
+            seen[on[0]].append(kw)
     measured = {}
     for k, values in seen.items():
         if len(values) >= MEASURED_MIN:

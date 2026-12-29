@@ -47,6 +47,17 @@ def json_list(response: httpx.Response) -> list:
     return body if isinstance(body, list) else []
 
 
+def _call_error(response: httpx.Response) -> str:
+    """Warum ein Dienst scheiterte: HTTP-Status und die Meldung von Home Assistant, in einer Zeile und gekürzt."""
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    text = body.get("message") if isinstance(body, dict) else response.text
+    text = " ".join(str(text or "").split())[:200]
+    return f"HTTP {response.status_code}" + (f": {text}" if text else "")
+
+
 def websocket_url(ha_url: str) -> str:
     """WebSocket-Adresse zur REST-Adresse: im Add-on über den Supervisor-Proxy, sonst /api/websocket."""
     base = ha_url.rstrip("/")
@@ -68,6 +79,7 @@ class HAClient:
         self.s = settings
         self._ws_connect = ws_connect or _default_ws_connect
         self.last_error: str | None = None
+        self.last_call_error: str | None = None   # warum call_service zuletzt scheiterte, gekürzt fürs Log
         self._http = (
             httpx.AsyncClient(
                 base_url=settings.ha_url,
@@ -303,14 +315,20 @@ class HAClient:
         return True
 
     async def call_service(self, domain: str, service: str, data: dict, timeout: float | None = None) -> bool:
+        self.last_call_error = None
         if not self._http:
+            self.last_call_error = "Home Assistant is not configured"
             return False
         try:
             extra = {"timeout": timeout} if timeout else {}
             r = await self._http.post(f"/api/services/{domain}/{service}", json=data, **extra)
-        except httpx.HTTPError:
+        except httpx.HTTPError as e:
+            self.last_call_error = f"not reachable ({e.__class__.__name__})"
             return False
-        return r.status_code < 400
+        if r.status_code >= 400:
+            self.last_call_error = _call_error(r)
+            return False
+        return True
 
     async def service_response(self, domain: str, service: str, data: dict) -> dict | None:
         """Einen Dienst mit Antwort aufrufen (z. B. weather.get_forecasts); die service_response oder None."""

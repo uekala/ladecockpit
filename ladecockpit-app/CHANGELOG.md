@@ -1,3 +1,9 @@
+## 0.63.1 – 2026-12-29
+
+- Fehlerbehebung: Die Aufteilung des Standverlusts zählte Ladeleistung als Klima. Das stimmt jetzt auch für schon gespeicherte Werte.
+- Wächter-Modus je Ort: Eingeschaltet wird erst nach dem Aussteigen, vergebliche Versuche werden seltener, der Grund steht im Log.
+- *Reicht es bis morgen* rechnet mit der mittleren Strecke des Wochentags statt mit dem Durchschnitt; bundesweite Feiertage zählen wie ein Sonntag.
+
 ## 0.63.0 – 2026-12-23
 
 - Handy-App: Eine Sicherung lässt sich jetzt auch in der App einspielen (*Auswertung → Berichte & Export → Sicherung einspielen*), mit Rückfrage vor dem Ersetzen.
