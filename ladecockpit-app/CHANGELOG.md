@@ -1,3 +1,7 @@
+## 0.64.0 – 2026-12-29
+
+- Neu im Tipp zum Navigationsziel: Kommst du an einem bekannten Supercharger kurz vor der günstigen Zeit am Abend an, steht dort, ab wann es zuletzt günstiger war und was die kWh dann kostete.
+
 ## 0.63.1 – 2026-12-29
 
 - Fehlerbehebung: Die Aufteilung des Standverlusts zählte Ladeleistung als Klima. Das stimmt jetzt auch für schon gespeicherte Werte.

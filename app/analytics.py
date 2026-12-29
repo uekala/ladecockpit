@@ -365,6 +365,37 @@ def _tariff(items: list[dict]) -> dict | None:
             "saving": round(peak_kwh * (peak - off), 2)}
 
 
+CHEAPER_DAYS = 90                       # nur Ladungen aus dieser Zeit sagen etwas über den heutigen Tarif
+CHEAPER_MIN = 2                         # so viele günstige Ladungen am Abend belegen die Uhrzeit
+CHEAPER_WITHIN = timedelta(hours=3)     # länger wartet niemand
+
+
+def _cheaper_from(items: list[dict], at: datetime) -> dict | None:
+    """Wird es an diesem Standort am Abend günstiger? {"time", "price", "peak"} für eine Ankunft um ``at`` (Ortszeit).
+
+    Wann genau Tesla umschaltet, steht in keiner Rechnung. ``time`` ist deshalb die früheste Uhrzeit am Abend, zu
+    der eine Ladung schon günstig war („spätestens ab“). None, wenn später am Abend auch eine teure begann,
+    ``at`` schon in der günstigen Zeit liegt oder bis dahin mehr als CHEAPER_WITHIN vergeht."""
+    groups = _tariff_groups([x for x in items if x["_local"] >= at - timedelta(days=CHEAPER_DAYS)])
+    if not groups:
+        return None
+    low, high = groups
+    evening = [x for x in low if x["_local"].hour >= OFF_PEAK_HOURS[1]]
+    if len(evening) < CHEAPER_MIN:
+        return None
+
+    def clock(x: dict) -> tuple[int, int]:
+        return x["_local"].hour, x["_local"].minute
+
+    first = min(clock(x) for x in evening)
+    if any(clock(x) >= first for x in high):
+        return None
+    start = at.replace(hour=first[0], minute=first[1], second=0, microsecond=0)
+    if not timedelta(0) < start - at <= CHEAPER_WITHIN:
+        return None
+    return {"time": f"{start:%H:%M}", "price": _group_price(evening), "peak": _group_price(high)}
+
+
 def _day_price_reference(month_items: list[dict], site_items: dict[tuple[str, str], list[dict]]) -> dict | None:
     """Der Referenzpreis aus den Rechnungen selbst: der Tagespreis der Standorte, an denen du geladen hast.
 
@@ -1168,6 +1199,22 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
             parts.append(i18n.t(lang, key, dest=r["destination"], site=_place(r["site"]), price=money(r["avg_price"]),
                                 n=r["sessions"], slot=(r["slot"] or {}).get("label", "").lower(),
                                 range=(r["slot"] or {}).get("range", ""), slot_price=money((r["slot"] or {}).get("avg_price") or 0)))
+        # Günstiger ab …: nur, wenn genau ein bekannter Standort passt und die Fahrzeit bekannt ist
+        r["cheaper_from"] = None
+        eta = (car_now.get("route") or {}).get("minutes")
+        if r["matches"] == 1 and eta is not None:
+            try:
+                seen = datetime.fromisoformat(car_now["as_of"])
+            except (KeyError, TypeError, ValueError):
+                seen = now_utc
+            arrival = max(now_utc, seen + timedelta(minutes=eta)).astimezone(tz)
+            here = [x for x in priced if x.get("site") == r["site_name"] and (x.get("network") or SUPERCHARGER) == SUPERCHARGER]
+            cheaper = _cheaper_from(here, arrival)
+            if cheaper:
+                r["cheaper_from"] = {**cheaper, "arrival": _iso(arrival)}
+                there = arrival - now_utc <= timedelta(minutes=2)
+                parts.append(i18n.t(lang, "in_route_cheaper_now" if there else "in_route_cheaper", at=f"{arrival:%H:%M}",
+                                    time=cheaper["time"], price=money(cheaper["price"]), peak=money(cheaper["peak"])))
         if stalls and stalls["free"] is not None:
             parts.append(i18n.t(lang, "in_route_stalls", free=stalls["free"], total=stalls["total"] or "?"))
         insights.insert(0, {"kind": "route", "text": " ".join(parts),
