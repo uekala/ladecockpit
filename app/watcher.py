@@ -97,6 +97,7 @@ class Watcher:
         self._last_refresh: datetime | None = None
         self.limit_tried: datetime | None = None   # letzter Fehlschlag beim Setzen des Ladelimits
         self.sentry_tried: datetime | None = None  # letzter Fehlschlag beim Schalten des Wächter-Modus
+        self.sentry_fails = 0                      # Fehlschläge in Folge seit dem Abstellen (siehe sentry.due)
         self.trip_tried: datetime | None = None    # dasselbe für den Reise-Knopf
 
     async def run_forever(self) -> None:
@@ -175,9 +176,8 @@ class Watcher:
             log.exception("Updating the trip failed")
         try:
             # Wächter-Modus je Ort, wenn gewünscht: einmal je Abstellen; ohne Empfang erst, wenn das Auto zurück ist.
-            if sentry.due(self.sentry_tried, self.db, now):
-                failed = await sentry.apply(self.s, self.db, self.ha, now) == "failed"
-                self.sentry_tried = now if failed else None
+            if sentry.due(self.sentry_tried, self.sentry_fails, self.db, now):
+                self.sentry_result(await sentry.apply(self.s, self.db, self.ha, now), now)
         except Exception:
             log.exception("Switching Sentry Mode failed")
         self._track_home(values, live.get("units", {}), now)
@@ -186,6 +186,14 @@ class Watcher:
             self.db.prune_readings(now - timedelta(days=KEEP_DAYS))
             self._last_prune = now
         return live
+
+    def sentry_result(self, result: str, now: datetime) -> None:
+        """Nach sentry.apply: Fehlschläge zählen, damit die Abstände wachsen; nach Erfolg oder Fahrt von vorn."""
+        self.sentry_tried = now if result == "failed" else None
+        if result == "failed":
+            self.sentry_fails += 1
+        elif result not in ("occupied", "unknown"):
+            self.sentry_fails = 0
 
     async def seed_from_history(self, now: datetime | None = None) -> int:
         """Neuinstallation: die letzten Tage aus dem Verlauf von HA übernehmen, damit Akkustand,
@@ -267,7 +275,7 @@ class Watcher:
         if shift is not None:
             self._store_state("st_shift", shift, now)
         power = new.get("power")
-        if power is not None and shift != 0.0:      # nur im Stand
+        if power is not None and power >= 0 and shift != 0.0:      # nur im Stand; negativ = lädt
             self._store_state("st_power", float(power), now)
 
     def _track_charge_power(self, live: dict, now: datetime) -> None:

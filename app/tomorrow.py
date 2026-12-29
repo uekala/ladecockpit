@@ -1,7 +1,8 @@
 """Reicht es bis morgen? Abends ein Blick auf den nächsten Tag.
 
-* Strecke: was du an diesem Wochentag in den letzten ``WEEKS`` Wochen im Schnitt gefahren bist (Tage ohne
-  Fahrt zählen mit 0), aus dem Kilometerstand.
+* Strecke: was du an diesem Wochentag in den letzten ``WEEKS`` Wochen üblicherweise gefahren bist, aus dem
+  Kilometerstand: der Median, damit eine einzelne lange Reise nicht zählt (Tage ohne Fahrt zählen mit 0).
+  Bundesweite Feiertage zählen wie ein Sonntag, wenn die Zeitzone ``Europe/Berlin`` ist.
 * Temperatur: die Tiefst- und Höchsttemperatur aus der Vorhersage einer Wetter-Entität in Home Assistant
   (``HA_ENT_WEATHER``, sonst ``HA_ENT_OUTSIDE_TEMP``, wenn das eine ``weather.``-Entität ist), sonst der
   Durchschnitt der letzten 24 Stunden.
@@ -20,6 +21,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime, timedelta
+from statistics import median
 
 from . import i18n, notices, stats
 from .config import Settings
@@ -38,17 +40,42 @@ CHECK_EVERY_S = 600
 FORECAST_TTL_S = 3600
 
 
+def easter(year: int) -> date:
+    """Ostersonntag (gregorianisch, Verfahren nach Meeus/Jones/Butcher)."""
+    a, (b, c) = year % 19, divmod(year, 100)
+    d, e = divmod(b, 4)
+    h = (19 * a + b - d - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    i, k = divmod(c, 4)
+    n = (32 + 2 * e + 2 * i - h - k) % 7
+    month, rest = divmod(h + n - 7 * ((a + 11 * h + 22 * n) // 451) + 114, 31)
+    return date(year, month, rest + 1)
+
+
+def is_holiday(day: date) -> bool:
+    """Bundesweiter Feiertag in Deutschland. Feiertage einzelner Länder zählen als normale Werktage."""
+    if (day.month, day.day) in ((1, 1), (5, 1), (10, 3), (12, 25), (12, 26)):
+        return True
+    # Karfreitag, Ostermontag, Christi Himmelfahrt, Pfingstmontag
+    return (day - easter(day.year)).days in (-2, 1, 39, 50)
+
+
+def day_kind(day: date, tz) -> int:
+    """Wochentag (Montag = 0); ein Feiertag zählt wie Sonntag, aber nur in der Zeitzone Europe/Berlin."""
+    return 6 if getattr(tz, "key", None) == "Europe/Berlin" and is_holiday(day) else day.weekday()
+
+
 def weekday_km(odo: list[tuple[datetime, float]], tz, day: date) -> tuple[float, int] | None:
-    """(Ø km an diesem Wochentag, gezählte Tage) aus den letzten WEEKS Wochen; None, wenn zu wenig Verlauf."""
+    """(übliche km an so einem Tag, gezählte Tage) aus den letzten WEEKS Wochen; None, wenn zu wenig Verlauf.
+    Der Tag direkt davor ist noch nicht zu Ende und zählt nicht."""
     if len(odo) < 2:
         return None
     first = odo[0][0].astimezone(tz).date()
     days = stats.daily_distance(odo, tz)
-    same = [day - timedelta(weeks=w) for w in range(1, WEEKS + 1)]
-    same = [d for d in same if d >= first]
+    past = (day - timedelta(days=n) for n in range(2, WEEKS * 7 + 1))
+    same = [d for d in past if d >= first and day_kind(d, tz) == day_kind(day, tz)]
     if len(same) < MIN_WEEKS:
         return None
-    return sum(days.get(d, 0.0) for d in same) / len(same), len(same)
+    return median(days.get(d, 0.0) for d in same), len(same)
 
 
 def pct_per_km(climate: dict | None, temp: float | None, fallback: float | None) -> float | None:

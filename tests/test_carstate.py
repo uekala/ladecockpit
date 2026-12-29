@@ -68,6 +68,9 @@ def test_watcher_reads_the_car_values(settings, db):
     assert state["charge_limit"] == 90.0 and state["destination"] == "Hamburg" and state["tpms_warn_rl"] is True
     assert db.readings_since("st_power", T0) == [(T0, 3.0)]
     assert db.readings_since("st_shift", T0) == [(T0, 1.0)]
+    ha.states["sensor.leistung"] = "-132"                       # Supercharger: Laden ist kein Verbrauch
+    asyncio.run(w._track_car(T0 + timedelta(seconds=30)))
+    assert len(db.readings_since("st_power", T0)) == 1
     ha.states["sensor.fahrmodus"] = "D"
     ha.states["sensor.leistung"] = "25"
     asyncio.run(w._track_car(T0 + timedelta(minutes=1)))
@@ -93,6 +96,9 @@ def test_measured_power_replaces_the_typical_value():
     assert prior["heater"] == 6.0 - drain.DEFAULT_KW["awake"]
     assert prior["climate"] == drain.DEFAULT_KW["climate"]
     assert drain.measured_kw(states, power[:2])[1] == {}
+    charging = [(T0 + timedelta(minutes=m), -132.0) for m in (6, 10, 21, 45)]      # Supercharger: kein Verbrauch
+    assert drain.measured_kw(states, sorted(power + charging))[1] == {"heater": 6.0}
+    assert drain.measured_kw(states, charging)[1] == {}
 
 
 def test_dashboard_takes_the_charge_limit_from_the_car_and_warns_about_tyres(settings):

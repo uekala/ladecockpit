@@ -527,7 +527,8 @@ async def sentry_auto_save(body: SentryIn):
     result = "disabled"
     if opts["on"] and not settings.demo:
         result = await sentry.apply(settings, db, ha, datetime.now(UTC), force=True)
-        watcher.sentry_tried = datetime.now(UTC) if result == "failed" else None
+        watcher.sentry_fails = 0           # neu gespeichert: die Abstände beginnen von vorn
+        watcher.sentry_result(result, datetime.now(UTC))
     return {**sentry.view(settings, db), "result": result}
 
 

@@ -5,6 +5,7 @@ import json
 from datetime import UTC, datetime, timedelta
 
 from app import carstate, drain, sentry
+from app.watcher import Watcher
 
 NOW = datetime(2026, 12, 9, 18, tzinfo=UTC)
 
@@ -87,12 +88,49 @@ def test_failure_in_the_garage_is_retried_only_while_still_parked_there(settings
     bad = _HA(ok=False)
     assert _run(settings, db, bad) == "failed" and not sentry.applied(db)
     # ohne Empfang wartet der Watcher, statt das Auto immer wieder zu wecken
-    assert not sentry.due(NOW, db, NOW + timedelta(hours=1))
+    assert not sentry.due(NOW, 1, db, NOW + timedelta(hours=1))
+    assert sentry.due(NOW, 1, db, NOW + timedelta(hours=12))
     _car(db, "not_home", shift="D", on=False)          # meldet sich erst wieder beim Wegfahren
     db.kv_set("vehicle_state", json.dumps({**carstate.load(db.kv_get("vehicle_state")), "awake": True}))
-    assert sentry.due(NOW, db, NOW + timedelta(minutes=6))
+    assert sentry.due(NOW, 5, db, NOW + timedelta(minutes=1))   # fährt: nicht warten
     good = _HA()
     assert _run(settings, db, good) == "driving" and not good.calls
+
+
+def test_waits_until_everybody_got_out(settings, db):
+    _on(db)
+    _entities(db)
+    ha = _HA()
+    state = {"location": "Supermarkt", "shift": "P", "sentry": False, "present": True}
+    db.kv_set("vehicle_state", json.dumps(state))
+    assert _run(settings, db, ha) == "occupied" and not ha.calls and not sentry.applied(db)
+    db.kv_set("vehicle_state", json.dumps({**state, "present": False}))
+    assert _run(settings, db, ha) == "on"
+    db.kv_set("vehicle_state", json.dumps({**state, "location": "Mainz"}))
+    assert _run(settings, db, ha, force=True) == "on"                 # in der App gespeichert: sofort
+    db.kv_set("vehicle_state", json.dumps({**state, "location": "home", "sentry": True}))
+    assert _run(settings, db, ha) == "off"                            # ausschalten geht auch mit Insassen
+
+
+def test_failures_while_awake_back_off_and_start_over_after_a_drive(settings, db, caplog):
+    _on(db)
+    _entities(db)
+    parked = {"location": "Supermarkt", "shift": "P", "sentry": False, "awake": True}
+    db.kv_set("vehicle_state", json.dumps(parked))
+    ha = _HA(ok=False)
+    ha.last_call_error = "HTTP 500: vehicle rejected the command"
+    w = Watcher(settings, db, ha, None)
+    now = NOW
+    for minutes in (5, 10, 20, 40, 60, 60):
+        w.sentry_result(_run(settings, db, ha, now), now)
+        assert not sentry.due(w.sentry_tried, w.sentry_fails, db, now + timedelta(minutes=minutes - 1))
+        now += timedelta(minutes=minutes)
+        assert sentry.due(w.sentry_tried, w.sentry_fails, db, now)
+    assert "vehicle rejected the command" in caplog.text
+    db.kv_set("vehicle_state", json.dumps({**parked, "shift": "D"}))
+    assert sentry.due(w.sentry_tried, w.sentry_fails, db, w.sentry_tried + timedelta(minutes=1))
+    w.sentry_result(_run(settings, db, ha, now), now)
+    assert w.sentry_tried is None and w.sentry_fails == 0
 
 
 def test_zone_matching():

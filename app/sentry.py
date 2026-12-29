@@ -12,12 +12,15 @@ Abstellen so. Während der Fahrt wird nichts geschaltet.
 Ohne Empfang (Tiefgarage) erreicht kein Befehl das Auto. Ladecockpit versucht es dann nicht immer wieder
 (jeder Weckversuch kostet bei Tesla Guthaben), sondern erst, wenn das Auto sich wieder meldet – und nur, wenn
 es dann noch am selben Ort steht. Fährt es schon, ist der Befehl hinfällig. Der Wächter selbst läuft im Auto
-auch ohne Empfang weiter; was beim Einfahren an war, bleibt also an."""
+auch ohne Empfang weiter; was beim Einfahren an war, bleibt also an.
+
+Solange jemand im Auto sitzt, wird der Wächter nicht eingeschaltet, sondern erst nach dem Aussteigen.
+Schlägt das Schalten bei wachem Auto fehl, wachsen die Abstände bis zum nächsten Versuch (siehe due)."""
 from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from . import carlimit, carstate, drain
 from .config import Settings
@@ -31,7 +34,21 @@ AWAY = ("not_home", "away")         # Zustand des Trackers außerhalb aller Zone
 CALL_TIMEOUT = carlimit.CALL_TIMEOUT
 MAX_ZONES = 20
 
-due = carlimit.due                  # gleiche Wartezeiten nach einem Fehlschlag wie beim Ladelimit
+RETRY_MAX = timedelta(minutes=60)
+
+
+def due(tried: datetime | None, fails: int, db: DB, now: datetime) -> bool:
+    """Darf der Watcher es (wieder) versuchen? Nach einem Fehlschlag bei wachem Auto nach 5, 10, 20, 40, dann
+    alle 60 Minuten; schläft es oder hat keinen Empfang, wie beim Ladelimit nur alle zwölf Stunden. Fährt das
+    Auto, immer: dann wird nichts geschaltet, aber das nächste Abstellen beginnt von vorn."""
+    if tried is None:
+        return True
+    state = carstate.load(db.kv_get("vehicle_state"))
+    if carstate.shift_value(state.get("shift")) == 0.0:
+        return True
+    if state.get("awake") is not True:
+        return now - tried >= carlimit.RETRY_ASLEEP
+    return now - tried >= min(RETRY_MAX, carlimit.RETRY_AWAKE * 2 ** min(max(fails, 1) - 1, 10))
 
 
 def _names(raw) -> list[str]:
@@ -106,11 +123,11 @@ def _record(db: DB, place: str, sentry: bool | None, now: datetime) -> None:
 
 async def apply(settings: Settings, db: DB, ha, now: datetime, *, force: bool = False) -> str:
     """Den Wächter für den Ort schalten, an dem das Auto gerade abgestellt ist. ``force``: der Nutzer hat
-    gerade gespeichert – auch schalten, wenn an diesem Ort schon einmal geschaltet wurde.
+    gerade gespeichert – auch schalten, wenn an diesem Ort schon einmal geschaltet wurde oder jemand im Auto sitzt.
 
     Ergebnis: "disabled" (nicht gewünscht), "no_entity", "driving", "unknown" (Ort nicht bekannt, z. B. ohne
-    Empfang), "unchanged" (hier schon geschaltet oder steht schon so), "on"/"off" (eingeschaltet/
-    ausgeschaltet) oder "failed" (Home Assistant oder das Auto nicht erreichbar; siehe due)."""
+    Empfang), "unchanged" (hier schon geschaltet oder steht schon so), "occupied" (einschalten erst nach dem
+    Aussteigen), "on"/"off" (eingeschaltet/ausgeschaltet) oder "failed" (Home Assistant oder das Auto nicht erreichbar; siehe due)."""
     opts = options(settings, db)
     if not opts["on"]:
         return "disabled"
@@ -131,9 +148,12 @@ async def apply(settings: Settings, db: DB, ha, now: datetime, *, force: bool = 
     if state.get("sentry") is wanted:
         _record(db, place, wanted, now)
         return "unchanged"
+    if wanted and not force and state.get("present") is True:
+        return "occupied"
     service = "turn_on" if wanted else "turn_off"
     if not await ha.call_service("switch", service, {"entity_id": target}, timeout=CALL_TIMEOUT):
-        log.warning("Could not switch Sentry Mode %s at %s via Home Assistant", "on" if wanted else "off", place)
+        log.warning("Could not switch Sentry Mode %s at %s via Home Assistant: %s", "on" if wanted else "off",
+                    place, getattr(ha, "last_call_error", None) or "unknown reason")
         return "failed"
     log.info("Sentry Mode switched %s at %s via Home Assistant (%s)", "on" if wanted else "off", place, target)
     _record(db, place, wanted, now)
