@@ -1,3 +1,7 @@
+## 0.65.2 – 2026-12-30
+
+- Behoben: Das Ladefenster ließ sich scheinbar nicht speichern, wenn das Auto schläft und das Ladelimit auch im Auto gesetzt werden soll. Der Server antwortet jetzt nach höchstens 8 Sekunden und stellt das Auto im Hintergrund um.
+
 ## 0.65.1 – 2026-12-30
 
 - Behoben: Ältere Tage fehlten beim Verbrauch je Außentemperatur, wenn eine Wetter-Entität eingestellt ist. Für die Zeit vor dem ersten eigenen Messwert zählt jetzt die Außentemperatur des Autos.
