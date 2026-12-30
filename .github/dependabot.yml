@@ -10,6 +10,10 @@ updates:
       time: "05:00"
       timezone: "Europe/Berlin"
     open-pull-requests-limit: 5
+    ignore:
+      # habluetooth 10 passt nicht zur Test-Bibliothek von Home Assistant, siehe tests_ha/requirements.txt.
+      - dependency-name: "habluetooth"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
