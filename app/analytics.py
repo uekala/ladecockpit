@@ -179,27 +179,70 @@ def _quarter(ts: datetime, tz) -> str:
     return QUARTERS[(month % 12) // 3]
 
 
-def _season_row(sid: str, s: dict) -> dict:
+def _season_row(sid: str, s: dict, battery: float | None = None) -> dict:
+    """battery: kWh, die im Zeitraum netto aus dem Akku kamen (None: unbekannt, dann zählt nur das Laden)."""
     solid = s["distance"] >= SEASON_MIN_DISTANCE and s["kwh"] > 0
+    used = s["kwh"] + (battery or 0.0)
     return {"id": sid, "distance": round(s["distance"]), "kwh": round(s["kwh"], 1),
             "cost": round(s["cost"], 2), "sessions": s["sessions"],
-            "kwh_per_100": round(s["kwh"] / s["distance"] * 100, 1) if solid else None,
-            "per_100": round(s["cost"] / s["distance"] * 100, 2) if solid else None,
+            "kwh_per_100": round(used / s["distance"] * 100, 1) if solid else None,
+            "per_100": round(used * s["cost"] / s["kwh"] / s["distance"] * 100, 2) if solid else None,
             "avg_price": round(s["cost"] / s["kwh"], 4) if s["kwh"] else None}
 
 
+def _spans(start: datetime, end: datetime, key) -> list[tuple[str, datetime, datetime]]:
+    """[start, end] an den Stellen geteilt, an denen key(ts) wechselt (auf die Minute genau)."""
+    out, begin, t = [], start, start
+    while t < end:
+        nxt = min(t + timedelta(days=1), end)
+        if key(nxt) != key(t):
+            lo, hi = t, nxt
+            while hi - lo > timedelta(minutes=1):
+                mid = lo + (hi - lo) / 2
+                lo, hi = (mid, hi) if key(mid) == key(t) else (lo, mid)
+            out.append((key(t), begin, hi))
+            begin = hi
+        t = nxt
+    out.append((key(end), begin, end))
+    return out
+
+
+def _season_battery(groups: list[tuple[dict, object]], soc: list | None, kwh_pct: float | None,
+                    start: datetime, end: datetime) -> dict[tuple[int, str], float] | None:
+    """kWh aus dem Akku je Zeitraum, über alle seine Abschnitte. None, wenn an einer Grenze der Akkustand
+    fehlt oder ein Zeitraum damit keinen Verbrauch mehr hätte: Dann zählt überall nur das Laden."""
+    out = {}
+    for n, (sums, key) in enumerate(groups):
+        for sid, a, b in _spans(start, end, key):
+            kwh = stats.from_battery(soc, kwh_pct, a, b)
+            if kwh is None:
+                return None
+            out[n, sid] = out.get((n, sid), 0.0) + kwh
+        if any(s["kwh"] > 0 and s["kwh"] + out.get((n, sid), 0.0) <= 0 for sid, s in sums.items()):
+            return None
+    return out
+
+
 def _seasons(odo: list[tuple[datetime, float]], priced: list[dict], home: list, tz,
-             now_utc: datetime) -> dict | None:
+             now_utc: datetime, soc: list[tuple[datetime, float]] | None = None,
+             kwh_pct: float | None = None) -> dict | None:
     """Verbrauch und Kosten pro 100 km der letzten zwölf Monate, einmal geteilt in Winter- und Sommerzeit
     und einmal in die vier meteorologischen Jahreszeiten: Strecke aus dem Kilometerstand, Energie und
-    Kosten aus den Rechnungen plus Laden zu Hause."""
+    Kosten aus den Rechnungen plus Laden zu Hause. Verbrauch und Kosten pro 100 km rechnen den Akkustand an
+    den Grenzen mit, sonst zahlt der Winter für Kilometer, die im Sommer den Akku geleert haben."""
     since = now_utc - timedelta(days=SEASON_DAYS)
     empty = lambda: {"distance": 0.0, "kwh": 0.0, "cost": 0.0, "sessions": 0}  # noqa: E731
     halves = {sid: empty() for sid in ("winter", "summer")}
     quarters = {sid: empty() for sid in QUARTERS}
 
+    def half(ts: datetime) -> str:
+        return "summer" if _is_summer(ts, tz) else "winter"
+
+    def quarter(ts: datetime) -> str:
+        return _quarter(ts, tz)
+
     def buckets(ts: datetime) -> tuple[dict, dict]:
-        return halves["summer" if _is_summer(ts, tz) else "winter"], quarters[_quarter(ts, tz)]
+        return halves[half(ts)], quarters[quarter(ts)]
 
     points = [p for p in odo if p[0] >= since]
     if len(points) < 2:
@@ -231,8 +274,10 @@ def _seasons(odo: list[tuple[datetime, float]], priced: list[dict], home: list, 
                 s["kwh"] += kwh
                 s["cost"] += cost or 0.0
 
-    out = [_season_row(sid, s) for sid, s in halves.items()]
-    by_quarter = [_season_row(sid, s) for sid, s in quarters.items()]
+    battery = None if skipped else _season_battery([(halves, half), (quarters, quarter)], soc, kwh_pct, start, now_utc)
+    battery = battery or {}
+    out = [_season_row(sid, s, battery.get((0, sid))) for sid, s in halves.items()]
+    by_quarter = [_season_row(sid, s, battery.get((1, sid))) for sid, s in quarters.items()]
     if not any(s["kwh_per_100"] for s in out + by_quarter):
         return None
     winter, summer = out
@@ -1096,8 +1141,11 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
         soc=soc if status["soc_source"] == "live" else None, target=target,
         soc_readings=readings.get("soc") or [], kwh_pct=kwh_pct, now=now_utc))
     status["refresh"] = vehicle.refresh_seconds(status.get("charging"))
-    climate = vehicle.consumption_by_temperature(readings.get("soc_long") or [], odo_all,
-                                                 readings.get("temp") or [], tz, kwh_pct)
+    # Mit der Zeit vor dem ersten eigenen Messwert, stundenweise aus der Langzeitstatistik von HA.
+    soc_all = (readings.get("soc_stat") or []) + (readings.get("soc_long") or [])
+    climate = vehicle.consumption_by_temperature(soc_all, odo_all,
+                                                 (readings.get("temp_stat") or []) + (readings.get("temp") or []),
+                                                 tz, kwh_pct)
     if climate and len(climate["bands"]) >= 2:
         cold, warm = climate["bands"][0], climate["bands"][-1]
         more = (cold["pct_per_100"] / warm["pct_per_100"] - 1) * 100 if warm["pct_per_100"] else 0
@@ -1116,7 +1164,7 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
             cost=money(excess["extra_cost_100"]) if excess.get("extra_cost_100") else ""),
             "action": {"go": "climate"}})
 
-    seasons = _seasons(odo_all, priced, home, tz, now_utc)
+    seasons = _seasons(odo_all, priced, home, tz, now_utc, soc_all, kwh_pct)
     if seasons and seasons["kwh_diff_pct"] is not None and abs(seasons["kwh_diff_pct"]) >= SEASON_MIN_GAP:
         w, s = seasons["seasons"]
         insights.append({"kind": "season", "text": i18n.t(
@@ -1227,8 +1275,8 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
                                          if (tires.get("pressure") or {}).get(w) is not None else "")
             for w in tires["warn"])
         insights.insert(0, {"kind": "tires", "text": i18n.t(lang, "in_tires", wheels=wheels), "action": {"go": "none"}})
-    yoy = stats.year_over_year(priced, odo_all, home, now_local)
-    records = stats.records(priced, odo_all, home, tz, now_local)
+    yoy = stats.year_over_year(priced, odo_all, home, now_local, soc_all, kwh_pct)
+    records = stats.records(priced, odo_all, home, tz, now_local, soc_all, kwh_pct)
     if records and records.get("new"):
         rid = records["new"][0]
         r = records[rid]

@@ -189,7 +189,8 @@ def standby(*, odo: list[tuple[datetime, float]], soc: list[tuple[datetime, floa
             "worst": view(max(long_ones, key=lambda p: p["drop"] / p["hours"])),
             "longest": view(max(periods, key=lambda p: p["hours"])),
             "last": view(max(periods, key=lambda p: p["end"])),
-            "drain": drain.breakdown(periods, states or {}, kwh_pct, price, sources, power),
+            "drain": drain.breakdown(periods, states or {}, kwh_pct, price, sources, power,
+                                     total_pct_day=pct_day),
             "exact": bool(shift)}
 
 
@@ -208,8 +209,49 @@ def _pct(now: float | None, before: float | None) -> int | None:
     return round((now / before - 1) * 100)
 
 
+SOC_BEFORE = timedelta(days=7)    # so alt darf der letzte Akkustand vor einer Grenze sein (Auto schläft, kein Empfang)
+SOC_AFTER = timedelta(hours=12)   # gibt es davor keinen, zählt der erste danach
+
+
+def soc_at(soc: list[tuple[datetime, float]], ts: datetime) -> float | None:
+    """Akkustand zu einem Zeitpunkt: der letzte davor, sonst der erste kurz danach."""
+    i = bisect_right(soc, ts, key=lambda p: p[0])
+    if i and ts - soc[i - 1][0] <= SOC_BEFORE:
+        return soc[i - 1][1]
+    if i < len(soc) and soc[i][0] - ts <= SOC_AFTER:
+        return soc[i][1]
+    return None
+
+
+def from_battery(soc: list[tuple[datetime, float]] | None, kwh_pct: float | None,
+                 start: datetime, end: datetime) -> float | None:
+    """kWh, die zwischen zwei Zeitpunkten netto aus dem Akku kamen (negativ: er ist am Ende voller).
+
+    Geladene kWh allein sind nicht der Verbrauch: Was am Anfang im Akku war, wurde vorher geladen."""
+    if not soc or not kwh_pct:
+        return None
+    a, b = soc_at(soc, start), soc_at(soc, end)
+    return None if a is None or b is None else (a - b) * kwh_pct
+
+
+def _use_battery(windows: list[dict]) -> None:
+    """Verbrauch und Kosten pro 100 km um den Akkustand bereinigen, für alle Zeiträume oder für keinen."""
+    rows = [w for w in windows if w["kwh_per_100"]]
+    used = [w["_kwh"] + w["_battery"] if w["_battery"] is not None else 0.0 for w in rows]
+    if not rows or min(used) <= 0:
+        return
+    for w, kwh in zip(rows, used, strict=True):
+        w["kwh_per_100"] = round(kwh / w["_dist"] * 100, 1)
+        w["per_100"] = round(kwh * w["_cost"] / w["_kwh"] / w["_dist"] * 100, 2)
+
+
+def _public(w: dict) -> dict:
+    return {k: v for k, v in w.items() if not k.startswith("_")}
+
+
 def _window(priced: list[dict], odo: list[tuple[datetime, float]], home: list,
-            start: datetime, end: datetime) -> dict:
+            start: datetime, end: datetime, soc: list[tuple[datetime, float]] | None = None,
+            kwh_pct: float | None = None) -> dict:
     items = [x for x in priced if start <= x["_local"] < end]
     steps = [h for h in home if start <= h[0] < end]
     kwh = sum(x["kwh"] for x in items) + sum(h[1] for h in steps)
@@ -225,21 +267,26 @@ def _window(priced: list[dict], odo: list[tuple[datetime, float]], home: list,
             if dist >= YOY_MIN_DISTANCE and kwh:
                 out["kwh_per_100"] = round(kwh / dist * 100, 1)
                 out["per_100"] = round(cost / dist * 100, 2)
+                if soc is not None:
+                    out.update(_kwh=kwh, _cost=cost, _dist=dist, _battery=from_battery(soc, kwh_pct, start, end))
     return out
 
 
 def year_over_year(priced: list[dict], odo: list[tuple[datetime, float]], home: list,
-                   now_local: datetime) -> dict | None:
+                   now_local: datetime, soc: list[tuple[datetime, float]] | None = None,
+                   kwh_pct: float | None = None) -> dict | None:
     """Dieser Monat und dieses Jahr bis heute gegen denselben Zeitraum im Vorjahr."""
     month_start = now_local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     year_start = month_start.replace(month=1)
     end = now_local + timedelta(seconds=1)
     out = {}
     for key, start in (("month", month_start), ("year", year_start)):
-        before = _window(priced, odo, home, _year_back(start), _year_back(end))
+        before = _window(priced, odo, home, _year_back(start), _year_back(end), soc or [], kwh_pct)
         if not before["sessions"] and not before["distance"]:
             continue
-        cur = _window(priced, odo, home, start, end)
+        cur = _window(priced, odo, home, start, end, soc or [], kwh_pct)
+        _use_battery([cur, before])
+        cur, before = _public(cur), _public(before)
         out[key] = {"now": cur, "before": before, "year": now_local.year, "prev_year": now_local.year - 1,
                     "change": {f: _pct(cur[f], before[f])
                                for f in ("cost", "kwh", "sessions", "avg_price", "distance", "kwh_per_100", "per_100")}}
@@ -266,7 +313,8 @@ def daily_distance(odo: list[tuple[datetime, float]], tz) -> dict[date, float]:
     return days
 
 
-def records(priced: list[dict], odo: list[tuple[datetime, float]], home: list, tz, now_local: datetime) -> dict | None:
+def records(priced: list[dict], odo: list[tuple[datetime, float]], home: list, tz, now_local: datetime,
+            soc: list[tuple[datetime, float]] | None = None, kwh_pct: float | None = None) -> dict | None:
     """Bestwerte: günstigste, teuerste, schnellste und größte Ladung, sparsamster und günstigster Monat,
     längste Tagesstrecke und meiste Kilometer in einem Monat."""
     out: dict = {}
@@ -305,13 +353,14 @@ def records(priced: list[dict], odo: list[tuple[datetime, float]], home: list, t
         y, m = (int(v) for v in key.split("-"))
         start = datetime(y, m, 1, tzinfo=tz)
         end = datetime(y + (m == 12), m % 12 + 1, 1, tzinfo=tz)
-        w = _window(priced, odo, home, start, end)
+        w = _window(priced, odo, home, start, end, soc or [], kwh_pct)
         if (w["distance"] or 0) >= RECORD_MONTH_MIN_DISTANCE:
             rows.append((key, w))
     if rows:
         k, w = max(rows, key=lambda r: r[1]["distance"])
         out["most_km_month"] = {"value": w["distance"], "month": k}
         solid = [r for r in rows if r[1]["kwh_per_100"]]
+        _use_battery([w for _, w in solid])
         if len(solid) >= 2:
             k, w = min(solid, key=lambda r: r[1]["kwh_per_100"])
             out["efficient_month"] = {"value": w["kwh_per_100"], "month": k}

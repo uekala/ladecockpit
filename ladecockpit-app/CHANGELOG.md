@@ -1,3 +1,10 @@
+## 0.65.0 – 2026-12-30
+
+- Winter gegen Sommer, Jahreszeiten, bester Monat und Vorjahresvergleich rechnen den Akkustand am Anfang und Ende des Zeitraums mit. Vorher bekam der Winter Energie angerechnet, die den im Sommer leer gefahrenen Akku füllte.
+- Akku-Verlust im Stand: Wächter, Klima, Schlaf und die übrigen Teile ergeben zusammen den Gesamtwert.
+- Verbrauch je Außentemperatur nutzt auch ältere Tage aus der Langzeitstatistik von Home Assistant.
+- Handy-App: Bestwerte mit richtig gerundeten Preisen und Monaten als „November 2026“.
+
 ## 0.64.0 – 2026-12-29
 
 - Neu im Tipp zum Navigationsziel: Kommst du an einem bekannten Supercharger kurz vor der günstigen Zeit am Abend an, steht dort, ab wann es zuletzt günstiger war und was die kWh dann kostete.

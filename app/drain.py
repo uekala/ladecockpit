@@ -209,8 +209,11 @@ def measured_kw(states: dict[str, list[tuple[datetime, float]]],
 
 def breakdown(periods: list[dict], states: dict[str, list[tuple[datetime, float]]],
               kwh_pct: float | None, price: float | None, sources: dict[str, dict] | None,
-              power: list[tuple[datetime, float]] | None = None) -> dict | None:
-    """Aufteilung des Standverlusts. periods: Standzeiten aus stats.standby (start, end, hours, drop)."""
+              power: list[tuple[datetime, float]] | None = None, total_pct_day: float | None = None) -> dict | None:
+    """Aufteilung des Standverlusts. periods: Standzeiten aus stats.standby (start, end, hours, drop).
+
+    total_pct_day: Verlust pro Tag über alle Standzeiten. Die Anteile kommen nur aus Standzeiten mit bekanntem
+    Fahrzeugzustand; auf den Gesamtwert verteilt ergeben die Teile zusammen genau ihn."""
     sources = sources or {}
     gaps = missing(sources)
     if not states.get("awake"):
@@ -263,12 +266,14 @@ def breakdown(periods: list[dict], states: dict[str, list[tuple[datetime, float]
         part_h = sum(h.get("base_awake", 0.0) if j == "awake" else h[j] for h, _ in rows)
         if part_h <= 0:
             continue
-        kwh_day = kwh / days
+        share = kwh / measured if measured > 0 else 0.0
+        pct_day = share * total_pct_day if total_pct_day is not None else kwh / days / per_kwh
+        kwh_day = pct_day * per_kwh
         parts.append({
             "key": j,
-            "share": round(kwh / measured, 3) if measured > 0 else 0.0,
+            "share": round(share, 3),
             "kwh_day": round(kwh_day, 2) if kwh_pct else None,
-            "pct_day": round(kwh_day / per_kwh, 2),
+            "pct_day": round(pct_day, 2),
             "cost_month": round(kwh_day * 30 * price, 2) if kwh_pct and price else None,
             "hours_day": round(part_h / days, 1),
             "kw": round(rate[j], 3),

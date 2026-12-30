@@ -50,6 +50,9 @@ BACKFILL_DAYS = 365
 BACKFILL_GAP = timedelta(hours=3)
 BACKFILL_MIN_DELTA = 1.0
 BACKFILL_MAX_GAPS = 30
+# Akkustand und Außentemperatur aus der Zeit vor dem ersten eigenen Messwert, stundenweise aus HA. Eigene
+# Schlüssel, weil Stundenwerte für Ladetempo, kWh je Prozent, Akku-Gesundheit und Standverlust zu grob sind.
+STAT_KEY = {"soc": "soc_stat", "temp": "temp_stat"}
 # Wie oft das Entitätsregister nach Wächter, Klima usw. durchsucht wird (neu aktivierte Entitäten).
 DRAIN_DISCOVER_EVERY = timedelta(hours=1)
 # Liefert HA für Akku, Reichweite und Kilometerstand nur „unbekannt“, ist das Auto für Tesla nicht
@@ -84,6 +87,24 @@ def _local(ts: datetime, settings: Settings) -> str:
     return f"{t:%d.%m. %H:%M}" if settings.lang == "de" else f"{t:%b} {t.day}, {t:%H:%M}"
 
 
+def battery_points(rows: list[tuple[datetime, dict]]) -> list[tuple[datetime, float]]:
+    """Akkustand aus Tiefst- und Höchstwert je Stunde. Fällt er, ist der Tiefstwert der Stand am Ende. Liegt
+    der Höchstwert über dem vorigen Stand, wurde geladen: erst der Tiefstwert, dann der Höchstwert."""
+    out: list[tuple[datetime, float]] = []
+    for ts, r in rows:
+        low, high = r["min"], r["max"]
+        if low is None or high is None:
+            continue
+        last = out[-1][1] if out else None
+        if last is not None and high > last:
+            if low < last:
+                out.append((ts - timedelta(minutes=30), low))
+            out.append((ts, high))
+        else:
+            out.append((ts, low))
+    return out
+
+
 class Watcher:
     def __init__(self, settings: Settings, db: DB, ha: HAClient, sync: SyncService):
         self.s = settings
@@ -114,6 +135,10 @@ class Watcher:
             await self.backfill_odometer()
         except Exception:
             log.exception("Could not fill odometer gaps from Home Assistant")
+        try:
+            await self.backfill_car()
+        except Exception:
+            log.exception("Could not read earlier battery and temperature values from Home Assistant")
         while True:
             try:
                 await self.poll_once()
@@ -412,6 +437,27 @@ class Watcher:
             added += len(kept)
         if added:
             log.info("Filled %d odometer values from the Home Assistant statistics", added)
+        return added
+
+    async def backfill_car(self, now: datetime | None = None) -> int:
+        """Akkustand und Außentemperatur vor dem ersten eigenen Messwert einmalig aus der Langzeitstatistik holen."""
+        now = now or datetime.now(UTC)
+        start = now - timedelta(days=BACKFILL_DAYS)
+        roles = self.ha.entities()
+        added = 0
+        for key, stat_key in STAT_KEY.items():
+            entity = roles.get(ROLE[key])
+            own = self.db.readings_since(key, start)
+            if not entity or not own or own[0][0] - start <= BACKFILL_GAP or self.db.last_reading(stat_key):
+                continue
+            rows = [(ts, r) for ts, r in await self.ha.statistics_rows(entity, start, own[0][0]) if ts < own[0][0]]
+            points = battery_points(rows) if key == "soc" else \
+                [(ts - timedelta(minutes=30), r["mean"]) for ts, r in rows if r["mean"] is not None]
+            for ts, value in points:
+                self.db.add_reading(stat_key, value, ts)
+            added += len(points)
+            if points:
+                log.info("Took %d earlier %s values from the Home Assistant statistics", len(points), key)
         return added
 
     def _track_home(self, values: dict, units: dict, now: datetime) -> None:

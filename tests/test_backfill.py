@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime, timedelta
 
 from app.homeassistant import HAClient, websocket_url
-from app.watcher import Watcher
+from app.watcher import Watcher, battery_points
 
 NOW = datetime(2026, 11, 29, 12, tzinfo=UTC)
 
@@ -111,3 +111,56 @@ def test_backfill_without_statistics_changes_nothing(settings, db):
     db.add_reading("odometer", 3000.0, datetime(2026, 11, 20, tzinfo=UTC))
     watcher = Watcher(settings, db, StatsHA([]), sync=None)
     assert asyncio.run(watcher.backfill_odometer(NOW)) == 0
+
+
+class CarHA:
+    def __init__(self, rows):
+        self.rows = rows
+        self.asked = []
+
+    def entities(self):
+        return {"soc": "sensor.soc", "outside_temp": "sensor.temp"}
+
+    async def statistics_rows(self, entity, start, end):
+        self.asked.append(entity)
+        return self.rows.get(entity, [])
+
+
+def _row(ts, low, high, mean):
+    return ts, {"state": None, "min": low, "max": high, "mean": mean}
+
+
+def test_battery_points_follow_driving_and_charging():
+    t = datetime(2026, 11, 1, tzinfo=UTC)
+    rows = [_row(t + timedelta(hours=i), low, high, None)
+            for i, (low, high) in enumerate([(70, 70), (60, 70), (20, 60), (15, 80), (80, 80)])]
+    assert [v for _, v in battery_points(rows)] == [70, 60, 20, 15, 80, 80]
+
+
+def test_backfill_car_reads_the_time_before_the_first_reading_once(settings, db):
+    first = datetime(2026, 11, 20, tzinfo=UTC)
+    t = datetime(2026, 11, 1, 10, tzinfo=UTC)
+    db.add_reading("soc", 50.0, first)
+    db.add_reading("temp", 5.0, first)
+    ha = CarHA({"sensor.soc": [_row(t, 60, 70, 66.0), _row(first, 55, 55, 55.0)],
+                "sensor.temp": [_row(t, 8, 12, 10.0)]})
+    watcher = Watcher(settings, db, ha, sync=None)
+    assert asyncio.run(watcher.backfill_car(NOW)) == 2
+    since = NOW - timedelta(days=300)
+    assert db.readings_since("soc_stat", since) == [(t, 60.0)]
+    assert db.readings_since("temp_stat", since) == [(t - timedelta(minutes=30), 10.0)]
+    assert len(db.readings_since("soc", since)) == 1                    # eigene Messwerte bleiben unberührt
+    assert asyncio.run(watcher.backfill_car(NOW)) == 0 and len(ha.asked) == 2
+
+
+def test_earlier_values_fill_the_temperature_bands(settings):
+    from app.analytics import build_dashboard
+    odo, soc, temp = [], [], []
+    for i in range(5):
+        day = datetime(2026, 10, 1 + i, 8, tzinfo=UTC)
+        odo += [(day, 1000.0 + 50 * i), (day + timedelta(hours=1), 1050.0 + 50 * i)]
+        soc += [(day, 90.0 - 10 * i), (day + timedelta(hours=1), 80.0 - 10 * i)]
+        temp.append((day, 15.0))
+    readings = {"odometer": odo, "soc_stat": soc, "temp_stat": temp}
+    d = build_dashboard(sessions=[], live={"values": {}, "units": {}}, readings=readings, settings=settings, meta={}, now=NOW)
+    assert [(b["days"], b["distance"], b["pct_per_100"]) for b in d["climate"]["bands"]] == [(5, 250, 20.0)]

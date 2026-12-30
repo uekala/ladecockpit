@@ -21,6 +21,7 @@ import 'format.dart';
 import 'home_widget_bridge.dart';
 import 'l10n.dart';
 import 'phone_client.dart';
+import 'phone_dashboard.dart' show monthLabel;
 import 'phone_notices.dart';
 import 'tesla_direct.dart' show LoopbackReceiver, isLoopbackRedirect;
 import 'tesla_direct_page.dart';

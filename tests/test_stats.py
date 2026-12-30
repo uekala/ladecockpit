@@ -208,3 +208,72 @@ def test_standby_tip_names_the_biggest_consumer(settings, monkeypatch):
                         "range_last": None}, settings=settings, meta={}, now=utc(2026, 11, 16))
     tip = next(i for i in d["insights"] if i["kind"] == "standby")
     assert "Wächter-Modus, Kabinenschutz und Apps" in tip["text"]
+
+
+# --- Akkustand an den Grenzen --------------------------------------------------------------------
+
+def _two_halves():
+    """Je 1.000 km mit 20 kWh/100 km, aber der Akku wird im Sommer leer gefahren (80 → 10 %) und im Winter geladen."""
+    odo = [(utc(2026, 10, 1), 0.0), (utc(2026, 10, 24, 20), 1000.0), (utc(2026, 10, 26), 1000.0),
+           (utc(2026, 11, 24), 2000.0)]
+    soc = [(utc(2026, 10, 1), 80.0), (utc(2026, 10, 24, 20), 10.0), (utc(2026, 11, 24), 80.0)]
+    sessions = _priced([_session("s", utc(2026, 10, 10, 18), 130, 52.0),       # 200 kWh − 70 % aus dem Akku
+                        _session("w", utc(2026, 11, 10, 18), 270, 108.0)])
+    return odo, soc, sessions
+
+
+def test_seasons_count_the_battery_level_at_the_boundary():
+    from app.analytics import _seasons
+    odo, soc, sessions = _two_halves()
+    now = utc(2026, 11, 25)
+    plain = _seasons(odo, sessions, [], TZ, now)
+    assert [s["kwh_per_100"] for s in plain["seasons"]] == [27.0, 13.0]
+    s = _seasons(odo, sessions, [], TZ, now, soc, 1.0)
+    assert [(x["kwh_per_100"], x["per_100"]) for x in s["seasons"]] == [(20.0, 8.0), (20.0, 8.0)]
+    assert [x["kwh"] for x in s["seasons"]] == [270, 130] and s["kwh_diff_pct"] == 0
+    autumn = next(q for q in s["quarters"] if q["id"] == "autumn")
+    assert autumn["kwh_per_100"] == 20.0
+
+
+def test_seasons_without_a_battery_level_keep_the_old_sum():
+    from app.analytics import _seasons
+    odo, soc, sessions = _two_halves()
+    now = utc(2026, 11, 25)
+    plain = _seasons(odo, sessions, [], TZ, now)
+    assert _seasons(odo, sessions, [], TZ, now, soc, None) == plain
+    assert _seasons(odo, sessions, [], TZ, now, soc[2:], 1.0) == plain      # Anfang unbekannt
+    assert _seasons(odo, sessions, [], TZ, now, soc, 5.0) == plain          # ergäbe negativen Verbrauch
+
+
+def test_a_season_in_two_pieces_adds_both():
+    from app.analytics import _is_summer, _spans
+    spans = _spans(utc(2026, 1, 10), utc(2026, 12, 10), lambda t: "s" if _is_summer(t, TZ) else "w")
+    assert [k for k, _, _ in spans] == ["w", "s", "w"]
+    assert abs(spans[0][2] - utc(2026, 3, 29, 1)) <= timedelta(minutes=1)
+    assert abs(spans[1][2] - utc(2026, 10, 25, 1)) <= timedelta(minutes=1)
+
+
+def test_best_month_counts_the_battery_level():
+    odo = [(utc(2026, 8, 31, 23), 0.0), (utc(2026, 9, 30, 20), 1000.0), (utc(2026, 10, 1), 1000.0),
+           (utc(2026, 10, 31, 20), 2000.0)]
+    soc = [(utc(2026, 8, 31, 20), 80.0), (utc(2026, 9, 30, 20), 20.0), (utc(2026, 10, 31, 20), 80.0)]
+    sessions = _priced([_session("a", utc(2026, 9, 10, 18), 160, 64.0), _session("b", utc(2026, 10, 10, 18), 240, 72.0)])
+    now = datetime(2026, 11, 20, 12, tzinfo=TZ)
+    assert stats.records(sessions, odo, [], TZ, now)["efficient_month"] == {"value": 16.0, "month": "2026-09"}
+    r = stats.records(sessions, odo, [], TZ, now, soc, 1.0)
+    assert r["efficient_month"] == {"value": 18.0, "month": "2026-10"}
+    assert r["cheapest_month"] == {"value": 5.4, "month": "2026-10"}
+
+
+def test_year_over_year_corrects_both_years_or_none():
+    now = datetime(2026, 11, 20, 12, tzinfo=TZ)
+    sessions = _priced([_session("a", utc(2025, 11, 5, 18), 50, 25.0), _session("c", utc(2026, 11, 5, 18), 80, 32.0)])
+    odo = [(utc(2025, 11, 1, 0), 1000.0), (utc(2025, 11, 20, 10), 1800.0),
+           (utc(2026, 10, 31, 23), 9000.0), (utc(2026, 11, 20, 10), 10000.0)]
+    this = [(utc(2026, 10, 31, 20), 60.0), (utc(2026, 11, 20, 10), 40.0)]
+    before = [(utc(2025, 10, 31, 20), 50.0), (utc(2025, 11, 20, 10), 50.0)]
+    m = stats.year_over_year(sessions, odo, [], now, before + this, 1.0)["month"]
+    assert (m["before"]["kwh_per_100"], m["now"]["kwh_per_100"]) == (6.2, 10.0)
+    assert not [k for k in m["now"] if k.startswith("_")]
+    m = stats.year_over_year(sessions, odo, [], now, this, 1.0)["month"]
+    assert m["now"]["kwh_per_100"] == 8.0

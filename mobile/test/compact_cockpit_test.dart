@@ -115,7 +115,9 @@ void main() {
       };
       data['standby'] = {'pct_day': 0.8, 'kwh_day': 0.6, 'cost_month': 4.86};
       data['records'] = {
-        'cheapest': {'value': 0.29, 'date': '2026-11-01T10:00:00Z'},
+        'cheapest': {'value': 0.2184, 'date': '2026-11-01T10:00:00Z'},
+        'most_km_month': {'value': 2240, 'month': '2026-11'},
+        'cheapest_month': {'value': 7.254, 'month': '2026-10'},
       };
       data['driving'] = {
         'days': 120,
@@ -139,6 +141,10 @@ void main() {
     expect(find.text('Winter gegen Sommer'), findsOneWidget);
     expect(find.text('Akku-Verlust im Stand'), findsOneWidget);
     expect(find.text('Bestwerte & Rekorde'), findsOneWidget);
+    expect(find.text('0,218 €/kWh'), findsOneWidget);
+    expect(find.text('7,25 €/100 km'), findsOneWidget);
+    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.text('Oktober 2026'), findsOneWidget);
     expect(find.text('So fährst du'), findsOneWidget);
     expect(find.text('Gesamtstrecke'), findsOneWidget);
     expect(find.text('Strecke pro Fahrtag'), findsOneWidget);
