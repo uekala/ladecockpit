@@ -202,34 +202,37 @@ class HAClient:
         return points
 
     async def statistics(self, entity_id: str, start: datetime, end: datetime) -> list[tuple[datetime, float]]:
-        """Stundenwerte aus der Langzeitstatistik von Home Assistant (bleibt anders als der Verlauf dauerhaft).
+        """Stundenwerte eines Zählers aus der Langzeitstatistik: der Stand am Ende der Stunde
+        (`state`, bei Messwerten ersatzweise `max`). Für Werte, die auch fallen, siehe statistics_rows."""
+        points = [(ts, r["state"] if r["state"] is not None else r["max"])
+                  for ts, r in await self.statistics_rows(entity_id, start, end)]
+        return [p for p in points if p[1] is not None]
 
-        Nur über die WebSocket-API erreichbar. Je Stunde zählt der Stand am Ende der Stunde
-        (`state`, bei Messwerten ersatzweise `max`). Fehler ergeben eine leere Liste."""
+    async def statistics_rows(self, entity_id: str, start: datetime, end: datetime) -> list[tuple[datetime, dict]]:
+        """Stunden aus der Langzeitstatistik von Home Assistant (bleibt anders als der Verlauf dauerhaft):
+        Ende der Stunde und {"state", "min", "max", "mean"}, was fehlt ist None.
+
+        Nur über die WebSocket-API erreichbar. Fehler ergeben eine leere Liste."""
         if not self._http or not entity_id:
             return []
         command = {"type": "recorder/statistics_during_period",
                    "start_time": start.astimezone(UTC).isoformat(timespec="seconds"),
                    "end_time": end.astimezone(UTC).isoformat(timespec="seconds"),
-                   "statistic_ids": [entity_id], "period": "hour", "types": ["state", "max"]}
+                   "statistic_ids": [entity_id], "period": "hour", "types": ["state", "min", "max", "mean"]}
         msg = await self._ws(command, "statistics")
         if not msg or not msg.get("success"):
             return []
-        points: list[tuple[datetime, float]] = []
+        rows: list[tuple[datetime, dict]] = []
         for row in (msg.get("result") or {}).get(entity_id) or []:
-            value = row.get("state")
-            if value is None:
-                value = row.get("max")
-            value = as_float(value)
             stamp = row.get("end")
             if isinstance(stamp, (int, float)):
                 ts = datetime.fromtimestamp(stamp / 1000, UTC)
             else:
                 ts = parse_dt(stamp)
-            if value is not None and ts is not None:
-                points.append((ts, value))
-        points.sort(key=lambda p: p[0])
-        return points
+            if ts is not None:
+                rows.append((ts, {k: as_float(row.get(k)) for k in ("state", "min", "max", "mean")}))
+        rows.sort(key=lambda p: p[0])
+        return rows
 
     async def _ws(self, command: dict, what: str) -> dict | None:
         """Ein Befehl über die WebSocket-API (Langzeitstatistik, Entitätsregister). Fehler ergeben None."""

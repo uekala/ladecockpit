@@ -183,3 +183,13 @@ def test_breakdown_leaves_out_stops_without_states():
     assert dr["periods"] == 4 and dr["skipped"] == 1
     assert "unknown" not in {p["key"] for p in dr["parts"]}
     assert dr["coverage"] == 1.0
+
+
+def test_parts_add_up_to_the_loss_over_all_parking_periods():
+    periods, states = _nights(4, 6, 2.0)
+    own = drain.breakdown(periods, states, 0.75, 0.40, {})
+    dr = drain.breakdown(periods, states, 0.75, 0.40, {}, total_pct_day=3.0)     # ältere Standzeiten verloren weniger
+    assert abs(sum(p["pct_day"] for p in dr["parts"]) - 3.0) < 0.03
+    assert abs(sum(p["kwh_day"] for p in dr["parts"]) - 3.0 * 0.75) < 0.03
+    assert abs(sum(p["cost_month"] for p in dr["parts"]) - 3.0 * 0.75 * 30 * 0.40) < 0.05
+    assert [(p["key"], p["share"], p["kw"]) for p in dr["parts"]] == [(p["key"], p["share"], p["kw"]) for p in own["parts"]]

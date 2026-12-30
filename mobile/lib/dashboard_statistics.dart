@@ -472,24 +472,25 @@ extension _DashboardStatistics on _DashboardPageState {
   }
 
   Widget _recordStats(Map<String, dynamic> records, dynamic rawInsights) {
-    final definitions = <List<String>>[
-      ['cheapest', 'Günstigster Ladepreis', '€/kWh'],
-      ['fastest', 'Höchste Ladeleistung', 'kW'],
-      ['biggest', 'Größte Lademenge', 'kWh'],
-      ['priciest', 'Teuerster Ladepreis', '€/kWh'],
-      ['longest_day', 'Längste Tagesstrecke', _statisticsUnit()],
-      ['most_km_month', 'Meiste Kilometer im Monat', _statisticsUnit()],
-      ['efficient_month', 'Effizientester Monat', 'kWh/100 ${_statisticsUnit()}'],
-      ['cheapest_month', 'Günstigster Monat', '€/100 ${_statisticsUnit()}'],
+    // Schlüssel, Titel, Einheit, Nachkommastellen
+    final definitions = <(String, String, String, int)>[
+      ('cheapest', 'Günstigster Ladepreis', '€/kWh', 3),
+      ('fastest', 'Höchste Ladeleistung', 'kW', 1),
+      ('biggest', 'Größte Lademenge', 'kWh', 1),
+      ('priciest', 'Teuerster Ladepreis', '€/kWh', 3),
+      ('longest_day', 'Längste Tagesstrecke', _statisticsUnit(), 0),
+      ('most_km_month', 'Meiste Kilometer im Monat', _statisticsUnit(), 0),
+      ('efficient_month', 'Effizientester Monat', 'kWh/100 ${_statisticsUnit()}', 1),
+      ('cheapest_month', 'Günstigster Monat', '€/100 ${_statisticsUnit()}', 2),
     ];
     final rows = <Widget>[];
-    for (final definition in definitions) {
-      final record = _map(records[definition[0]]);
+    for (final (key, title, unit, digits) in definitions) {
+      final record = _map(records[key]);
       if (record == null) continue;
       rows.add(_statisticsMetric(
-        tr(definition[1]),
-        '${_statNumber(record['value'])} ${definition[2]}',
-        detail: record['month']?.toString() ?? _statDate(record['date']),
+        tr(title),
+        '${_statNumber(record['value'], digits)} $unit',
+        detail: record['month'] is String ? monthLabel(appLanguage, record['month'] as String) : _statDate(record['date']),
         highlight: true,
       ));
     }

@@ -68,7 +68,7 @@ from .sync import SyncService
 from .tesla import TeslaClient, TeslaError
 from .tomorrow import Forecast, TomorrowNotifier
 from .unplug import UnplugNotifier
-from .watcher import Watcher, car_stale_alert, car_stale_since
+from .watcher import STAT_KEY, Watcher, car_stale_alert, car_stale_since
 from .yearreview import YearNotifier
 
 networks.configure(settings.multipass_min_price, settings.site_operators)
@@ -263,6 +263,8 @@ async def _readings(now: datetime) -> dict:
         "soc_long": db.readings_since("soc", now - timedelta(days=365)),
         "range_long": db.readings_since("range", now - timedelta(days=365)),
         "temp": db.readings_since("temp", now - timedelta(days=365)),
+        "soc_stat": db.readings_since(STAT_KEY["soc"], now - timedelta(days=365)),
+        "temp_stat": db.readings_since(STAT_KEY["temp"], now - timedelta(days=365)),
         "home": _home(min(odo_since, now - timedelta(days=365))),
         "fuel_cost": db.readings_since("fuel_cost", now - timedelta(days=120)),
         "fuel_litres": db.readings_since("fuel_litres", now - timedelta(days=120)),
