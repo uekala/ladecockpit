@@ -48,7 +48,7 @@ pydantic-core==2.50.5
     # via pydantic
 pypdf==7.4.2
     # via -r requirements.in
-pypdfium2==5.15.2
+pypdfium2==5.16.0
     # via -r requirements.in
 python-dotenv==1.2.4
     # via uvicorn
@@ -58,7 +58,6 @@ starlette==1.11.2
     # via fastapi
 typing-extensions==4.16.0
     # via
-    #   anyio
     #   fastapi
     #   opentelemetry-api
     #   pydantic
@@ -70,9 +69,9 @@ typing-inspection==0.4.5
     #   pydantic
 tzdata==2026.6
     # via -r requirements.in
-uvicorn==0.58.0
+uvicorn[standard]==0.58.0
     # via -r requirements.in
-uvloop==0.24.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
+uvloop==0.24.0
     # via uvicorn
 watchfiles==1.3.0
     # via uvicorn
