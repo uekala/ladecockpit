@@ -164,3 +164,27 @@ def test_earlier_values_fill_the_temperature_bands(settings):
     readings = {"odometer": odo, "soc_stat": soc, "temp_stat": temp}
     d = build_dashboard(sessions=[], live={"values": {}, "units": {}}, readings=readings, settings=settings, meta={}, now=NOW)
     assert [(b["days"], b["distance"], b["pct_per_100"]) for b in d["climate"]["bands"]] == [(5, 250, 20.0)]
+
+
+def test_a_weather_entity_falls_back_to_the_temperature_of_the_car(settings, db):
+    first = datetime(2026, 11, 20, tzinfo=UTC)
+    t = datetime(2026, 11, 1, 10, tzinfo=UTC)
+    db.add_reading("temp", 5.0, first)
+
+    class WeatherHA(CarHA):
+        def entities(self):
+            return {"outside_temp": "weather.home"}
+
+        async def entity_registry(self):
+            return [{"entity_id": "sensor.auto_aussen", "platform": "tesla_fleet", "device_id": "d",
+                     "translation_key": "climate_state_outside_temp"}]
+
+    ha = WeatherHA({"sensor.auto_aussen": [_row(t, 8, 12, 10.0), _row(first, 1, 1, 1.0)]})
+    assert asyncio.run(Watcher(settings, db, ha, sync=None).backfill_car(NOW)) == 1
+    assert ha.asked == ["weather.home", "sensor.auto_aussen"]
+    assert db.readings_since("temp_stat", NOW - timedelta(days=300)) == [(t - timedelta(minutes=30), 10.0)]
+
+
+def test_backfill_car_without_any_statistics_stores_nothing(settings, db):
+    db.add_reading("temp", 5.0, datetime(2026, 11, 20, tzinfo=UTC))
+    assert asyncio.run(Watcher(settings, db, CarHA({}), sync=None).backfill_car(NOW)) == 0
