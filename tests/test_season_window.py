@@ -206,3 +206,93 @@ def test_after_a_failure_the_watcher_waits_until_the_car_is_back(db):
     db.kv_set("vehicle_state", json.dumps({"charge_limit": 75, "awake": True}))  # wieder da
     assert not carlimit.due(DEC, db, DEC + timedelta(minutes=2))
     assert carlimit.due(DEC, db, DEC + timedelta(minutes=5))
+
+
+# --- Speichern wartet nicht auf ein schlafendes Auto (carlimit.Saver) ----------------------------------
+class _SleepyHA(_HA):
+    """Antwortet erst, wenn der Test das Auto weckt."""
+
+    def __init__(self, ok=True):
+        super().__init__(ok)
+        import asyncio
+        self.awake = asyncio.Event()
+
+    async def call_service(self, domain, service, data, timeout=None):
+        self.calls.append(data["value"])
+        await self.awake.wait()
+        return self.ok
+
+
+def _saver(settings, db, ha):
+    from types import SimpleNamespace
+
+    from app import carlimit
+    watcher = SimpleNamespace(limit_tried=None)
+    return carlimit.Saver(dataclasses.replace(settings, tz=ZoneInfo("Europe/Berlin")), db, ha, watcher), watcher
+
+
+def _all_year(db, target):
+    _save(db, target=target, floor_winter=None, target_winter=None)
+
+
+def test_saving_answers_while_the_car_is_still_asleep(settings, db):
+    import asyncio
+
+    from app import carlimit
+
+    async def run():
+        ha = _SleepyHA()
+        saver, watcher = _saver(settings, db, ha)
+        _car(db, 80.0)
+        _all_year(db, 75)
+        assert await saver.save(wait=0.01) == "pending"
+        assert watcher.limit_tried is not None and carlimit.applied(db) is None   # der Watcher weckt nicht auch noch
+        ha.awake.set()                                                            # der Lauf geht weiter
+        await asyncio.gather(*saver._tasks)
+        assert ha.calls == [75] and carlimit.applied(db) == 75 and watcher.limit_tried is None
+        _car(db, 75.0)
+        assert await saver.save() == "unchanged" and ha.calls == [75]
+    asyncio.run(run())
+
+
+def test_only_the_last_of_several_saves_goes_to_the_car(settings, db):
+    import asyncio
+
+    from app import carlimit
+
+    async def run():
+        ha = _SleepyHA()
+        saver, watcher = _saver(settings, db, ha)
+        _car(db, 80.0)
+        for target in (75, 70, 80):      # am Ende wieder der Wert, den das Auto noch meldet
+            _all_year(db, target)
+            assert await saver.save(wait=0.01) == "pending"
+        ha.awake.set()
+        await asyncio.gather(*saver._tasks)
+        assert ha.calls == [75, 80]      # 70 entfällt; 80 wird geschickt, obwohl der gemeldete Stand schon passt
+        assert carlimit.applied(db) == 80 and watcher.limit_tried is None
+    asyncio.run(run())
+
+
+def test_a_late_failure_is_left_to_the_watcher(settings, db):
+    import asyncio
+
+    async def run():
+        ha = _SleepyHA(ok=False)
+        saver, watcher = _saver(settings, db, ha)
+        _car(db, 80.0)
+        _all_year(db, 75)
+        assert await saver.save(wait=0.01) == "pending"
+        watcher.limit_tried = None
+        ha.awake.set()
+        await asyncio.gather(*saver._tasks)
+        assert watcher.limit_tried is not None
+        _all_year(db, 70)                # Schalter fürs Auto aus: ein wartender Lauf entfällt
+        ha.awake.clear()
+        assert await saver.save(wait=0.01) == "pending"
+        assert await saver.save(wait=0.01) == "pending"
+        saver.drop()
+        ha.awake.set()
+        await asyncio.gather(*saver._tasks)
+        assert ha.calls == [75, 70]
+    asyncio.run(run())

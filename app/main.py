@@ -96,6 +96,7 @@ tesla = TeslaClient(settings, db)
 ha = HAClient(settings)
 sync = SyncService(settings, db, tesla, ha)
 watcher = Watcher(settings, db, ha, sync)
+_limit = carlimit.Saver(settings, db, ha, watcher)
 inbox = mailbox.Mailbox(settings, db)
 _nearby = Nearby(settings, db, tesla)
 
@@ -138,6 +139,7 @@ async def lifespan(_app: FastAPI):
         task.cancel()
     # Sie ihr Aufräumen beenden lassen, bevor der Prozess endet.
     await asyncio.gather(*tasks, return_exceptions=True)
+    await _limit.stop()
 
 
 app = FastAPI(title="Ladecockpit", version=__version__, lifespan=lifespan,
@@ -459,7 +461,8 @@ async def nearby_refresh():
 async def charge_window_save(body: WindowIn):
     """Das Ladefenster in der App einstellen. Ohne Winterwerte gilt ein Fenster fürs ganze Jahr.
     Mit ``to_car`` setzt Ladecockpit das Ladelimit der Jahreszeit über Home Assistant auch im Auto;
-    ``car`` in der Antwort sagt, was daraus wurde (siehe carlimit.apply)."""
+    ``car`` in der Antwort sagt, was daraus wurde (siehe carlimit.apply), "pending" heißt: das Auto wird noch
+    geweckt, gespeichert ist schon."""
     try:
         window = config.clean_window(body.model_dump())
     except ValueError as err:
@@ -467,8 +470,9 @@ async def charge_window_save(body: WindowIn):
     db.kv_set(_WINDOW_KEY, json.dumps(window))
     car = "off"
     if window["to_car"] and not settings.demo:
-        car = await carlimit.apply(settings, db, ha, datetime.now(UTC), force=True)
-        watcher.limit_tried = datetime.now(UTC) if car == "failed" else None
+        car = await _limit.save()
+    else:
+        _limit.drop()
     return {**window, "car": car, "car_target": _with_window().charge_window(datetime.now(UTC))[1]}
 
 

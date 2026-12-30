@@ -102,7 +102,7 @@
         if (!r.ok) throw new Error("HTTP " + r.status);
         const saved = await r.json();
         if (saved.car === "failed") toast(T("winCarFailed"), true);
-        else toast(saved.car === "set" ? T("winCarSet", { t: saved.car_target }) : T("winSaved"));
+        else toast(saved.car === "set" ? T("winCarSet", { t: saved.car_target }) : T(saved.car === "pending" ? "winCarPending" : "winSaved"));
         await load();
         render();
       } catch (err) {

@@ -1,3 +1,5 @@
+## 0.65.2 – 2026-12-30
+- **Fehlerbehebung: Das Ladefenster ließ sich scheinbar nicht speichern, wenn das Auto schläft.** Mit „Ladelimit auch im Auto setzen“ wartete der Server mit der Antwort, bis Home Assistant das Auto geweckt hatte, bis zu 45 Sekunden. Die Handy-App bricht nach 30 Sekunden ab und zeigte weiter die alten Werte, obwohl die neuen schon gespeichert waren. Jetzt antwortet der Server nach höchstens 8 Sekunden und stellt das Auto im Hintergrund um. Wer mehrmals kurz hintereinander speichert, weckt das Auto nicht mehr mehrfach gleichzeitig, und es gilt der letzte Stand.
 ## 0.65.1 – 2026-12-30
 - **Fehlerbehebung: Ältere Außentemperaturen fehlten bei einer Wetter-Entität.** Ist als Außentemperatur eine `weather.`-Entität eingestellt, führt Home Assistant dafür keine Langzeitstatistik, und der Verbrauch je Außentemperatur blieb auf die Tage seit dem ersten eigenen Messwert beschränkt. Ladecockpit nimmt für die Zeit davor jetzt die Außentemperatur des Autos. Die Einstellung und die laufende Messung bleiben gleich.
 ## 0.65.0 – 2026-12-30
