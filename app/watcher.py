@@ -439,6 +439,19 @@ class Watcher:
             log.info("Filled %d odometer values from the Home Assistant statistics", added)
         return added
 
+    async def _earlier_points(self, key: str, entity: str, start: datetime, end: datetime) -> list[tuple[datetime, float]]:
+        rows = [(ts, r) for ts, r in await self.ha.statistics_rows(entity, start, end) if ts < end]
+        if key == "soc":
+            return battery_points(rows)
+        return [(ts - timedelta(minutes=30), r["mean"]) for ts, r in rows if r["mean"] is not None]
+
+    async def _car_temp_entity(self) -> str | None:
+        """Die Außentemperatur des Autos aus dem Entitätsregister von HA, nur zum Nachtragen."""
+        registry = await self.ha.entity_registry() if hasattr(self.ha, "entity_registry") else None
+        found = drain.discover(registry or [], self.s.ent_soc, {}, {"temp": ("climate_state_outside_temp",)},
+                               {"temp": ("sensor",)})
+        return found["temp"]["entity"] if "temp" in found else None
+
     async def backfill_car(self, now: datetime | None = None) -> int:
         """Akkustand und Außentemperatur vor dem ersten eigenen Messwert einmalig aus der Langzeitstatistik holen."""
         now = now or datetime.now(UTC)
@@ -450,9 +463,12 @@ class Watcher:
             own = self.db.readings_since(key, start)
             if not entity or not own or own[0][0] - start <= BACKFILL_GAP or self.db.last_reading(stat_key):
                 continue
-            rows = [(ts, r) for ts, r in await self.ha.statistics_rows(entity, start, own[0][0]) if ts < own[0][0]]
-            points = battery_points(rows) if key == "soc" else \
-                [(ts - timedelta(minutes=30), r["mean"]) for ts, r in rows if r["mean"] is not None]
+            points = await self._earlier_points(key, entity, start, own[0][0])
+            if not points and key == "temp":     # etwa eine Wetter-Entität: HA führt für sie keine Statistik
+                car = await self._car_temp_entity()
+                points = await self._earlier_points(key, car, start, own[0][0]) if car else []
+                if not points:
+                    log.info("Home Assistant has no earlier outside temperatures")
             for ts, value in points:
                 self.db.add_reading(stat_key, value, ts)
             added += len(points)

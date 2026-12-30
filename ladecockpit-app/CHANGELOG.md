@@ -1,3 +1,7 @@
+## 0.65.1 – 2026-12-30
+
+- Behoben: Ältere Tage fehlten beim Verbrauch je Außentemperatur, wenn eine Wetter-Entität eingestellt ist. Für die Zeit vor dem ersten eigenen Messwert zählt jetzt die Außentemperatur des Autos.
+
 ## 0.65.0 – 2026-12-30
 
 - Winter gegen Sommer, Jahreszeiten, bester Monat und Vorjahresvergleich rechnen den Akkustand am Anfang und Ende des Zeitraums mit. Vorher bekam der Winter Energie angerechnet, die den im Sommer leer gefahrenen Akku füllte.
