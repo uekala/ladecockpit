@@ -1,4 +1,4 @@
-fastapi==0.168.3
+fastapi==0.168.4
 # 1.46.0 brach FastAPI (get_logger Positionsargumente → 500); 1.46.1 erlaubt Positionsargumente wieder
 opentelemetry-api==1.46.2
 uvicorn[standard]==0.58.0
