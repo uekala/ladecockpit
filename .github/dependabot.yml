@@ -2,7 +2,8 @@ version: 2
 
 # Wöchentliche Updates für Abhängigkeiten und Actions (Sicherheitsstandard G3).
 updates:
-  - package-ecosystem: "pip"
+  # "uv" statt "pip": schreibt requirements.txt mit denselben Optionen wie tools/lock-requirements.sh (aus dem Kopf der Datei).
+  - package-ecosystem: "uv"
     directory: "/"
     schedule:
       interval: "weekly"

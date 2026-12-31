@@ -23,7 +23,7 @@ jobs:
           pip install uv
           cp requirements.txt /tmp/requirements.lock
           uv pip compile --quiet --universal --python-version 3.14 requirements.in -o /tmp/requirements.lock
-          diff -u <(grep -v '^#' requirements.txt) <(grep -v '^#' /tmp/requirements.lock) || {
+          diff -u <(grep -v '^ *#' requirements.txt) <(grep -v '^ *#' /tmp/requirements.lock) || {
             echo "requirements.txt is out of date: run tools/lock-requirements.sh"; exit 1; }
       - name: Check application and changelog versions
         run: python tools/check_versions.py
