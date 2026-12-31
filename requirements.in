@@ -7,4 +7,4 @@ websockets==17.4
 tzdata>=2026.6
 fpdf2==2.9.0
 pypdf==7.4.2
-pypdfium2==5.16.0
+pypdfium2==5.16.1
