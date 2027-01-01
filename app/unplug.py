@@ -134,6 +134,13 @@ def minutes(prof: dict, a: float, b: float) -> float | None:
     return round(total, 1)
 
 
+def minutes_to(prof: dict | None, soc: float | None, target: float, power: float | None) -> float | None:
+    """Minuten bis ``target`` am Schnelllader nach deiner Ladekurve; None ohne Kurve oder beim langsamen Laden."""
+    if not prof or soc is None or not power or power < LIVE_MIN_KW:
+        return None
+    return minutes(prof, soc, target)
+
+
 def review(priced: list[dict], soc: list[tuple[datetime, float]], prof: dict, now: datetime) -> dict | None:
     """Wie lange du in den letzten 90 Tagen über dem Knick geladen hast.
 

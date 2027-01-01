@@ -3,6 +3,8 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
+from app import unplug
+from app.analytics import build_dashboard
 from app.demo import build_demo
 from app.vehicle import _until, live_charge, soc_rate
 from app.watcher import FAST_POLL_SECONDS, Watcher
@@ -52,6 +54,33 @@ def test_live_charge():
     c = charge(soc_readings=[(NOW - timedelta(minutes=30), 35.0)])
     assert c["rate"] == 30.0 and c["finish"] == (NOW + timedelta(hours=1)).isoformat(timespec="seconds")
     assert charge(soc=85.0)["finish"] is None                                   # schon über dem Limit
+
+
+def test_trip_charging_ignores_the_time_from_the_car():
+    early = {"charging": "charging", "time_to_full": (NOW + timedelta(minutes=1)).isoformat()}
+    kw = dict(raw=early, values={"charge_power": 176.0}, soc=23.0, target=75, kwh_pct=0.75)
+    assert charge(**kw)["finish"] == early["time_to_full"]
+    c = charge(**kw, trip_charging=True, curve_minutes=lambda power: 24.0 if power == 176.0 else None)
+    assert c["finish"] == (NOW + timedelta(minutes=24)).isoformat(timespec="seconds")
+    # Kurve reicht nicht bis zum Limit: Leistung und kWh je Prozent
+    c = charge(**kw, trip_charging=True, curve_minutes=lambda power: None)
+    assert c["finish"] == (NOW + timedelta(hours=52 * 0.75 / 176)).isoformat(timespec="seconds")
+    assert charge(**{**kw, "soc": 76.0}, trip_charging=True, curve_minutes=lambda power: 0.0)["finish"] is None
+
+
+def test_dashboard_uses_the_own_curve_while_trip_charging(settings, monkeypatch):
+    bins = [{"from": 20, "to": 80, "min_per_pct": 0.5, "sessions": 3}]
+    monkeypatch.setattr(unplug, "profile", lambda *_: {"bins": bins, "fast": 0.5, "knee": None, "sessions": 3})
+    early = (NOW + timedelta(minutes=1)).isoformat()
+    live = {"available": True, "raw": {"charging": settings.charging_value, "time_to_full": early},
+            "values": {"soc": 25.0, "charge_power": 176.0}, "units": {"charge_power": "kW"}}
+
+    def finish(vehicle_state):
+        readings = {"soc": [(NOW, 25.0)], "soc_last": (NOW, 25.0), "vehicle": {"charge_limit": 75.0, **vehicle_state}}
+        return build_dashboard(sessions=[], live=live, readings=readings, settings=settings, meta={}, now=NOW)["status"]["finish"]
+
+    assert finish({"trip_charging": True}) == (NOW + timedelta(minutes=25)).isoformat(timespec="seconds")
+    assert finish({}) == early
 
 
 def test_demo_charges_and_counts_the_next_stop_from_the_limit(settings):

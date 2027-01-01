@@ -1,3 +1,8 @@
+## 0.65.3 – 2027-01-01
+
+- Behoben: Mit Navigationsziel zeigte das Cockpit beim Schnellladen eine viel zu frühe Endzeit. Jetzt gilt sie bis zum Ladelimit und kommt aus deinen eigenen Schnellladungen.
+- Behoben: „0 A“ erscheint beim Schnellladen nicht mehr.
+
 ## 0.65.2 – 2026-12-30
 
 - Behoben: Das Ladefenster ließ sich scheinbar nicht speichern, wenn das Auto schläft und das Ladelimit auch im Auto gesetzt werden soll. Der Server antwortet jetzt nach höchstens 8 Sekunden und stellt das Auto im Hintergrund um.

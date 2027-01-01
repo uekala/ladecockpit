@@ -1136,10 +1136,13 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
     health = vehicle.battery_health(readings.get("soc_long") or [], readings.get("range_long") or [], tz)
     kwh_pct = vehicle.kwh_per_percent(priced, readings.get("soc_long") or [])
     # Gerade jetzt: lädt oder nicht, und beim Laden die Leistung und wann das Limit erreicht ist.
+    plug_profile = unplug.profile(priced, readings.get("soc_long") or [])
+    live_soc = soc if status["soc_source"] == "live" else None
     status.update(vehicle.live_charge(
         raw=live.get("raw") or {}, values=values, units=units, charging_value=settings.charging_value,
-        soc=soc if status["soc_source"] == "live" else None, target=target,
-        soc_readings=readings.get("soc") or [], kwh_pct=kwh_pct, now=now_utc))
+        soc=live_soc, target=target, soc_readings=readings.get("soc") or [], kwh_pct=kwh_pct, now=now_utc,
+        trip_charging=car_now.get("trip_charging") is True,
+        curve_minutes=lambda kw: unplug.minutes_to(plug_profile, live_soc, target, kw)))
     status["refresh"] = vehicle.refresh_seconds(status.get("charging"))
     # Mit der Zeit vor dem ersten eigenen Messwert, stundenweise aus der Langzeitstatistik von HA.
     soc_all = (readings.get("soc_stat") or []) + (readings.get("soc_long") or [])
@@ -1328,11 +1331,10 @@ def build_dashboard(*, sessions: list[dict], live: dict, readings: dict, setting
 
     # Rechtzeitig abstecken: ab wie viel Prozent das Weiterladen am Schnelllader kaum noch lohnt (unplug.py).
     unplug_info = None
-    plug_profile = unplug.profile(priced, readings.get("soc_long") or [])
     if plug_profile:
         unplug_info = {"profile": plug_profile,
                        "review": unplug.review(priced, readings.get("soc_long") or [], plug_profile, now_utc),
-                       "live": unplug.live(plug_profile, soc=soc if status["soc_source"] == "live" else None,
+                       "live": unplug.live(plug_profile, soc=live_soc,
                                            charging=status.get("charging"), power=status.get("power"),
                                            target=target, floor=floor, route=car_now.get("route"), now=now_utc)}
         for tip in _unplug_insights(lang, unplug_info, tz):
