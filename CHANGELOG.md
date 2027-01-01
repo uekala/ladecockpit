@@ -1,3 +1,6 @@
+## 0.65.3 – 2027-01-01
+- **Endzeit beim Schnellladen mit Navigationsziel stimmt wieder.** Lädt das Auto für die Weiterfahrt (in Home Assistant „Fahrtenladung“), meldet Tesla eine viel zu frühe Zeit, vermutlich bis genug für die Fahrt im Akku ist. Ladecockpit zeigt dann die Zeit bis zum Ladelimit und rechnet sie aus deinen eigenen Schnellladungen. Reichen die dafür noch nicht, zählen wie bisher Ladeleistung und kWh je Prozent. Ohne Fahrtenladung bleibt die Zeit von Tesla.
+- **Kein „0 A“ mehr beim Schnellladen.** Tesla meldet beim Laden mit Gleichstrom immer 0 Ampere. Diese Zeile entfällt dann in Web-App und Handy-App.
 ## 0.65.2 – 2026-12-30
 - **Fehlerbehebung: Das Ladefenster ließ sich scheinbar nicht speichern, wenn das Auto schläft.** Mit „Ladelimit auch im Auto setzen“ wartete der Server mit der Antwort, bis Home Assistant das Auto geweckt hatte, bis zu 45 Sekunden. Die Handy-App bricht nach 30 Sekunden ab und zeigte weiter die alten Werte, obwohl die neuen schon gespeichert waren. Jetzt antwortet der Server nach höchstens 8 Sekunden und stellt das Auto im Hintergrund um. Wer mehrmals kurz hintereinander speichert, weckt das Auto nicht mehr mehrfach gleichzeitig, und es gilt der letzte Stand.
 ## 0.65.1 – 2026-12-30

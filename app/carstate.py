@@ -26,6 +26,7 @@ KEYS: dict[str, tuple[str, ...]] = {
     "charge_current": ("charge_state_charge_current_request",),
     "charger_current": ("charge_state_charger_actual_current",),
     "phases": ("charge_state_charger_phases",),
+    "trip_charging": ("charge_state_trip_charging",),             # lädt nur für die Weiterfahrt zum Navi-Ziel
     "destination": ("drive_state_active_route_destination",),
     "arrival_soc": ("drive_state_active_route_energy_at_arrival",),
     "arrival_min": ("drive_state_active_route_minutes_to_arrival",),
@@ -44,14 +45,15 @@ DOMAINS: dict[str, tuple[str, ...]] = {
     k: ("number",) if k in ("charge_limit", "charge_current")
     else ("device_tracker",) if k == "location"
     else ("switch",) if k == "sentry"
-    else ("binary_sensor",) if k in ("phases", "precondition", "heater", "present") or k.startswith("tpms_warn_")
+    else ("binary_sensor",) if k in ("phases", "trip_charging", "precondition", "heater", "present") or k.startswith("tpms_warn_")
     else ("binary_sensor", "sensor") if k == "awake"
     else ("binary_sensor", "climate") if k == "climate"
     else ("sensor",)
     for k in KEYS
 }
 TEXT = ("shift", "destination", "location")
-BINARY = ("phases", "precondition", "heater", "present", "sentry", *(f"tpms_warn_{w}" for w in WHEELS))
+BINARY = ("phases", "trip_charging", "precondition", "heater", "present", "sentry",
+          *(f"tpms_warn_{w}" for w in WHEELS))
 # Zustände, die nicht nur on/off kennen: Klima (off/heat_cool/…), Auto (online/asleep/…)
 OFF = ("off", "false", "asleep", "sleeping", "offline", "0")
 # Fahrt und Laden ändern sich schnell: ältere Werte zeigt Ladecockpit nicht mehr.
@@ -111,7 +113,10 @@ def view(state: dict, now: datetime, lang: str = "de") -> dict | None:
     if fresh and state.get("destination"):
         out["route"] = {"destination": state["destination"], "arrival_soc": state.get("arrival_soc"),
                         "minutes": state.get("arrival_min")}
-    if fresh and state.get("charge_current") is not None:
+    if fresh and state.get("trip_charging") is True:
+        out["trip_charging"] = True
+    # Beim Gleichstromladen meldet Tesla immer 0 A, das sagt nichts.
+    if fresh and state.get("charge_current") is not None and state.get("charger_current") != 0:
         out["charging"] = {"current_request": state.get("charge_current"),
                            "current": state.get("charger_current"),
                            "phases": 3 if state.get("phases") else 1 if state.get("phases") is False else None}

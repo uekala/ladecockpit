@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import itertools
 from bisect import bisect_left
+from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from statistics import median
 
@@ -333,12 +334,16 @@ def refresh_seconds(charging: bool | None) -> int:
 
 def live_charge(*, raw: dict, values: dict, units: dict, charging_value: str, soc: float | None,
                 target: int, soc_readings: list[tuple[datetime, float]], kwh_pct: float | None,
-                now: datetime) -> dict:
+                now: datetime, trip_charging: bool = False, curve_minutes: Callable[[float], float | None] | None = None) -> dict:
     """Was das Auto gerade tut: {"charging", "power", "rate", "finish"}.
 
     charging ist None, wenn der Zustand unbekannt ist (keine Entität, Auto schläft oder offline). Die Endzeit
     kommt aus der Entität für die Zeit bis voll, sonst aus Ladeleistung und den kWh je Prozent, sonst daraus,
-    wie schnell der Akkustand in den letzten Messwerten stieg."""
+    wie schnell der Akkustand in den letzten Messwerten stieg.
+
+    Lädt das Auto für die Fahrt zum Navigationsziel (``trip_charging``), meldet es die Zeit offenbar nur bis zum
+    nötigen Akkustand, nicht bis zum Ladelimit. Dann zählt sie nicht, und ``curve_minutes(power)`` sagt aus der
+    eigenen Ladekurve, wie lange es bis zum Limit dauert (None, wenn die Kurve nicht reicht)."""
     state = (raw.get("charging") or "").strip().lower()
     if not state or state in ("unknown", "unavailable", "none"):
         return {"charging": None}
@@ -349,7 +354,12 @@ def live_charge(*, raw: dict, values: dict, units: dict, charging_value: str, so
         power /= 1000
     power = round(power, 1) if power and power > 0 else None
     rate = soc_rate(soc_readings, soc, now)
-    finish = _until(raw.get("time_to_full"), values.get("time_to_full"), units.get("time_to_full"), now)
+    finish = None
+    if not trip_charging:
+        finish = _until(raw.get("time_to_full"), values.get("time_to_full"), units.get("time_to_full"), now)
+    elif curve_minutes and power and soc is not None and soc < target:
+        m = curve_minutes(power)
+        finish = now + timedelta(minutes=m) if m is not None else None
     if finish is None and soc is not None and soc < target:
         if power and kwh_pct:
             finish = now + timedelta(hours=(target - soc) * kwh_pct / power)

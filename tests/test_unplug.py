@@ -82,6 +82,14 @@ def test_live_before_and_after_the_knee():
     assert unplug.live(p, soc=40, charging=False, power=None, target=80, floor=10, route=None, now=NOW) is None
 
 
+def test_minutes_to_the_limit_only_at_a_fast_charger():
+    p = {"bins": [{"from": 20, "to": 25, "min_per_pct": 0.5}, {"from": 25, "to": 80, "min_per_pct": 1.0}]}
+    assert unplug.minutes_to(p, 20, 75, 150.0) == 52.5
+    assert unplug.minutes_to(p, 20, 90, 150.0) is None        # über dem höchsten bekannten Bereich
+    assert unplug.minutes_to(p, 20, 75, 11.0) is None
+    assert unplug.minutes_to(None, 20, 75, 150.0) is None
+
+
 def test_live_with_navigation_destination():
     p = unplug.profile(*history())
     route = {"destination": "Hamburg", "arrival_soc": 5}

@@ -49,6 +49,16 @@ def test_view_hides_old_route_but_keeps_the_charge_limit():
     assert "route" not in late and "charging" not in late and late["charge_limit"] == 90.0
 
 
+def test_view_drops_zero_amps_and_shows_trip_charging_while_fresh():
+    state = {"ts": T0.isoformat(), "charge_current": 16.0, "charger_current": 0.0, "phases": False, "trip_charging": True}
+    v = carstate.view(state, T0 + timedelta(minutes=5))
+    assert "charging" not in v and v["trip_charging"] is True
+    assert "trip_charging" not in carstate.view(state, T0 + timedelta(hours=1))
+    assert "trip_charging" not in carstate.view({**state, "trip_charging": False}, T0)
+    assert carstate.value("trip_charging", "on") is True and carstate.value("trip_charging", "unknown") is None
+    assert carstate.DOMAINS["trip_charging"] == ("binary_sensor",)
+
+
 def test_merge_keeps_the_limit_when_the_car_is_offline():
     old = carstate.merge({}, {"charge_limit": 80.0, "destination": "Köln"}, T0)
     new = carstate.merge(old, {"charge_limit": None, "destination": None}, T0 + timedelta(hours=2))
